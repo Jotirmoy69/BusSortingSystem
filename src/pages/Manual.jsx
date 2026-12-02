@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { HiOutlineX, HiOutlineTrash, HiPencil } from "react-icons/hi";
-import { FaArrowLeftLong, FaPlus } from "react-icons/fa6";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAppContext } from "../context/context";
 import AssignmentTable from "../components/AssignmentTable";
+import { Button } from "@astryxdesign/core/Button";
+import { FaArrowLeftLong, HiOutlineTrash, HiOutlineX, HiPencil, FaPlus } from "../components/MedusaIcons";
+import DropdownMenuSelect from "../components/DropdownMenuSelect";
 import {
   getAvailableBuses,
   getBusId,
@@ -13,6 +14,8 @@ import {
   calculateOccupancy,
   getStudentCount,
 } from "../utils/busUtils";
+const MotionButton = motion.create(Button);
+
 
 const shiftOptions = [
   { value: "day", label: "Day Shift", overload: 10, routeLabel: "Day Shift Assignment" },
@@ -530,12 +533,10 @@ const Manual = () => {
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-slate-200/50 px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 flex justify-between items-center">
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
-          <button
+          <Button label="Back" variant="ghost" size="md" icon={<FaArrowLeftLong size={18} className="sm:w-5 sm:h-5" />} isIconOnly
             onClick={() => navigate("/")}
             className="p-1.5 sm:p-2 hover:bg-slate-100 rounded-lg sm:rounded-xl transition-colors text-slate-500"
-          >
-            <FaArrowLeftLong size={18} className="sm:w-5 sm:h-5" />
-          </button>
+          />
           <div>
             <h1 className="text-base sm:text-lg md:text-xl font-bold tracking-tight text-slate-900">
               Manual <span className="text-indigo-600">Assignment</span>
@@ -544,9 +545,9 @@ const Manual = () => {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="flex bg-slate-100 p-0.5 sm:p-1 rounded-lg sm:rounded-xl border border-slate-200">
+          <div className="flex gap-1 sm:gap-2 bg-slate-100 p-0.5 sm:p-1 rounded-lg sm:rounded-xl border border-slate-200">
             {shiftOptions.map((opt) => (
-              <button
+              <Button label={opt.label.split(' ')[0]} variant="ghost" size="md"
                 key={opt.value}
                 onClick={() => setShift(opt.value)}
                 className={`px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all duration-300 ${
@@ -556,7 +557,7 @@ const Manual = () => {
                 }`}
               >
                 {opt.label.split(' ')[0]}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -569,9 +570,9 @@ const Manual = () => {
             <>
               <div className="flex-1 min-w-[200px] sm:min-w-[240px]">
                 <label className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1 sm:mb-1.5 block">Gender Mode</label>
-                <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-200">
+                <div className="flex gap-2 bg-slate-50 p-1 rounded-xl border border-slate-200">
                   {separationOptions.map((opt) => (
-                    <button
+                    <Button label={opt.label} variant="ghost" size="md"
                       key={String(opt.value)}
                       onClick={() => {
                         isManualGenderChangeRef.current = true;
@@ -584,7 +585,7 @@ const Manual = () => {
                       }`}
                     >
                       {opt.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -611,22 +612,22 @@ const Manual = () => {
 
           {separateGender && (
             <div className="flex bg-indigo-50 p-1 rounded-xl border border-indigo-100">
-              <button
+              <Button label="Boys" variant="ghost" size="md"
                 onClick={() => setActiveGender("boys")}
                 className={`px-6 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${
                   activeGender === "boys" ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-indigo-400 hover:text-indigo-600"
                 }`}
               >
                 Boys
-              </button>
-              <button
+              </Button>
+              <Button label="Girls" variant="ghost" size="md"
                 onClick={() => setActiveGender("girls")}
                 className={`px-6 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${
                   activeGender === "girls" ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-indigo-400 hover:text-indigo-600"
                 }`}
               >
                 Girls
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -656,7 +657,7 @@ const Manual = () => {
                     
                     <div className="grid grid-cols-1 gap-2">
                       {route.stands.map((stand, sIdx) => (
-                        <motion.button
+                        <MotionButton label={stand.name} variant="secondary" size="md"
                           key={`${stand.name}-${sIdx}`}
                           onClick={() => handleStandSelect(stand)}
                           whileHover={{ scale: 1.02, y: -2 }}
@@ -675,7 +676,7 @@ const Manual = () => {
                           <span className="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-extrabold text-slate-500 group-hover:bg-indigo-100 group-hover:text-indigo-600 transition-all">
                             {separateGender ? (activeGender === "boys" ? stand.boys : stand.girls) : (Number(stand.boys || 0) + Number(stand.girls || 0))}
                           </span>
-                        </motion.button>
+                        </MotionButton>
                       ))}
                     </div>
                   </div>
@@ -714,61 +715,41 @@ const Manual = () => {
                 <div className="space-y-6">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-white/20 rounded-xl flex items-center justify-center">
-                        <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                        </svg>
-                      </div>
                       <label className="text-sm font-black uppercase tracking-widest text-white">Select Bus Vehicle</label>
                     </div>
                     <div className="relative">
                       {!isBusSelected && (
                         <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 rounded-2xl animate-pulse pointer-events-none"></div>
                       )}
-                      <select
-                        className={`w-full rounded-2xl p-5 pr-14 text-lg font-bold border-2 transition-all duration-300 cursor-pointer appearance-none shadow-xl relative z-10 ${
-                          isBusSelected
-                            ? "bg-white text-slate-900 border-white/50 focus:ring-4 focus:ring-white/30 hover:shadow-2xl hover:scale-[1.01]"
-                            : "bg-white/95 text-slate-600 border-indigo-300/50 focus:ring-4 focus:ring-indigo-300/30 hover:border-indigo-400 hover:bg-white"
-                        }`}
+                      <DropdownMenuSelect
+                        label="Select Bus Vehicle"
                         value={getBusId(selectedBus)}
-                        onChange={(e) => {
-                          const value = e.target.value;
+                        onChange={(value) => {
                           const bus = (activeBuses || []).find(
-                            (b) => String(b.number) === value || String(b.id) === value
+                            (b) => getBusId(b) === value
                           );
                           if (!bus) return;
                           setSelectedBus({ ...bus, number: bus.number || bus.id });
                           setTempSelect(separateGender ? { boys: [], girls: [] } : []);
                         }}
-                      >
-                        <option value="" className="text-slate-500 bg-white font-medium">
-                          {!isBusSelected ? "Click here to select a bus..." : "Choose a different bus..."}
-                        </option>
-                        {availableBuses.map((bus) => (
-                          <option key={getBusId(bus)} value={bus.number || bus.id} className="text-slate-900 bg-white font-semibold">
-                            Bus {bus.number || bus.id} — {bus.capacity} Seats Available
-                          </option>
-                        ))}
-                      </select>
-                      <div className={`absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none ${isBusSelected ? "text-indigo-600" : "text-indigo-400"}`}>
-                        <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </div>
+                        placeholder={!isBusSelected ? "Click here to select a bus..." : "Choose a different bus..."}
+                        buttonSize="lg"
+                        buttonClassName={`w-full rounded-2xl p-5 text-lg font-bold border-2 transition-all duration-300 shadow-xl relative z-10 ${
+                          isBusSelected
+                            ? "bg-white text-slate-900 border-white/50 focus:ring-4 focus:ring-white/30 hover:shadow-2xl"
+                            : "bg-white/95 text-slate-600 border-indigo-300/50 focus:ring-4 focus:ring-indigo-300/30 hover:border-indigo-400 hover:bg-white"
+                        }`}
+                        searchable
+                        searchPlaceholder="Search buses..."
+                        options={[
+                          { value: "", label: !isBusSelected ? "Click here to select a bus..." : "Choose a different bus..." },
+                          ...availableBuses.map((bus) => ({
+                            value: getBusId(bus),
+                            label: `Bus ${bus.number || bus.id} — ${bus.capacity} Seats Available`,
+                          })),
+                        ]}
+                      />
                     </div>
-                    {!isBusSelected && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-3"
-                      >
-                        {/* <p className="text-sm font-semibold text-white flex items-center gap-2">
-                          <span className="text-lg">👆</span>
-                          <span className="text-gray-300">Click the dropdown above to select a bus vehicle for assignment</span>
-                        </p> */}
-                      </motion.div>
-                    )}
                   </div>
 
                   {isBusSelected && (
@@ -823,17 +804,17 @@ const Manual = () => {
                   )}
 
                   <div className="flex gap-3 pt-4">
-                    <motion.button
+                    <MotionButton label="Commit Assignment" variant="primary" size="md"
                       whileHover={{ scale: 1.02, y: -1 }}
                       whileTap={{ scale: 0.98 }}
                       transition={{ type: "spring", stiffness: 400, damping: 25 }}
                       className="flex-1 premium-button-primary bg-white text-indigo-600 hover:bg-indigo-50 shadow-none py-4 text-base"
                       onClick={handleSave}
-                      disabled={saving || !isBusSelected}
+                      isDisabled={saving || !isBusSelected}
                     >
                       Commit Assignment
-                    </motion.button>
-                    <motion.button
+                    </MotionButton>
+                    <MotionButton label="Clear" variant="primary" size="md"
                       whileHover={{ scale: 1.02, y: -1 }}
                       whileTap={{ scale: 0.98 }}
                       transition={{ type: "spring", stiffness: 400, damping: 25 }}
@@ -841,7 +822,7 @@ const Manual = () => {
                       onClick={handleReassign}
                     >
                       Clear
-                    </motion.button>
+                    </MotionButton>
                   </div>
                 </div>
               </div>
@@ -864,12 +845,10 @@ const Manual = () => {
                       >
                         <span className="text-sm font-bold text-slate-700 mr-2">{stand.name}</span>
                         <span className="text-xs font-medium text-slate-400 mr-2">({stand.students})</span>
-                        <button
+                        <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={14} />} isIconOnly
                           onClick={() => handleRemoveSelected(stand.name, activeGender)}
                           className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                        >
-                          <HiOutlineX size={14} />
-                        </button>
+                        />
                       </motion.div>
                     ))
                   ) : (
@@ -882,12 +861,10 @@ const Manual = () => {
                       >
                         <span className="text-sm font-bold text-slate-700 mr-2">{stand.name}</span>
                         <span className="text-xs font-medium text-slate-400 mr-2">({stand.students})</span>
-                        <button
+                        <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={14} />} isIconOnly
                           onClick={() => handleRemoveSelected(stand.name)}
                           className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                        >
-                          <HiOutlineX size={14} />
-                        </button>
+                        />
                       </motion.div>
                     ))
                   )}
@@ -926,18 +903,14 @@ const Manual = () => {
                         </div>
                       </div>
                       <div className="flex gap-1">
-                        <button
+                        <Button label="Edit" variant="ghost" size="md" icon={<HiPencil size={16} />} isIconOnly
                           onClick={() => handleEditBus(bus)}
                           className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
-                        >
-                          <HiPencil size={16} />
-                        </button>
-                        <button
+                        />
+                        <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={16} />} isIconOnly
                           onClick={() => handleRemoveBus(getBusId(bus))}
                           className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                        >
-                          <HiOutlineTrash size={16} />
-                        </button>
+                        />
                       </div>
                     </div>
                     <div className="flex items-center justify-between text-xs">
