@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { FaArrowLeftLong } from "react-icons/fa6";
+import { Button } from "@astryxdesign/core/Button";
+import { FaArrowLeftLong } from "../components/MedusaIcons";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -13,6 +14,8 @@ import {
   SHIFT_TYPES,
 } from "../utils/sortEngine";
 import { getBusId } from "../utils/busUtils";
+const MotionButton = motion.create(Button);
+
 
 const SHIFT_CONFIG = {
   5: {
@@ -205,12 +208,10 @@ const Automation = () => {
     <div className="min-h-screen bg-slate-50 font-[gilroy] text-slate-900 selection:bg-indigo-100">
       <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-slate-200/50 px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 flex justify-between items-center">
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
-          <button
+          <Button label="Back" variant="ghost" size="md" icon={<FaArrowLeftLong size={18} className="sm:w-5 sm:h-5" />} isIconOnly
             onClick={() => navigate("/")}
             className="p-1.5 sm:p-2 hover:bg-slate-100 rounded-lg sm:rounded-xl transition-colors text-slate-500"
-          >
-            <FaArrowLeftLong size={18} className="sm:w-5 sm:h-5" />
-          </button>
+          />
           <div>
             <h1 className="text-base sm:text-lg md:text-xl font-bold tracking-tight text-slate-900">
               Auto <span className="text-indigo-600">Assigner</span>
@@ -225,7 +226,7 @@ const Automation = () => {
               { id: 2, label: "Day" },
               { id: 3, label: "College" },
             ].map((shift) => (
-              <button
+              <Button label={shift.label} variant="ghost" size="md"
                 key={shift.id}
                 onClick={() => {
                   setButton(shift.id);
@@ -238,13 +239,13 @@ const Automation = () => {
                 }`}
               >
                 {shift.label}
-              </button>
+              </Button>
             ))}
           </div>
 
-          <motion.button
+          <MotionButton label={isRunning ? "Assigning..." : "Run Assigner"} variant="primary" size="md"
             onClick={handleAssign}
-            disabled={isRunning}
+            isDisabled={isRunning}
             whileHover={isRunning ? {} : { scale: 1.05, y: -1 }}
             whileTap={isRunning ? {} : { scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
@@ -253,7 +254,7 @@ const Automation = () => {
             }`}
           >
             {isRunning ? "Assigning..." : "Run Assigner"}
-          </motion.button>
+          </MotionButton>
         </div>
       </nav>
 

@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
-<<<<<<< HEAD
+@font-face {
+  font-family: 'Saans';
+  src: url('./assets/fonts/saans/SaansCollectionVF-TRIAL.ttf') format('truetype');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'clash';
   src: url('./assets/fonts/ClashDisplay-Variable.ttf') format('truetype');
@@ -26,7 +33,8 @@
   --secondary: #a855f7;
   --background: #f8fafc;
   --foreground: #0f172a;
-=======
+}
+
 :root {
   --background: #f6f7f9; --foreground: #17181c; --card: #ffffff; --card-foreground: #17181c;
   --popover: #ffffff; --popover-foreground: #17181c; --primary: #1d1e22; --primary-foreground: #ffffff;
@@ -36,7 +44,6 @@
   --shadow-soft: 0 20px 60px rgba(33, 37, 48, .07), 0 2px 8px rgba(33, 37, 48, .04);
   --ease-smooth: cubic-bezier(.22, 1, .36, 1);
   --ease-snap: cubic-bezier(.34, 1.56, .64, 1);
->>>>>>> b29fe96 (feat(ui): add smooth framer-motion page transitions and layout animations)
 }
 
 * {
@@ -44,8 +51,6 @@
   scroll-behavior: smooth;
   box-sizing: border-box;
 }
-<<<<<<< HEAD
-
 html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
@@ -202,12 +207,11 @@ button, a {
   touch-action: manipulation;
 }
  
-=======
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; text-rendering: optimizeLegibility; }
-body { margin: 0; min-width: 320px; background: var(--background); color: var(--foreground); font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-width: 320px; background: var(--background); color: var(--foreground); font-family: 'Saans', sans-serif; -webkit-font-smoothing: antialiased; }
 *, *::before, *::after { font-family: inherit; }
-[class*="font-[gilroy]"] { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important; }
+[class*="font-[gilroy]"], [class*="font-[clash]"], [class*="font-[milker]"] { font-family: 'Saans', sans-serif !important; }
 button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 button, a, input, select, textarea, [role="button"] {
@@ -250,4 +254,3 @@ button:disabled, [role="button"][aria-disabled="true"] { transform: none; }
 .scroll-camo::-webkit-scrollbar-thumb { background: #cfd3dc; border: 2px solid transparent; background-clip: padding-box; border-radius: 99px; }
 ::selection { background: #dfe4ff; color: #28336e; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
->>>>>>> b29fe96 (feat(ui): add smooth framer-motion page transitions and layout animations)

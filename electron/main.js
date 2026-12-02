@@ -358,7 +358,7 @@ app.whenReady().then(async () => {
       }
     });
 
-    global.sharedData = {};
+    global.sharedData = null;
 
     ipcMain.handle(
       "update-route",
@@ -668,6 +668,63 @@ app.whenReady().then(async () => {
       }
     });
 
+    ipcMain.handle("export-assignment-pdf", async (event, report) => {
+      if (!Array.isArray(report?.buses) || report.buses.length === 0) {
+        return { success: false, error: "There are no buses in this report" };
+      }
+
+      const escapeHtml = (value) =>
+        String(value ?? "").replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[character]);
+      const rows = report.buses.map((bus) => {
+        const stands = Array.isArray(bus.stands) && bus.stands.length
+          ? bus.stands.map((stand) => `<span class="stand-item">${escapeHtml(stand.originalName || stand.name)}</span>`).join("")
+          : '<span class="stand-item">No stands</span>';
+        return `<tr><td class="bus">${escapeHtml(bus.number || bus.id || "N/A")}${bus.gender ? `<small>${escapeHtml(bus.gender)}</small>` : ""}</td><td>${stands}</td></tr>`;
+      }).join("");
+      const shift = ["Morning", "Day", "College"].includes(report.shift)
+        ? report.shift
+        : "Assignment";
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${shift} Shift Assignment</title><style>
+        @page{size:A4;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0}h1{font-size:18px;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #222;padding:6px;vertical-align:middle}th{text-align:center}.bus{width:22%;text-align:center;font-weight:bold}.bus small{display:block;font-weight:normal;margin-top:2px}.stand-item{display:inline-block;border:1px solid #444;padding:2px 5px;margin:1px;white-space:nowrap}tr{break-inside:avoid}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+        </style></head><body><h1>${shift} Shift Assignment Report</h1><table><thead><tr><th>Bus &amp; Gender</th><th>Stands</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+
+      const owner = BrowserWindow.fromWebContents(event.sender);
+      const saveResult = await dialog.showSaveDialog(owner, {
+        title: "Export Assignment PDF",
+        defaultPath: `${shift} Shift Assignment.pdf`,
+        filters: [{ name: "PDF document", extensions: ["pdf"] }],
+      });
+      if (saveResult.canceled || !saveResult.filePath) return { canceled: true };
+
+      const pdfWindow = new BrowserWindow({
+        ...(owner ? { parent: owner } : {}),
+        show: false,
+        webPreferences: { nodeIntegration: false, contextIsolation: true },
+      });
+      try {
+        await pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+        const pdf = await pdfWindow.webContents.printToPDF({
+          pageSize: "A4",
+          printBackground: true,
+          margins: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 },
+        });
+        await fs.promises.writeFile(saveResult.filePath, pdf);
+        return { success: true, filePath: saveResult.filePath };
+      } catch (error) {
+        return { success: false, error: error.message };
+      } finally {
+        if (!pdfWindow.isDestroyed()) pdfWindow.close();
+      }
+    });
+
+    ipcMain.handle("get-displayed-assignments", async () => global.sharedData ?? null);
+
     console.log("All IPC handlers registered");
 
     mainWindow = createWindow();
@@ -682,8 +739,28 @@ app.whenReady().then(async () => {
   }
 
   ipcMain.on("open-new-window", (event, data) => {
-    global.sharedData = data;
-    createNewWindow(data);
+    const displayData = Array.isArray(data)
+      ? { buses: data, shift: null }
+      : { buses: Array.isArray(data?.buses) ? data.buses : [], shift: data?.shift || null };
+    global.assignmentDisplayWindows ??= new Map();
+    const newWindow = createNewWindow(displayData);
+    const windowId = newWindow.id;
+    global.assignmentDisplayWindows.set(windowId, { window: newWindow, data: displayData });
+    global.activeAssignmentDisplayWindowId = windowId;
+    global.sharedData = displayData;
+
+    newWindow.on("focus", () => {
+      global.activeAssignmentDisplayWindowId = windowId;
+      global.sharedData = displayData;
+    });
+    newWindow.on("closed", () => {
+      global.assignmentDisplayWindows.delete(windowId);
+      if (global.activeAssignmentDisplayWindowId !== windowId) return;
+
+      const remaining = Array.from(global.assignmentDisplayWindows.entries()).pop();
+      global.activeAssignmentDisplayWindowId = remaining?.[0] ?? null;
+      global.sharedData = remaining?.[1].data ?? null;
+    });
   });
 });
 
@@ -704,7 +781,7 @@ function createNewWindow(data) {
   const newWin = new BrowserWindow({
     width: 1920,
     height: 1080,
-    title: "Final Print",
+    title: data?.shift ? `${data.shift} Shift Assignment Table` : "Assignment Table",
     autoHideMenuBar: true, 
     webPreferences: {
       nodeIntegration: true,
@@ -730,4 +807,5 @@ function createNewWindow(data) {
       newWin.webContents.send("assigned-buses-data", data);
     }, 200);
   });
+  return newWin;
 }

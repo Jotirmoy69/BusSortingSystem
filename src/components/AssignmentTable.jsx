@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "react-router-dom";
-import { HiPencil, HiOutlineTrash } from "react-icons/hi";
+import { Button } from "@astryxdesign/core/Button";
+import { HiOutlineTrash, HiPencil } from "./MedusaIcons";
+import DropdownMenuSelect from "./DropdownMenuSelect";
 
 const AssignmentTable = ({
   assignedBuses = [],
@@ -208,33 +210,37 @@ const AssignmentTable = ({
           <div className="flex items-center gap-6 p-1.5 bg-slate-100 rounded-2xl">
             <div className="flex items-center gap-3 px-3">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Bus ID Font:</label>
-              <select
+              <DropdownMenuSelect
+                label="Bus ID Font"
                 value={fontSize}
-                onChange={(e) => setFontSize(e.target.value)}
-                className="bg-transparent border-none text-sm font-semibold focus:ring-0 cursor-pointer"
-              >
-                <option value="text-sm">Small</option>
-                <option value="text-base">Medium</option>
-                <option value="text-lg">Large</option>
-                <option value="text-3xl">Extra Large</option>
-              </select>
+                onChange={setFontSize}
+                width="auto"
+                options={[
+                  { value: "text-sm", label: "Small" },
+                  { value: "text-base", label: "Medium" },
+                  { value: "text-lg", label: "Large" },
+                  { value: "text-3xl", label: "Extra Large" },
+                ]}
+              />
             </div>
 
             <div className="w-px h-4 bg-slate-300"></div>
 
             <div className="flex items-center gap-3 px-3">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Stands Font:</label>
-              <select
+              <DropdownMenuSelect
+                label="Stands Font"
                 value={standFontSize}
-                onChange={(e) => setStandFontSize(e.target.value)}
-                className="bg-transparent border-none text-sm font-semibold focus:ring-0 cursor-pointer"
-              >
-                <option value="text-xs">Extra Small</option>
-                <option value="text-sm">Small</option>
-                <option value="text-base">Medium</option>
-                <option value="text-lg">Large</option>
-                <option value="text-3xl">Extra Large</option>
-              </select>
+                onChange={setStandFontSize}
+                width="auto"
+                options={[
+                  { value: "text-xs", label: "Extra Small" },
+                  { value: "text-sm", label: "Small" },
+                  { value: "text-base", label: "Medium" },
+                  { value: "text-lg", label: "Large" },
+                  { value: "text-3xl", label: "Extra Large" },
+                ]}
+              />
             </div>
           </div>
         )}
@@ -370,20 +376,16 @@ const AssignmentTable = ({
                       {showActions && (
                         <td className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-5">
                           <div className="flex items-center justify-center gap-2">
-                            <button
+                            <Button label="Edit" variant="ghost" size="md" icon={<HiPencil size={18} />} isIconOnly
                               onClick={() => onEdit(bus)}
                               className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                               title="Edit"
-                            >
-                              <HiPencil size={18} />
-                            </button>
-                            <button
+                            />
+                            <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
                               onClick={() => onRemove(bus.id)}
                               className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
                               title="Delete"
-                            >
-                              <HiOutlineTrash size={18} />
-                            </button>
+                            />
                           </div>
                         </td>
                       )}
@@ -413,12 +415,12 @@ const AssignmentTable = ({
           <span className="w-1 h-1 rounded-full bg-slate-300"></span>
           <div className="flex items-center gap-1">
             <span>Copyright</span>
-            <button 
+            <Button label="Toggle table controls" variant="ghost" size="md" 
               onClick={handleChange} 
               className={`transition-all duration-300 ${isChecked ? "text-indigo-600" : ""}`}
             >
               ©
-            </button>
+            </Button>
             <span>2025</span>
           </div>
         </div>

@@ -1,24 +1,17 @@
-import { FaRegTrashAlt } from "react-icons/fa";
-import React, { useEffect, useState, useRef } from "react";
+import { Button } from "@astryxdesign/core/Button";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { FaArrowLeftLong } from "react-icons/fa6";
-import { ImCross } from "react-icons/im";
 import { Switch } from "@headlessui/react";
 import { AnimatePresence, motion } from "framer-motion";
 import * as XLSX from "xlsx";
 import { useAppContext } from "../context/context";
-import { IoClose } from "react-icons/io5";
-import { 
-  HiOutlineTrash, 
-  HiOutlineX,
-  HiOutlineSun,
-  HiOutlineClock,
-  HiOutlineAcademicCap,
-  HiOutlineTruck,
-  HiOutlinePencil,
-  HiOutlineCog
-} from "react-icons/hi";
+import { FaArrowLeftLong, ImCross, IoClose, HiOutlineTrash, HiOutlineX, HiOutlineSun, HiOutlineClock, HiOutlineAcademicCap, HiOutlineTruck, HiOutlinePencil, HiOutlineCog } from "../components/MedusaIcons";
+import React, { useEffect, useState, useRef } from "react";
+import DropdownMenuSelect from "../components/DropdownMenuSelect";
+import AudioLibrary from "../components/AudioLibrary";
+import { MediaPlay } from "@medusajs/icons";
+const MotionButton = motion.create(Button);
+
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -88,6 +81,7 @@ const Settings = () => {
     { id: 5, label: "Morning Update", icon: HiOutlinePencil },
     { id: 7, label: "College Update", icon: HiOutlinePencil },
     { id: 3, label: "Maintenance", icon: HiOutlineCog },
+    { id: 8, label: "Audio", icon: MediaPlay },
   ];
 
   const getIpcRenderer = () => {
@@ -1386,12 +1380,10 @@ const Settings = () => {
               className="premium-card max-w-md w-full p-8 relative"
               onClick={(e) => e.stopPropagation()}
             >
-              <button
+              <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={20} />} isIconOnly
                 onClick={cancelDeletion}
                 className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
-          >
-                <HiOutlineX size={20} />
-              </button>
+          />
               
               <div className="mb-6">
                 <h3 className="text-2xl font-black text-slate-900 mb-2">
@@ -1403,18 +1395,18 @@ const Settings = () => {
               </div>
 
               <div className="flex gap-3">
-                <button
+                <Button label="Cancel" variant="secondary" size="md"
                 onClick={cancelDeletion}
                   className="premium-button-secondary flex-1"
               >
                 Cancel
-                </button>
-                <button
+                </Button>
+                <Button label="Delete" variant="destructive" size="md"
                 onClick={confirmDeletion}
                   className="flex-1 py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-100"
               >
                 Delete
-                </button>
+                </Button>
             </div>
           </motion.div>
         </motion.div>
@@ -1435,12 +1427,10 @@ const Settings = () => {
               className="premium-card max-w-md w-full p-8 relative"
               onClick={(e) => e.stopPropagation()}
             >
-              <button
+              <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={20} />} isIconOnly
                 onClick={cancelDeletion2}
                 className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
-          >
-                <HiOutlineX size={20} />
-              </button>
+          />
               
               <div className="mb-6">
                 <h3 className="text-2xl font-black text-slate-900 mb-2">Delete Route</h3>
@@ -1450,18 +1440,18 @@ const Settings = () => {
               </div>
 
               <div className="flex gap-3">
-                <button
+                <Button label="Cancel" variant="secondary" size="md"
                 onClick={cancelDeletion2}
                   className="premium-button-secondary flex-1"
               >
                 Cancel
-                </button>
-                <button
+                </Button>
+                <Button label="Delete" variant="destructive" size="md"
                 onClick={confirmDeletion2}
                   className="flex-1 py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-100"
               >
                 Delete
-                </button>
+                </Button>
             </div>
           </motion.div>
         </motion.div>
@@ -1482,88 +1472,80 @@ const Settings = () => {
           <div className="space-y-1">
             <p className="px-2 sm:px-3 md:px-4 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 sm:mb-2">Operational Shifts</p>
           {tabs.slice(0, 3).map((tab) => (
-              <motion.button
+              <MotionButton label={tab.label} variant="ghost" size="md"
               key={tab.id}
               onClick={() => setIsShow(tab.id)}
-              whileHover={{ x: 4, scale: 1.02 }}
+              whileHover={{ x: 2 }}
               whileTap={{ scale: 0.98 }}
               transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                className={`w-full flex items-center gap-2 sm:gap-3 px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 md:py-3 rounded-xl sm:rounded-2xl transition-all duration-300 group ${
-                  isShow === tab.id
-                    ? "bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100/50"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
+              icon={(
                 <motion.div
-              animate={{
-                    scale: isShow === tab.id ? 1.1 : 1,
-                    rotate: isShow === tab.id ? 0 : 0,
-                  }}
+                  animate={{ scale: isShow === tab.id ? 1.1 : 1 }}
                   transition={{ type: "spring", stiffness: 400, damping: 25 }}
                 >
-                  {React.createElement(tab.icon, { 
-                    className: `text-lg transition-transform`,
-                    size: 20
-                  })}
+                  {React.createElement(tab.icon, { className: "text-lg transition-transform", size: 20 })}
                 </motion.div>
-                <span className="text-sm font-bold tracking-tight">{tab.label}</span>
-              {isShow === tab.id && (
-                <motion.div
-                    layoutId="activeTab" 
-                    className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-600"
-                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                />
               )}
-              </motion.button>
+              endContent={isShow === tab.id ? (
+                <motion.div
+                  layoutId="activeTab"
+                  className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-600"
+                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                />
+              ) : undefined}
+                className={`w-full justify-start text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 group ${
+                  isShow === tab.id
+                    ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-100 shadow-sm"
+                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              />
           ))}
           </div>
 
           <div className="mt-8 space-y-1">
             <p className="px-2 sm:px-3 md:px-4 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 sm:mb-2">Configuration</p>
             {tabs.slice(3).map((tab) => (
-              <motion.button
+              <MotionButton label={tab.label} variant="ghost" size="md"
                 key={tab.id}
                 onClick={() => setIsShow(tab.id)}
-                whileHover={{ x: 4, scale: 1.02 }}
+                whileHover={{ x: 2 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                className={`w-full flex items-center gap-2 sm:gap-3 px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 md:py-3 rounded-xl sm:rounded-2xl transition-all duration-300 group ${
-                  isShow === tab.id
-                    ? "bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100/50"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
-                <motion.div
-                animate={{
-                    scale: isShow === tab.id ? 1.1 : 1,
-                  }}
-                  transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                >
-                  {React.createElement(tab.icon, { 
-                    className: `text-lg transition-transform`,
-                    size: 20
-                  })}
-                </motion.div>
-                <span className="text-sm font-bold tracking-tight">{tab.label}</span>
-                {isShow === tab.id && (
+                icon={(
                   <motion.div
-                    layoutId="activeTab" 
+                    animate={{ scale: isShow === tab.id ? 1.1 : 1 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                  >
+                    {React.createElement(tab.icon, { className: "text-lg transition-transform", size: 20 })}
+                  </motion.div>
+                )}
+                endContent={isShow === tab.id ? (
+                  <motion.div
+                    layoutId="activeTab"
                     className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-600"
                     transition={{ type: "spring", stiffness: 500, damping: 30 }}
                   />
-                )}
-              </motion.button>
+                ) : undefined}
+                className={`w-full justify-start text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 group ${
+                  isShow === tab.id
+                    ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-100 shadow-sm"
+                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              />
             ))}
           </div>
         </nav>
 
         <div className="p-6 border-t border-slate-100">
-          <Link
-            to="/"
+          <Button size="md"
+            label="Exit Settings"
+            onClick={() => navigate("/")}
+            variant="primary"
+            icon={<FaArrowLeftLong />}
             className="flex items-center justify-center gap-2 w-full py-3 bg-slate-900 text-white rounded-2xl font-bold text-sm shadow-xl shadow-slate-200 hover:bg-slate-800 transition-all active:scale-[0.98]"
           >
-            <FaArrowLeftLong /> Exit Settings
-          </Link>
+            Exit Settings
+          </Button>
       </div>
       </aside>
 
@@ -1615,14 +1597,14 @@ const Settings = () => {
                     <h1 className="text-3xl font-black text-slate-900">College Shift</h1>
                     <p className="text-slate-500 font-medium mt-1 text-sm italic">Manage routes and student counts for higher education units</p>
               </div>
-              <motion.button
+              <MotionButton label="Import Data (.xlsx)" variant="secondary" size="md"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setDummyCollege(true)}
                     className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
               >
                     Import Data (.xlsx)
-              </motion.button>
+              </MotionButton>
             </div>
 
                 <div className="space-y-8">
@@ -1685,12 +1667,10 @@ const Settings = () => {
                   >
                           <span className="text-sm font-bold">{stand.name}</span>
                           <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">{stand.boys}B / {stand.girls}G</span>
-                    <button
+                    <Button label="Close" variant="ghost" size="md" icon={<ImCross size={10} />} isIconOnly
                       onClick={() => handleRemoveStandCollege(index)}
                             className="text-slate-300 hover:text-rose-500 transition-colors"
-                    >
-                            <ImCross size={10} />
-                    </button>
+                    />
                   </motion.div>
                 ))}
                 <input
@@ -1705,14 +1685,14 @@ const Settings = () => {
                   </section>
 
                   <div className="pt-4">
-            <motion.button
+            <MotionButton label="Initialize College Route" variant="primary" size="md"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleAddRouteCollege}
                       className="premium-button-primary w-full py-4 text-base"
                     >
                       Initialize College Route
-            </motion.button>
+            </MotionButton>
                   </div>
 
 
@@ -1750,12 +1730,10 @@ const Settings = () => {
                                 <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalBoys}</td>
                                 <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalGirls}</td>
                                 <td className="px-6 py-4 text-center">
-                                  <button
+                                  <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
                             onClick={() => handleDeleteRouteCollege(index)}
                                     className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          >
-                                    <HiOutlineTrash size={18} />
-                                  </button>
+                          />
                         </td>
                       </tr>
                     ))
@@ -1805,16 +1783,17 @@ const Settings = () => {
                 <div className="space-y-10">
                   <section className="max-w-xl">
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">Source Route</label>
-              <select
+              <DropdownMenuSelect
+                label="Source Route"
                 value={selectedRouteCollege}
-                onChange={(e) => setSelectedRouteCollege(e.target.value)}
-                      className="premium-input text-lg font-bold"
-              >
-                      <option value="">Select a route to modify...</option>
-                {routesCollege.map((route) => (
-                        <option key={route.name} value={route.name}>{route.name}</option>
-                ))}
-              </select>
+                onChange={setSelectedRouteCollege}
+                placeholder="Select a route to modify..."
+                buttonClassName="premium-input text-lg font-bold"
+                options={[
+                  { value: "", label: "Select a route to modify..." },
+                  ...routesCollege.map((route) => ({ value: route.name, label: route.name })),
+                ]}
+              />
                   </section>
 
             {selectedRouteCollege && (
@@ -1853,12 +1832,10 @@ const Settings = () => {
                               min="0"
                             />
                           </div>
-                          <button
+                          <Button label="Close" variant="ghost" size="md" icon={<ImCross size={12} />} isIconOnly
                                   onClick={() => handleRemoveUpdatedStandCollege(index)}
                                   className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          >
-                                  <ImCross size={12} />
-                          </button>
+                          />
                         </div>
                       </motion.div>
                     ))}
@@ -1896,24 +1873,24 @@ const Settings = () => {
                       />
                     </div>
                           <div className="md:col-span-3">
-                            <button
+                            <Button label="Add Position" variant="primary" size="md"
                         onClick={handleAddNewStandCollege}
                               className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
                       >
                               Add Position
-                            </button>
+                            </Button>
                     </div>
                   </div>
                       </section>
 
                       <div className="flex gap-4 pt-6 border-t border-slate-100">
-                        <button
+                        <Button label="Commit Route Changes" variant="primary" size="md"
                     onClick={handleUpdateRouteCollege}
                           className="premium-button-primary flex-1 py-4 text-base"
                         >
                           Commit Route Changes
-                        </button>
-                        <button
+                        </Button>
+                        <Button label="Cancel" variant="secondary" size="md"
                     onClick={() => {
                       setSelectedRouteCollege("");
                       setUpdatedStandsCollege([]);
@@ -1921,7 +1898,7 @@ const Settings = () => {
                           className="premium-button-secondary px-10"
                   >
                           Cancel
-                        </button>
+                        </Button>
                 </div>
                     </div>
             )}
@@ -1944,14 +1921,14 @@ const Settings = () => {
                     <h1 className="text-3xl font-black text-slate-900">Day Shift</h1>
                     <p className="text-slate-500 font-medium mt-1 text-sm italic">Configure primary day-shift routes and student allocations</p>
               </div>
-              <motion.button
+              <MotionButton label="Import Day Data (.xlsx)" variant="secondary" size="md"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setDummy3(true)}
                     className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
               >
                     Import Day Data (.xlsx)
-              </motion.button>
+              </MotionButton>
             </div>
 
                 <div className="space-y-8">
@@ -2011,12 +1988,10 @@ const Settings = () => {
                   >
                           <span className="text-sm font-bold">{stand.name}</span>
                           <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">{stand.boys}B / {stand.girls}G</span>
-                    <button
+                    <Button label="Close" variant="ghost" size="md" icon={<ImCross size={10} />} isIconOnly
                       onClick={() => handleRemoveStand(index)}
                             className="text-slate-300 hover:text-rose-500 transition-colors"
-                    >
-                            <ImCross size={10} />
-                    </button>
+                    />
                   </motion.div>
                 ))}
                 <input
@@ -2031,14 +2006,14 @@ const Settings = () => {
                   </section>
 
                   <div className="pt-4">
-            <motion.button
+            <MotionButton label="Establish Day Route" variant="primary" size="md"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleAddRoute}
                       className="premium-button-primary w-full py-4 text-base"
             >
                       Establish Day Route
-            </motion.button>
+            </MotionButton>
                   </div>
 
                   <section className="pt-10 border-t border-slate-100">
@@ -2075,12 +2050,10 @@ const Settings = () => {
                                 <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalBoys}</td>
                                 <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalGirls}</td>
                                 <td className="px-6 py-4 text-center">
-                                  <button
+                                  <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
                             onClick={() => handleDeleteRoute(index)}
                                     className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          >
-                                    <HiOutlineTrash size={18} />
-                                  </button>
+                          />
                         </td>
                       </tr>
                     ))
@@ -2127,14 +2100,14 @@ const Settings = () => {
                     <h1 className="text-3xl font-black text-slate-900">Fleet Assets</h1>
                     <p className="text-slate-500 font-medium mt-1 text-sm italic">Manage your transport vehicles and operational capacity</p>
                   </div>
-                  <motion.button
+                  <MotionButton label="Import Fleet (.xlsx)" variant="secondary" size="md"
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setDummy2(true)}
                     className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
                   >
                     Import Fleet (.xlsx)
-                  </motion.button>
+                  </MotionButton>
                 </div>
 
                 <div className="space-y-8">
@@ -2167,14 +2140,14 @@ const Settings = () => {
               </div>
             </div>
                     <div className="mt-6">
-              <motion.button
+              <MotionButton label="Register New Vehicle" variant="primary" size="md"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleAddBus}
                         className="premium-button-primary w-full py-4"
                       >
                         Register New Vehicle
-              </motion.button>
+              </MotionButton>
             </div>
                   </section>
 
@@ -2231,12 +2204,10 @@ const Settings = () => {
                                     </div>
                         </td>
                                   <td className="px-6 py-4 text-center">
-                                    <button
+                                    <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
                             onClick={() => handleDeleteBus(bus.number)}
                                       className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          >
-                                      <HiOutlineTrash size={18} />
-                                    </button>
+                          />
                         </td>
                       </tr>
                     );
@@ -2271,16 +2242,17 @@ const Settings = () => {
                 <div className="space-y-10">
                   <section className="max-w-xl">
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">Active Route</label>
-              <select
+              <DropdownMenuSelect
+                label="Active Route"
                 value={selectedRoute}
-                onChange={(e) => setSelectedRoute(e.target.value)}
-                      className="premium-input text-lg font-bold"
-              >
-                      <option value="">Choose route to update...</option>
-                {routes.map((route) => (
-                        <option key={route.name} value={route.name}>{route.name}</option>
-                ))}
-              </select>
+                onChange={setSelectedRoute}
+                placeholder="Choose route to update..."
+                buttonClassName="premium-input text-lg font-bold"
+                options={[
+                  { value: "", label: "Choose route to update..." },
+                  ...routes.map((route) => ({ value: route.name, label: route.name })),
+                ]}
+              />
                   </section>
 
             {selectedRoute && (
@@ -2319,12 +2291,10 @@ const Settings = () => {
                               min="0"
                             />
                           </div>
-                          <button
+                          <Button label="Close" variant="ghost" size="md" icon={<ImCross size={12} />} isIconOnly
                             onClick={() => handleRemoveUpdatedStand(index)}
                                   className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          >
-                                  <ImCross size={12} />
-                          </button>
+                          />
                         </div>
                       </motion.div>
                     ))}
@@ -2362,24 +2332,24 @@ const Settings = () => {
                       />
                     </div>
                           <div className="md:col-span-3">
-                            <button
+                            <Button label="Add Stand" variant="primary" size="md"
                         onClick={handleAddNewStand}
                               className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
                       >
                               Add Stand
-                            </button>
+                            </Button>
                     </div>
                   </div>
                       </section>
 
                       <div className="flex gap-4 pt-6 border-t border-slate-100">
-                        <button
+                        <Button label="Push Synchronized Data" variant="primary" size="md"
                     onClick={handleUpdateRoute}
                           className="premium-button-primary flex-1 py-4"
                         >
                           Push Synchronized Data
-                        </button>
-                        <button
+                        </Button>
+                        <Button label="Discard" variant="secondary" size="md"
                     onClick={() => {
                       setSelectedRoute("");
                       setUpdatedStands([]);
@@ -2387,7 +2357,7 @@ const Settings = () => {
                           className="premium-button-secondary px-10"
                   >
                           Discard
-                        </button>
+                        </Button>
                 </div>
                     </div>
             )}
@@ -2410,14 +2380,14 @@ const Settings = () => {
                     <h1 className="text-3xl font-black text-slate-900">Morning Shift</h1>
                     <p className="text-slate-500 font-medium mt-1 text-sm italic">Manage early morning transit routes and student headcounts</p>
               </div>
-              <motion.button
+              <MotionButton label="Import Morning Data (.xlsx)" variant="secondary" size="md"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setDummy(!dummy)}
                     className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
               >
                     Import Morning Data (.xlsx)
-              </motion.button>
+              </MotionButton>
             </div>
 
                 <div className="space-y-8">
@@ -2464,12 +2434,10 @@ const Settings = () => {
                   >
                           <span className="text-sm font-bold">{stand.name}</span>
                           <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">{stand.boys} Pax</span>
-                    <button
+                    <Button label="Close" variant="ghost" size="md" icon={<ImCross size={10} />} isIconOnly
                       onClick={() => handleRemoveStand2(index)}
                             className="text-slate-300 hover:text-rose-500 transition-colors"
-                    >
-                            <ImCross size={10} />
-                    </button>
+                    />
                   </motion.div>
                 ))}
                 <input
@@ -2484,14 +2452,14 @@ const Settings = () => {
                   </section>
 
                   <div className="pt-4">
-            <motion.button
+            <MotionButton label="Register Morning Route" variant="primary" size="md"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleAddRoute2}
                       className="premium-button-primary w-full py-4 text-base"
                     >
                       Register Morning Route
-            </motion.button>
+            </MotionButton>
                   </div>
 
                   <section className="pt-10 border-t border-slate-100">
@@ -2526,12 +2494,10 @@ const Settings = () => {
                         </td>
                                 <td className="px-6 py-4 text-center font-black text-slate-600">{route.totalBoys}</td>
                                 <td className="px-6 py-4 text-center">
-                                  <button
+                                  <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
                             onClick={() => handleDeleteRoute2(index)}
                                     className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          >
-                                    <HiOutlineTrash size={18} />
-                                  </button>
+                          />
                         </td>
                       </tr>
                     ))
@@ -2577,22 +2543,23 @@ const Settings = () => {
                 <div className="space-y-10">
                   <section className="max-w-xl">
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">Source Morning Route</label>
-              <select
+              <DropdownMenuSelect
+                label="Source Morning Route"
                 value={selectedRouteMorning}
-                onChange={(e) => {
-                  setSelectedRouteMorning(e.target.value);
-                  if (e.target.value) {
-                          const route = routes2.find((r) => r.name === e.target.value);
+                onChange={(value) => {
+                  setSelectedRouteMorning(value);
+                  if (value) {
+                          const route = routes2.find((r) => r.name === value);
                     setUpdatedStandsMorning(route ? [...route.stands] : []);
                   }
                 }}
-                      className="premium-input text-lg font-bold"
-              >
-                      <option value="">Select a route to modify...</option>
-                {routes2.map((route) => (
-                        <option key={route.name} value={route.name}>{route.name}</option>
-                ))}
-              </select>
+                placeholder="Select a route to modify..."
+                buttonClassName="premium-input text-lg font-bold"
+                options={[
+                  { value: "", label: "Select a route to modify..." },
+                  ...routes2.map((route) => ({ value: route.name, label: route.name })),
+                ]}
+              />
                   </section>
 
             {selectedRouteMorning && (
@@ -2621,12 +2588,10 @@ const Settings = () => {
                               min="0"
                             />
                           </div>
-                          <button
+                          <Button label="Close" variant="ghost" size="md" icon={<ImCross size={12} />} isIconOnly
                                   onClick={() => handleRemoveUpdatedStandMorning(index)}
                                   className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          >
-                                  <ImCross size={12} />
-                          </button>
+                          />
                         </div>
                       </motion.div>
                     ))}
@@ -2655,24 +2620,24 @@ const Settings = () => {
                       />
                     </div>
                           <div className="md:col-span-3">
-                            <button
+                            <Button label="Add Position" variant="primary" size="md"
                         onClick={handleAddNewStandMorning}
                               className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
                       >
                               Add Position
-                            </button>
+                            </Button>
                     </div>
                   </div>
                       </section>
 
                       <div className="flex gap-4 pt-6 border-t border-slate-100">
-                        <button
+                        <Button label="Push Synchronized Data" variant="primary" size="md"
                     onClick={handleUpdateRouteMorning}
                           className="premium-button-primary flex-1 py-4"
                         >
                           Push Synchronized Data
-                        </button>
-                        <button
+                        </Button>
+                        <Button label="Discard" variant="secondary" size="md"
                     onClick={() => {
                       setSelectedRouteMorning("");
                       setUpdatedStandsMorning([]);
@@ -2680,7 +2645,7 @@ const Settings = () => {
                           className="premium-button-secondary px-10"
                   >
                           Discard
-                        </button>
+                        </Button>
                 </div>
                     </div>
             )}
@@ -2707,13 +2672,24 @@ const Settings = () => {
                 
                 <div className="p-8 bg-rose-50/50 rounded-3xl border border-rose-100 max-w-lg w-full">
                   <h3 className="text-rose-600 font-black uppercase tracking-widest text-[10px] mb-6">Dangerous Operations</h3>
-                  <button
+                  <Button label="Nuke Entire Database" variant="destructive" size="md"
                     onClick={handleResetDatabase}
                     className="w-full py-4 bg-rose-600 text-white rounded-2xl font-black text-sm hover:bg-rose-700 transition-all shadow-xl shadow-rose-100 active:scale-[0.98]"
                   >
                     Nuke Entire Database
-                  </button>
+                  </Button>
                 </div>
+              </motion.div>
+            )}
+            {isShow === 8 && (
+              <motion.div key="audio-library" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}>
+                <AudioLibrary
+                  availableStands={[...routes, ...routes2, ...routesCollege]
+                    .flatMap((route) => route.stands || [])
+                    .map((stand) => typeof stand === "string" ? stand : stand.name || stand.originalName)
+                    .filter(Boolean)
+                    .filter((stand, index, all) => all.indexOf(stand) === index)}
+                />
               </motion.div>
             )}
       </AnimatePresence>

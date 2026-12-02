@@ -1,6 +1,6 @@
-import React, { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaArrowLeftLong } from "react-icons/fa6";
+import { FaArrowLeftLong } from "../components/MedusaIcons";
+import React, { useEffect } from "react";
 import { motion } from "framer-motion";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";

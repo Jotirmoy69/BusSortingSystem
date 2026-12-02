@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { HiPencil, HiOutlineTrash, HiOutlineX } from "react-icons/hi";
 import { useAppContext } from "../context/context";
-import { FaArrowLeftLong, FaPlus } from "react-icons/fa6";
+import { Button } from "@astryxdesign/core/Button";
+import { FaArrowLeftLong, HiOutlineTrash, HiOutlineX, HiPencil, FaPlus } from "../components/MedusaIcons";
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
 import AssignmentTable from "../components/AssignmentTable";
+import DropdownMenuSelect from "../components/DropdownMenuSelect";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   normalizeStandName, 
@@ -14,6 +15,8 @@ import {
   getStudentCount,
   calculateOccupancy
 } from "../utils/busUtils";
+const MotionButton = motion.create(Button);
+
 
 export default function College() {
   const navigate = useNavigate();
@@ -248,7 +251,7 @@ export default function College() {
             )}
 
             <div className="bg-white border border-gray-200 rounded-lg p-1 flex">
-              <button
+              <Button label="Boys" variant="ghost" size="md"
                 onClick={() => setActiveGender("boys")}
                 className={`px-3 py-1.5 text-sm rounded-md ${
                   activeGender === "boys"
@@ -257,8 +260,8 @@ export default function College() {
                 }`}
               >
                 Boys
-              </button>
-              <button
+              </Button>
+              <Button label="Girls" variant="ghost" size="md"
                 onClick={() => setActiveGender("girls")}
                 className={`px-3 py-1.5 text-sm rounded-md ${
                   activeGender === "girls"
@@ -267,21 +270,21 @@ export default function College() {
                 }`}
               >
                 Girls
-              </button>
+              </Button>
             </div>
 
-            <motion.button
+            <MotionButton label={saving ? "Saving..." : "Save Assignment"} variant="ghost" size="md"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleSave}
               className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2
                 ${saving ? "bg-purple-400 cursor-not-allowed" : "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md hover:shadow-lg"}`}
-              disabled={saving || !isBusSelected || selectedForGender.length === 0}
+              isDisabled={saving || !isBusSelected || selectedForGender.length === 0}
             >
               {saving ? "Saving..." : "Save Assignment"}
-            </motion.button>
+            </MotionButton>
 
-            <motion.button
+            <MotionButton label="Reset All" variant="secondary" size="md"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleReassign}
@@ -289,7 +292,7 @@ export default function College() {
             >
               <HiOutlineTrash className="text-lg" />
               <span>Reset All</span>
-            </motion.button>
+            </MotionButton>
           </div>
         </div>
 
@@ -303,22 +306,26 @@ export default function College() {
             <AnimatePresence mode="wait">
               {!isBusSelected ? (
                 <motion.div key="bus-select" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-4">
-                  <motion.select
-                    whileFocus={{ scale: 1.02 }}
-                    onChange={(e) => {
-                      const bus = (activeBuses || []).find((b) => String(b.number) === e.target.value || String(b.id) === e.target.value);
+                  <DropdownMenuSelect
+                    label="Select a bus"
+                    value={selected.number ?? selected.id ?? ""}
+                    onChange={(value) => {
+                      const bus = (activeBuses || []).find((b) => String(b.number) === value || String(b.id) === value);
                       setSelected(bus || {});
                     }}
-                    className="w-full p-3 rounded-lg border border-gray-200 bg-gray-50 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
-                    disabled={noAvailableBuses}
-                  >
-                    <option value="">Select a bus</option>
-                    {availableBusesList.map((bus) => (
-                      <option key={bus.number ?? bus.id} value={bus.number ?? bus.id}>
-                        Bus #{bus.number} • {bus.capacity} seats
-                      </option>
-                    ))}
-                  </motion.select>
+                    placeholder="Select a bus"
+                    buttonClassName="w-full p-3 rounded-lg border border-gray-200 bg-gray-50 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                    isDisabled={noAvailableBuses}
+                    searchable
+                    searchPlaceholder="Search buses..."
+                    options={[
+                      { value: "", label: "Select a bus" },
+                      ...availableBusesList.map((bus) => ({
+                        value: String(bus.number ?? bus.id),
+                        label: `Bus #${bus.number} • ${bus.capacity} seats`,
+                      })),
+                    ]}
+                  />
 
                   {noAvailableBuses && <p className="text-red-500 text-sm mt-2">No buses available for assignment</p>}
                 </motion.div>
@@ -335,15 +342,13 @@ export default function College() {
                       </p>
                     </div>
 
-                    <button
+                    <Button label="Edit" variant="ghost" size="md" icon={<HiPencil className="text-lg" />} isIconOnly
                       onClick={() => {
                         setSelected({});
                         setTempSelect([]);
                       }}
                       className="p-2 rounded-full hover:bg-purple-100 text-gray-500 hover:text-purple-700"
-                    >
-                      <HiPencil className="text-lg" />
-                    </button>
+                    />
                   </div>
 
                   <div className="mt-5">
@@ -397,9 +402,7 @@ export default function College() {
                           <span className="text-sm font-semibold bg-purple-600 text-white px-2 py-0.5 rounded">{stand.students} students</span>
                         </div>
 
-                        <button onClick={() => handleRemoveSelected(stand.name)} className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow-md border border-gray-200 hover:bg-red-50 z-10">
-                          <HiOutlineX className="text-red-500 text-lg" />
-                        </button>
+                        <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX className="text-red-500 text-lg" />} isIconOnly onClick={() => handleRemoveSelected(stand.name)} className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow-md border border-gray-200 hover:bg-red-50 z-10"/>
                       </motion.div>
                     ))}
                   </div>

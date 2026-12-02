@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { HiPencil, HiOutlineTrash, HiOutlineX } from "react-icons/hi";
 import { useAppContext } from "../context/context";
-import { FaArrowLeftLong, FaPlus } from "react-icons/fa6";
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
 import AssignmentTable from "../components/AssignmentTable";
+import { Button } from "@astryxdesign/core/Button";
+import { FaArrowLeftLong, HiOutlineTrash, HiOutlineX, HiPencil, FaPlus } from "../components/MedusaIcons";
+import DropdownMenuSelect from "../components/DropdownMenuSelect";
 import { motion, AnimatePresence } from "framer-motion";
 import { getAvailableBuses, getBusId, calculateOccupancy } from "../utils/busUtils";
+const MotionButton = motion.create(Button);
+
 
 export default function Morning() {
   const navigate = useNavigate();
@@ -173,11 +176,11 @@ export default function Morning() {
               />
             </div>
 
-            <motion.button
+            <MotionButton label={saving ? "Saving..." : "Save Assignment"} variant="ghost" size="md"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleSave}
-              disabled={saving}
+              isDisabled={saving}
               className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2
                 ${
                   saving
@@ -186,9 +189,9 @@ export default function Morning() {
                 }`}
             >
               {saving ? "Saving..." : "Save Assignment"}
-            </motion.button>
+            </MotionButton>
 
-            <motion.button
+            <MotionButton label="Reset All" variant="secondary" size="md"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleReassign}
@@ -197,7 +200,7 @@ export default function Morning() {
             >
               <HiOutlineTrash className="text-lg" />
               <span>Reset All</span>
-            </motion.button>
+            </MotionButton>
           </div>
         </div>
 
@@ -221,23 +224,27 @@ export default function Morning() {
                   exit={{ opacity: 0, y: -10 }}
                   className="space-y-4"
                 >
-                  <motion.select
-                    whileFocus={{ scale: 1.02 }}
-                    onChange={(e) => {
+                  <DropdownMenuSelect
+                    label="Select a bus"
+                    value={selected.number ?? selected.id ?? ""}
+                    onChange={(value) => {
                       const bus = activeBuses.find(
-                        (b) => b.number === e.target.value
+                        (b) => String(b.number ?? b.id) === value
                       );
                       setSelected(bus || {});
                     }}
-                    className="w-full p-3 rounded-lg border border-gray-200 bg-gray-50 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
-                  >
-                    <option value="">Select a bus</option>
-                    {availableBusesList.map((bus) => (
-                      <option key={bus.number} value={bus.number}>
-                        Bus #{bus.number} • {bus.capacity} seats
-                      </option>
-                    ))}
-                  </motion.select>
+                    placeholder="Select a bus"
+                    buttonClassName="w-full p-3 rounded-lg border border-gray-200 bg-gray-50 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                    searchable
+                    searchPlaceholder="Search buses..."
+                    options={[
+                      { value: "", label: "Select a bus" },
+                      ...availableBusesList.map((bus) => ({
+                        value: String(bus.number ?? bus.id),
+                        label: `Bus #${bus.number ?? bus.id} • ${bus.capacity} seats`,
+                      })),
+                    ]}
+                  />
                 </motion.div>
               ) : (
                 <motion.div
@@ -261,15 +268,13 @@ export default function Morning() {
                       </p>
                     </div>
 
-                    <button
+                    <Button label="Edit" variant="ghost" size="md" icon={<HiPencil className="text-lg" />} isIconOnly
                       onClick={() => {
                         setSelected({});
                         setTempSelect([]);
                       }}
                       className="p-2 rounded-full hover:bg-purple-100 text-gray-500 hover:text-purple-700"
-                    >
-                      <HiPencil className="text-lg" />
-                    </button>
+                    />
                   </div>
 
                   <div className="mt-5">
@@ -361,12 +366,10 @@ export default function Morning() {
                           </span>
                         </div>
 
-                        <button
+                        <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX className="text-red-500 text-lg" />} isIconOnly
                           onClick={() => handleRemoveSelected(stand.name)}
                           className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow-md border border-gray-200 hover:bg-red-50 z-10"
-                        >
-                          <HiOutlineX className="text-red-500 text-lg" />
-                        </button>
+                        />
                       </motion.div>
                     ))}
                   </div>

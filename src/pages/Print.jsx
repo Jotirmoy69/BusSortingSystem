@@ -1,31 +1,26 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 const { ipcRenderer } = window.require("electron");
 import AssignmentTable from "../components/AssignmentTable";
-import { useLocation } from "react-router-dom";
 
 function Print() {
-  const [assignedBuses, setAssignedBuses] = useState([]); 
-  const printRef = useRef();
-  const location = useLocation();
+  const [assignedBuses, setAssignedBuses] = useState([]);
 
   useEffect(() => {
-    ipcRenderer.once("assigned-buses-data", (event, data) => {
-      setAssignedBuses(data);
-    });
-    ipcRenderer.send("request-assigned-buses");
-    console.log(location.pathname);
-    console.log(assignedBuses);
-    
-    
-    return () => {
-      ipcRenderer.removeAllListeners("assigned-buses-data");
+    const handleAssignedBuses = (_event, data) => {
+      const buses = Array.isArray(data) ? data : Array.isArray(data?.buses) ? data.buses : [];
+      setAssignedBuses(buses);
     };
-    }, []);
-  return (
-    <div className="px-10 h-screen overflow-y-auto">
-  <AssignmentTable assignedBuses={assignedBuses} mode="manual" />
-</div>
 
+    ipcRenderer.once("assigned-buses-data", handleAssignedBuses);
+    return () => {
+      ipcRenderer.removeListener("assigned-buses-data", handleAssignedBuses);
+    };
+  }, []);
+
+  return (
+    <main className="min-h-screen px-4 py-6 sm:px-10 print:px-0 print:py-0">
+      <AssignmentTable assignedBuses={assignedBuses} mode="manual" />
+    </main>
   );
 }
 

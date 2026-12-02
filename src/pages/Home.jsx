@@ -5,7 +5,11 @@ import { motion } from "framer-motion";
 import { useAppContext } from "../context/context";
 import AssignmentTable from "../components/AssignmentTable";
 import PrePrint from "../components/PrePrint";
-import { HiOutlineDotsVertical, HiOutlineEye } from "react-icons/hi";
+import { Button } from "@astryxdesign/core/Button";
+import { DocumentText, EllipsisVertical, Eye, PlayMiniSolid } from "@medusajs/icons";
+import { playAnnouncement } from "../utils/audioStore";
+const MotionButton = motion.create(Button);
+
 const Home = () => {
   const printRef = useRef();
   const [prePrintShow, setprePrintShow] = useState(false);
@@ -24,6 +28,35 @@ const Home = () => {
 
   const handleClick = () => {
     setprePrintShow(true);
+  };
+
+  const handleAnnouncement = async () => {
+    const localBuses = [assignedBuses, assignedBusesDay, assignedBusesCollege][table] || [];
+    let displayedBuses = [];
+    let displayedAssignments = null;
+    try {
+      displayedAssignments = await ipcRenderer.invoke("get-displayed-assignments");
+      displayedBuses = Array.isArray(displayedAssignments)
+        ? displayedAssignments
+        : displayedAssignments?.buses || [];
+    } catch (error) {
+      console.warn("Using the visible home assignment for audio playback:", error);
+    }
+    const reportBuses = displayedAssignments === null || displayedAssignments === undefined
+      ? localBuses
+      : displayedBuses;
+    if (!reportBuses.length) {
+      toast.error("There are no bus assignments to announce.");
+      return;
+    }
+    try {
+      const playbackStatus = await playAnnouncement(reportBuses);
+      if (playbackStatus.hasMixedGender) toast.warning("Boys and girls are mixed. Audio is not selected.");
+      if (playbackStatus.missingGender.length) toast.error("Missing gender voice clip: " + playbackStatus.missingGender.join(", "));
+      if (playbackStatus.missingStands.length) toast.warning("No voice clip assigned to: " + playbackStatus.missingStands.join(", "));
+    } catch (error) {
+      toast.error(error.message || "Unable to play the announcement.");
+    }
   };
 
   const fetchBuses = async () => {
@@ -103,184 +136,35 @@ const Home = () => {
     }
   };
 
-  const handlePrint = () => {
-    let assignedBusesToPrint;
+  const handlePrint = async () => {
+    const reports = [
+      { shift: "Morning", buses: assignedBuses },
+      { shift: "Day", buses: assignedBusesDay },
+      { shift: "College", buses: assignedBusesCollege },
+    ];
+    const report = reports[table];
 
-    if (table === 0) {
-      assignedBusesToPrint = assignedBuses;
-      if (!assignedBusesToPrint || assignedBusesToPrint.length === 0) {
-        toast.error("No Bus assigned to Morning Shift");
-        return;
-      }
-    } else if (table === 1) {
-      assignedBusesToPrint = assignedBusesDay;
-      if (!assignedBusesToPrint || assignedBusesToPrint.length === 0) {
-        toast.error("No Bus assigned to Day Shift");
-        return;
-      }
-    } else if (table === 2) {
-      assignedBusesToPrint = assignedBusesCollege; // College Shift buses
-      if (!assignedBusesToPrint || assignedBusesToPrint.length === 0) {
-        toast.error("No Bus assigned to College Shift");
-        return;
-      }
-    } else {
-      toast.error("Invalid shift selected");
+    if (!report) {
+      toast.error("Select a valid shift before exporting");
+      return;
+    }
+    if (!report.buses?.length) {
+      toast.error("No buses assigned to the " + report.shift + " Shift");
       return;
     }
 
-    if (!assignedBusesToPrint || assignedBusesToPrint.length === 0) {
-      toast.error("No bus data to print");
-      return;
-    }
-
-    let gridHTML = '';
-
-    assignedBusesToPrint.forEach((bus) => {
-      const busNumber = bus.number || bus.id || 'N/A';
-      const gender = bus.gender || '';
-      
-      let standsHTML = '';
-      
-      if (bus.stands && bus.stands.length > 0) {
-        standsHTML = bus.stands.map((stand) => {
-          const standName = stand.originalName || stand.name || '';
-          return `<span class="stand-item">${standName}</span>`;
-        }).join('');
-      } else {
-        standsHTML = '<span class="stand-item">No stands</span>';
+    try {
+      const result = await ipcRenderer.invoke("export-assignment-pdf", report);
+      if (result?.canceled) return;
+      if (!result?.success) {
+        toast.error("PDF export failed: " + (result?.error || "Unknown error"));
+        return;
       }
-
-      gridHTML += `
-        <div class="print-row">
-          <div class="print-cell-left">
-            <div>${busNumber}</div>
-            ${gender ? `<div class="gender-text">(${gender})</div>` : ''}
-          </div>
-          <div class="print-cell-right">
-            ${standsHTML}
-          </div>
-        </div>
-      `;
-    });
-
-    const printWindow = window.open("", "_blank", "width=800,height=600");
-
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>Print Buses</title>
-          <style>
-            @page {
-              size: A4;
-              margin: 8mm;
-            }
-            * {
-              box-sizing: border-box;
-              color: black !important;
-            }
-            html, body {
-              font-family: Arial, sans-serif;
-              margin: 0;
-              padding: 0;
-            }
-            body {
-              padding: 3px;
-            }
-            .print-row {
-              display: grid;
-              grid-template-columns: 22% 78%;
-              width: 100%;
-              border-bottom: 1px solid black;
-              page-break-inside: avoid;
-              min-height: 25px;
-            }
-            .print-cell-left {
-              border-right: 1px solid black;
-              padding: 4px 3px;
-              display: flex;
-              flex-direction: column;
-              justify-content: center;
-              align-items: center;
-              text-align: center;
-              font-weight: bold;
-              font-size: 11px;
-              background-color: white;
-              vertical-align: middle;
-              line-height: 1.2;
-            }
-            .gender-text {
-              font-size: 8px;
-              color: black !important;
-              margin-top: 1px;
-              font-weight: normal;
-            }
-            .print-cell-right {
-              padding: 4px 6px;
-              display: flex;
-              flex-wrap: wrap;
-              gap: 2px 4px;
-              align-items: center;
-              align-content: center;
-              font-size: 8px;
-              vertical-align: middle;
-              line-height: 1.3;
-            }
-            .stand-item {
-              display: inline-block;
-              padding: 1px 4px;
-              background-color: white;
-              border: 1px solid black;
-              white-space: nowrap;
-              margin: 0;
-            }
-            .print-header {
-              display: grid;
-              grid-template-columns: 22% 78%;
-              width: 100%;
-              border-bottom: 2px solid black;
-              background-color: white;
-              color: black !important;
-              font-weight: bold;
-              font-size: 10px;
-              margin-bottom: 2px;
-            }
-            .print-header-left {
-              border-right: 1px solid black;
-              padding: 4px 3px;
-              text-align: center;
-            }
-            .print-header-right {
-              padding: 4px;
-              text-align: center;
-            }
-            @media print {
-              .print-row {
-              page-break-inside: avoid;
-                break-inside: avoid;
-              }
-              * {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-                color-adjust: exact;
-              }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="print-header">
-            <div class="print-header-left">Bus & Gender</div>
-            <div class="print-header-right">Stands</div>
-          </div>
-          ${gridHTML}
-        </body>
-      </html>
-    `);
-
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
-    printWindow.close();
+      toast.success("Assignment PDF exported successfully");
+    } catch (error) {
+      console.error("Failed to export assignment PDF:", error);
+      toast.error("Unable to export PDF: " + (error.message || "Unknown error"));
+    }
   };
   return (
     <div className="min-h-screen bg-slate-50 font-[gilroy] text-slate-900 selection:bg-indigo-100">
@@ -314,26 +198,31 @@ const Home = () => {
           
           <div className="h-4 sm:h-6 w-px bg-slate-200 mx-1 sm:mx-2"></div>
           
-          <motion.button
+          <MotionButton label="Display Options" variant="ghost" size="md" icon={<Eye className="h-4 w-4 sm:h-5 sm:w-5" />} isIconOnly
             onClick={handleClick}
             whileHover={{ scale: 1.1, backgroundColor: "rgb(241 245 249)" }}
             whileTap={{ scale: 0.9 }}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
             className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
             title="Display Options"
-          >
-            <HiOutlineEye className="text-base sm:text-lg md:text-xl" />
-          </motion.button>
-          <motion.button
+          />
+          <MotionButton label="Export PDF" variant="secondary" size="md"
             onClick={handlePrint}
             whileHover={{ scale: 1.1, backgroundColor: "rgb(241 245 249)" }}
             whileTap={{ scale: 0.9 }}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
             className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
-            title="Print Table"
+            title="Export PDF"
           >
-            <span className="text-sm sm:text-base md:text-lg leading-none">🖨️</span>
-          </motion.button>
+            <DocumentText className="h-4 w-4 sm:h-5 sm:w-5" />
+          </MotionButton>
+          <MotionButton label="Play bus assignments" variant="ghost" size="md" icon={<PlayMiniSolid className="h-4 w-4 sm:h-5 sm:w-5" />} isIconOnly
+            onClick={handleAnnouncement}
+            whileHover={{ scale: 1.1, backgroundColor: "rgb(241 245 249)" }}
+            whileTap={{ scale: 0.9 }}
+            className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
+            title="Play bus assignment announcement"
+          />
 
           <motion.div
             whileHover={{ rotate: 90, scale: 1.1 }}
@@ -344,7 +233,7 @@ const Home = () => {
               to={"/settings"}
               className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500 transition-colors duration-300"
             >
-              <HiOutlineDotsVertical className="text-base sm:text-lg md:text-xl" />
+              <EllipsisVertical className="h-4 w-4 sm:h-5 sm:w-5" />
             </Link>
           </motion.div>
         </div>
@@ -388,10 +277,10 @@ const Home = () => {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.25, type: "spring", stiffness: 300 }}
-            className="flex bg-white p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-sm"
+            className="flex gap-2 bg-white p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-sm"
           >
             {[0, 1, 2].map((i) => (
-              <motion.button
+              <MotionButton label={i === 0 ? "Morning" : i === 1 ? "Day" : "College"} variant="ghost" size="md"
                 key={i}
                 onClick={() => setTable(i)}
                 whileHover={{ scale: 1.05 }}
@@ -404,7 +293,7 @@ const Home = () => {
                 }`}
               >
                 {i === 0 ? "Morning" : i === 1 ? "Day" : "College"}
-              </motion.button>
+              </MotionButton>
             ))}
           </motion.div>
         </motion.div>
