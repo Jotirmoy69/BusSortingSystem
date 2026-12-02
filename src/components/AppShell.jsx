@@ -1,13 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  BusFront,
-  ClipboardList,
-  Gauge,
-  Settings2,
-  Sparkles,
-  WandSparkles,
-} from "lucide-react";
+import { BusFront, ClipboardList, Gauge, Settings2, Sparkles, WandSparkles } from "./MedusaIcons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/bcpsc.png";
