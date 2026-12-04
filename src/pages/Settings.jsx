@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Switch } from "@headlessui/react";
 import { AnimatePresence, motion } from "framer-motion";
-import * as XLSX from "xlsx";
+import { readFirstSheetRows, rowsToRoutes, rowsToBuses } from "../utils/excel";
 import { useAppContext } from "../context/context";
 import { FaArrowLeftLong, ImCross, IoClose, HiOutlineTrash, HiOutlineX, HiOutlineSun, HiOutlineClock, HiOutlineAcademicCap, HiOutlineTruck, HiOutlinePencil, HiOutlineCog } from "../components/MedusaIcons";
 import React, { useEffect, useState, useRef } from "react";
@@ -12,6 +12,7 @@ import AudioLibrary from "../components/AudioLibrary";
 import { MediaPlay } from "@medusajs/icons";
 import ShiftRoutePanel from "../components/ShiftRoutePanel";
 import ShiftUpdatePanel from "../components/ShiftUpdatePanel";
+import ImportDialog from "../components/ImportDialog";
 import { panelVariants, pressSpring } from "../components/panelMotion";
 const MotionButton = motion.create(Button);
 
@@ -351,65 +352,59 @@ const Settings = () => {
     }
   };
 
-  const handleCollegeUpload = async (e) => {
-    const file = e.target.files[0];
+  // Shared by the three shift imports: read sheet -> build routes -> save -> refresh.
+  const importRoutes = async (e, { hasGirls, channel, setRoutes, refetch, setLastUpdated, message }) => {
+    const input = e.target;
+    const file = input.files[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const bstr = evt.target.result;
-      const workbook = XLSX.read(bstr, { type: "binary" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+    try {
+      const rows = await readFirstSheetRows(file);
+      const parsedData = rowsToRoutes(rows, { hasGirls });
 
-      const routeMap = {};
-
-      for (let i = 1; i < rows.length; i++) {
-        const [standName, boysCount, girlsCount, routeName] = rows[i];
-
-        if (
-          !routeName ||
-          !standName ||
-          boysCount === undefined ||
-          girlsCount === undefined
-        )
-          continue;
-
-        if (!routeMap[routeName]) {
-          routeMap[routeName] = {
-            name: routeName,
-            stands: [],
-            totalBoys: 0,
-            totalGirls: 0,
-          };
-        }
-
-        const boys = Number(boysCount);
-        const girls = Number(girlsCount);
-        routeMap[routeName].stands.push({
-          name: standName,
-          boys: boys,
-          girls: girls,
-        });
-
-        routeMap[routeName].totalBoys += boys;
-        routeMap[routeName].totalGirls += girls;
-      }
-
-      const parsedData = Object.values(routeMap);
-
-      const ipcRenderer = getIpcRenderer();
-      setRoutesCollege(parsedData);
-
-      await ipcRenderer.invoke("insert-route-college-dummy", parsedData);
-      fetchRoutesCollege();
-      setLastUpdatedCollege(new Date());
-      toast.success("College shift data has been applied from Excel!");
-    };
-
-    reader.readAsBinaryString(file);
+      setRoutes(parsedData);
+      await getIpcRenderer().invoke(channel, parsedData);
+      refetch();
+      setLastUpdated(new Date());
+      toast.success(message);
+    } catch (err) {
+      console.error("Import failed:", err);
+      toast.error("Could not read that file. Please check the format.");
+    } finally {
+      input.value = "";
+    }
   };
+
+  const handleCollegeUpload = (e) =>
+    importRoutes(e, {
+      hasGirls: true,
+      channel: "insert-route-college-dummy",
+      setRoutes: setRoutesCollege,
+      refetch: fetchRoutesCollege,
+      setLastUpdated: setLastUpdatedCollege,
+      message: "College shift data has been applied from Excel!",
+    });
+
+  const handleDayShiftUpload = (e) =>
+    importRoutes(e, {
+      hasGirls: true,
+      channel: "insert-route-dummy",
+      setRoutes,
+      refetch: fetchRoutes,
+      setLastUpdated: setLastUpdatedDay,
+      message: "Day shift data applied from Excel successfully!",
+    });
+
+  const handleFileUpload = (e) =>
+    importRoutes(e, {
+      hasGirls: false,
+      channel: "insert-route-morning-dummy",
+      setRoutes: setRoutes2,
+      refetch: fetchRoutes2,
+      setLastUpdated: setLastUpdatedMorning,
+      message: "Data applied from Excel Successfully!",
+    });
+
 
   const handleUpdateRouteCollege = async () => {
     if (!selectedRouteCollege) {
@@ -525,155 +520,25 @@ const Settings = () => {
     setUpdatedStandsCollege((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleDayShiftUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const bstr = evt.target.result;
-      const workbook = XLSX.read(bstr, { type: "binary" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
-      const routeMap = {};
-
-      for (let i = 1; i < rows.length; i++) {
-        const [standName, boysCount, girlsCount, routeName] = rows[i];
-
-        if (
-          !routeName ||
-          !standName ||
-          boysCount === undefined ||
-          girlsCount === undefined
-        )
-          continue;
-
-        if (!routeMap[routeName]) {
-          routeMap[routeName] = {
-            name: routeName,
-            stands: [],
-            totalBoys: 0,
-            totalGirls: 0,
-          };
-        }
-
-        const boys = Number(boysCount);
-        const girls = Number(girlsCount);
-        routeMap[routeName].stands.push({
-          name: standName,
-          boys: boys,
-          girls: girls,
-        });
-
-        routeMap[routeName].totalBoys += boys;
-        routeMap[routeName].totalGirls += girls;
-      }
-
-      const parsedData = Object.values(routeMap);
-
-      const ipcRenderer = getIpcRenderer();
-      setRoutes(parsedData);
-      console.log(...parsedData);
-
-      await ipcRenderer.invoke("insert-route-dummy", parsedData);
-      fetchRoutes();
-      setLastUpdatedDay(new Date());
-      toast.success("Day shift data applied from Excel successfully!");
-    };
-
-    reader.readAsBinaryString(file);
-  };
 
   const handleBusUpload = async (e) => {
-    const file = e.target.files[0];
+    const input = e.target;
+    const file = input.files[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const bstr = evt.target.result;
-      const workbook = XLSX.read(bstr, { type: "binary" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
-      const busData = [];
-
-      for (let i = 1; i < rows.length; i++) {
-        const [number, capacity] = rows[i];
-
-        if (!number || capacity === undefined) continue;
-
-        busData.push({
-          number: String(number),
-          capacity: Number(capacity),
-          isActive: true,
-        });
-      }
-
+    try {
+      const busData = rowsToBuses(await readFirstSheetRows(file));
       toast.success("Bus data uploaded successfully!");
-
-      const ipcRenderer = getIpcRenderer();
-      console.log(...busData);
-
-      await ipcRenderer.invoke("insert-bus-dummy", busData);
+      await getIpcRenderer().invoke("insert-bus-dummy", busData);
       fetchBuses();
-    };
-
-    reader.readAsBinaryString(file);
+    } catch (err) {
+      console.error("Bus import failed:", err);
+      toast.error("Could not read that file. Please check the format.");
+    } finally {
+      input.value = "";
+    }
   };
 
-  const handleFileUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const bstr = evt.target.result;
-      const workbook = XLSX.read(bstr, { type: "binary" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
-      const routeMap = {};
-
-      for (let i = 1; i < rows.length; i++) {
-        const [standName, boysCount, routeName] = rows[i];
-
-        if (!routeName || !standName || boysCount === undefined) continue;
-
-        if (!routeMap[routeName]) {
-          routeMap[routeName] = {
-            name: routeName,
-            stands: [],
-            totalBoys: 0,
-          };
-        }
-
-        const boys = Number(boysCount);
-        routeMap[routeName].stands.push({
-          name: standName,
-          boys: boys,
-        });
-
-        routeMap[routeName].totalBoys += boys;
-      }
-
-      const parsedData = Object.values(routeMap);
-
-      const ipcRenderer = getIpcRenderer();
-      setRoutes2(parsedData);
-      console.log(...parsedData);
-
-      await ipcRenderer.invoke("insert-route-morning-dummy", parsedData);
-      fetchRoutes2();
-      setLastUpdatedMorning(new Date());
-      toast.success("Data applied from Excel Successfully!");
-    };
-
-    reader.readAsBinaryString(file);
-  };
 
   const fetchRoutes = async () => {
     try {
@@ -1938,133 +1803,10 @@ const Settings = () => {
       </main>
 
 
-      <AnimatePresence>
-        {dummyCollege && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-4 fixed z-99 backdrop-blur-md top-0 right-0 flex justify-center items-center bottom-0 left-0"
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              className="h-64 rounded-2xl flex items-center relative justify-center w-1/3 bg-[#F5F5FF] shadow-2xl"
-            >
-              <IoClose
-                className="absolute top-3 right-3 text-2xl cursor-pointer hover:rotate-90 transition-all duration-200"
-                onClick={() => setDummyCollege(false)}
-              />
-              <label className="cursor-pointer bg-purple-500 transition-all duration-200 text-white px-4 py-2 rounded hover:bg-purple-600">
-                Upload College XLSX
-                <input
-                  type="file"
-                  accept=".xlsx"
-                  onChange={handleCollegeUpload}
-                  className="hidden"
-                />
-              </label>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {dummy && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-4 fixed z-99 backdrop-blur-md top-0 right-0 flex justify-center items-center bottom-0 left-0"
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              className="h-64 rounded-2xl flex items-center relative justify-center w-1/3 bg-[#F5F5FF] shadow-2xl"
-            >
-              <IoClose
-                className="absolute top-3 right-3 text-2xl cursor-pointer hover:rotate-90 transition-all duration-200"
-                onClick={() => setDummy(false)}
-              />
-              <label className="cursor-pointer bg-purple-500 transition-all duration-200 text-white px-4 py-2 rounded hover:bg-purple-600">
-                Upload Morning Shift XLSX
-                <input
-                  type="file"
-                  accept=".xlsx"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-              </label>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {dummy2 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-4 fixed z-99 backdrop-blur-md top-0 right-0 flex justify-center items-center bottom-0 left-0"
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              className="h-64 rounded-2xl flex items-center relative justify-center w-1/3 bg-[#F5F5FF] shadow-2xl"
-            >
-              <IoClose
-                className="absolute top-3 right-3 text-2xl cursor-pointer hover:rotate-90 transition-all duration-200"
-                onClick={() => setDummy2(false)}
-              />
-              <label className="cursor-pointer bg-purple-500 transition-all duration-200 text-white px-4 py-2 rounded hover:bg-purple-600">
-                Upload Buses XLSX
-                <input
-                  type="file"
-                  accept=".xlsx"
-                  onChange={handleBusUpload}
-                  className="hidden"
-                />
-              </label>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {dummy3 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-4 fixed z-99 backdrop-blur-md top-0 right-0 flex justify-center items-center bottom-0 left-0"
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              className="h-64 rounded-2xl flex items-center relative justify-center w-1/3 bg-[#F5F5FF] shadow-2xl"
-            >
-              <IoClose
-                className="absolute top-3 right-3 text-2xl cursor-pointer hover:rotate-90 transition-all duration-200"
-                onClick={() => setDummy3(false)}
-              />
-              <label className="cursor-pointer bg-purple-500 transition-all duration-200 text-white px-4 py-2 rounded hover:bg-purple-600">
-                Upload Day Shift XLSX
-                <input
-                  type="file"
-                  accept=".xlsx"
-                  onChange={handleDayShiftUpload}
-                  className="hidden"
-                />
-              </label>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ImportDialog isOpen={dummyCollege} onClose={() => setDummyCollege(false)} label="Upload College XLSX" onFile={handleCollegeUpload} />
+      <ImportDialog isOpen={dummy} onClose={() => setDummy(false)} label="Upload Morning Shift XLSX" onFile={handleFileUpload} />
+      <ImportDialog isOpen={dummy2} onClose={() => setDummy2(false)} label="Upload Buses XLSX" onFile={handleBusUpload} />
+      <ImportDialog isOpen={dummy3} onClose={() => setDummy3(false)} label="Upload Day Shift XLSX" onFile={handleDayShiftUpload} />
 
     </div>
   );
