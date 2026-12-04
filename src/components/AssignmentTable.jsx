@@ -43,21 +43,8 @@ const AssignmentTable = ({
   const getBusIdentifier = (bus) =>
     bus.id || bus.number || `bus-${Math.random().toString(36).substr(2, 5)}`;
   const getStandName = (stand) => stand.stand || stand.name || "Unknown";
-  const getTotalStudents = (stand) =>
-    stand.total || (stand.boys || 0) + (stand.girls || 0);
 
   const showGender = mode === "day-shift";
- 
-  const getShiftType = () => {
-    if (location.pathname === "/morning") return "morning";
-    if (location.pathname === "/day") return "day";
-    if (location.pathname === "/college") return "college";
-    if (mode === "day-shift") return "day";
-    if (mode === "college") return "college";
-    return "morning";  
-  };
-
-  const shiftType = getShiftType();
 
   const tableVariants = {
     hidden: { opacity: 0 },
@@ -198,7 +185,7 @@ const AssignmentTable = ({
     return () => clearTimeout(reset);
   }, [countdown, isNew, isOverflowing]);
 
-  const handleChange = (event) => {
+  const handleChange = () => {
     setIsChecked(!isChecked);
     console.log(isChecked);
   };

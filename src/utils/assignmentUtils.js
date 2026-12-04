@@ -29,7 +29,6 @@ export const splitStandIfNeeded = (stand, maxCapacity, routeName) => {
 
   let remaining = total;
   let remainingBoys = boys;
-  let remainingGirls = girls;
   let partNum = 1;
 
   while (remaining > 0) {
@@ -49,7 +48,6 @@ export const splitStandIfNeeded = (stand, maxCapacity, routeName) => {
     ));
 
     remainingBoys -= boyChunk;
-    remainingGirls -= girlChunk;
     remaining -= chunk;
     partNum += 1;
   }

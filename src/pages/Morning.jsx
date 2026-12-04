@@ -15,7 +15,7 @@ export default function Morning() {
   const navigate = useNavigate();
   const [selected, setSelected] = useState({});
   const [tempSelect, setTempSelect] = useState([]);
-  const [saving, setSaving] = useState(false);
+  const [saving] = useState(false);
   const [manualOverload, setManualOverload] = useState(27);
 
   const {
@@ -141,7 +141,6 @@ export default function Morning() {
   }));
 
   const totalSelectedStudents = tempSelect.reduce((sum, s) => sum + s.students, 0);
-  const maxCapacity = isBusSelected ? Number(selected.capacity || 0) + manualOverload : 0;
   const occupancyPercentage = isBusSelected
     ? calculateOccupancy(totalSelectedStudents, Number(selected.capacity || 0)) 
     : 0;

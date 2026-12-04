@@ -236,7 +236,7 @@ const Settings = () => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
       e.preventDefault();
       const forbiddenCharsRegex =
-        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=\[\];'\/><.,\\]/g;
+        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=[\];'/><.,\\]/g;
       let cleanedInput = inputCollege.replace(forbiddenCharsRegex, "").trim();
       const words = cleanedInput.split(/\s+/);
       cleanedInput = words.length === 1 ? words[0] : words.join(" ");
@@ -292,7 +292,6 @@ const Settings = () => {
     }
   };
 
-  const handleChangeCollege = (e) => setInputCollege(e.target.value);
 
   const handleRemoveStandCollege = (index) => {
     setStandNameCollege((prev) => prev.filter((_, i) => i !== index));
@@ -748,7 +747,7 @@ const Settings = () => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
       e.preventDefault();
       const forbiddenCharsRegex =
-        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=\[\];'\/><.,\\]/g;
+        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=[\];'/><.,\\]/g;
       let cleanedInput = input.replace(forbiddenCharsRegex, "").trim();
       const words = cleanedInput.split(/\s+/);
       cleanedInput = words.length === 1 ? words[0] : words.join(" ");
@@ -808,7 +807,7 @@ const Settings = () => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
       e.preventDefault();
       const forbiddenCharsRegex =
-        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=\[\];'\/><.,\\]/g;
+        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=[\];'/><.,\\]/g;
       let cleanedInput = input2.replace(forbiddenCharsRegex, "").trim();
       const words = cleanedInput.split(/\s+/);
       cleanedInput = words.length === 1 ? words[0] : words.join(" ");

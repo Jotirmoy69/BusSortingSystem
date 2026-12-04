@@ -126,15 +126,6 @@ const Home = () => {
     })();
   }, []);
 
-  const handleToggle = () => {
-    if (table === 1) {
-      setTable(2);
-    } else if (table === 2) {
-      setTable(0);
-    } else {
-      setTable(1);
-    }
-  };
 
   const handlePrint = async () => {
     const reports = [
