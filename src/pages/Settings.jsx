@@ -11,6 +11,7 @@ import DropdownMenuSelect from "../components/DropdownMenuSelect";
 import AudioLibrary from "../components/AudioLibrary";
 import { MediaPlay } from "@medusajs/icons";
 import ShiftRoutePanel from "../components/ShiftRoutePanel";
+import ShiftUpdatePanel from "../components/ShiftUpdatePanel";
 import { panelVariants, pressSpring } from "../components/panelMotion";
 const MotionButton = motion.create(Button);
 
@@ -1613,144 +1614,30 @@ const Settings = () => {
 
 
             {isShow === 7 && (
-        <motion.div
+              <ShiftUpdatePanel
                 key="college-update"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="mb-10 pb-6 border-b border-slate-100">
-                  <h1 className="text-3xl font-black text-slate-900">College Route Update</h1>
-                  <p className="text-slate-500 font-medium mt-1 text-sm italic">Synchronize student headcounts for existing college routes</p>
-          </div>
-
-                <div className="space-y-10">
-                  <section className="max-w-xl">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">Source Route</label>
-              <DropdownMenuSelect
-                label="Source Route"
-                value={selectedRouteCollege}
-                onChange={setSelectedRouteCollege}
-                placeholder="Select a route to modify..."
-                buttonClassName="premium-input text-lg font-bold"
-                options={[
-                  { value: "", label: "Select a route to modify..." },
-                  ...routesCollege.map((route) => ({ value: route.name, label: route.name })),
-                ]}
+                direction={direction}
+                shiftName="College"
+                subtitle="Synchronize student headcounts for existing college routes"
+                routes={routesCollege}
+                selectedRoute={selectedRouteCollege}
+                onSelectRoute={setSelectedRouteCollege}
+                stands={updatedStandsCollege}
+                onStandCountChange={handleUpdateStandCountCollege}
+                onRemoveStand={handleRemoveUpdatedStandCollege}
+                newStandName={newStandNameCollege}
+                onNewStandNameChange={setNewStandNameCollege}
+                newBoysCount={newBoysCountCollege}
+                onNewBoysCountChange={setNewBoysCountCollege}
+                newGirlsCount={newGirlsCountCollege}
+                onNewGirlsCountChange={setNewGirlsCountCollege}
+                onAddStand={handleAddNewStandCollege}
+                onSave={handleUpdateRouteCollege}
+                onDiscard={() => {
+                  setSelectedRouteCollege("");
+                  setUpdatedStandsCollege([]);
+                }}
               />
-                  </section>
-
-            {selectedRouteCollege && (
-                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                      <section>
-                        <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                          <span className="w-8 h-px bg-slate-200"></span>
-                          Registered Stands
-                        </h3>
-                        <div className="grid grid-cols-1 gap-3">
-                    {updatedStandsCollege.map((stand, index) => (
-                      <motion.div
-                        key={index}
-                              layout
-                              className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl group hover:border-indigo-200 transition-colors"
-                      >
-                              <div className="font-bold text-slate-900">{stand.name}</div>
-                              <div className="flex items-center gap-6">
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">Boys</span>
-                            <input
-                              type="number"
-                              value={stand.boys}
-                                    onChange={(e) => handleUpdateStandCountCollege(index, "boys", e.target.value)}
-                                    className="w-20 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">Girls</span>
-                            <input
-                              type="number"
-                              value={stand.girls}
-                                    onChange={(e) => handleUpdateStandCountCollege(index, "girls", e.target.value)}
-                                    className="w-20 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                          <Button label="Close" variant="ghost" size="md" icon={<ImCross size={12} />} isIconOnly
-                                  onClick={() => handleRemoveUpdatedStandCollege(index)}
-                                  className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                      </section>
-
-                      <section className="bg-slate-50 p-8 rounded-3xl border border-slate-200/60">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 mb-6">Append New Location</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                          <div className="md:col-span-5">
-                      <input
-                        type="text"
-                        value={newStandNameCollege}
-                        onChange={(e) => setNewStandNameCollege(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="New Stand Name"
-                      />
-                    </div>
-                          <div className="md:col-span-2">
-                      <input
-                        type="number"
-                        value={newBoysCountCollege}
-                        onChange={(e) => setNewBoysCountCollege(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                        placeholder="Boys"
-                      />
-                    </div>
-                          <div className="md:col-span-2">
-                      <input
-                        type="number"
-                        value={newGirlsCountCollege}
-                              onChange={(e) => setNewGirlsCountCollege(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                        placeholder="Girls"
-                      />
-                    </div>
-                          <div className="md:col-span-3">
-                            <Button label="Add Position" variant="primary" size="md"
-                        onClick={handleAddNewStandCollege}
-                              className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
-                      >
-                              Add Position
-                            </Button>
-                    </div>
-                  </div>
-                      </section>
-
-                      <div className="flex gap-4 pt-6 border-t border-slate-100">
-                        <Button label="Commit Route Changes" variant="primary" size="md"
-                    onClick={handleUpdateRouteCollege}
-                          className="premium-button-primary flex-1 py-4 text-base"
-                        >
-                          Commit Route Changes
-                        </Button>
-                        <Button label="Cancel" variant="secondary" size="md"
-                    onClick={() => {
-                      setSelectedRouteCollege("");
-                      setUpdatedStandsCollege([]);
-                    }}
-                          className="premium-button-secondary px-10"
-                  >
-                          Cancel
-                        </Button>
-                </div>
-                    </div>
-            )}
-          </div>
-        </motion.div>
             )}
 
 
@@ -1921,144 +1808,30 @@ const Settings = () => {
             )}
 
             {isShow === 2 && (
-        <motion.div
+              <ShiftUpdatePanel
                 key="day-update"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="mb-10 pb-6 border-b border-slate-100">
-                  <h1 className="text-3xl font-black text-slate-900">Day Route Sync</h1>
-                  <p className="text-slate-500 font-medium mt-1 text-sm italic">Adjust headcounts for specific Day shift routes</p>
-          </div>
-
-                <div className="space-y-10">
-                  <section className="max-w-xl">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">Active Route</label>
-              <DropdownMenuSelect
-                label="Active Route"
-                value={selectedRoute}
-                onChange={setSelectedRoute}
-                placeholder="Choose route to update..."
-                buttonClassName="premium-input text-lg font-bold"
-                options={[
-                  { value: "", label: "Choose route to update..." },
-                  ...routes.map((route) => ({ value: route.name, label: route.name })),
-                ]}
+                direction={direction}
+                shiftName="Day"
+                subtitle="Adjust headcounts for specific Day shift routes"
+                routes={routes}
+                selectedRoute={selectedRoute}
+                onSelectRoute={setSelectedRoute}
+                stands={updatedStands}
+                onStandCountChange={handleUpdateStandCount}
+                onRemoveStand={handleRemoveUpdatedStand}
+                newStandName={newStandName}
+                onNewStandNameChange={setNewStandName}
+                newBoysCount={newBoysCount}
+                onNewBoysCountChange={setNewBoysCount}
+                newGirlsCount={newGirlsCount}
+                onNewGirlsCountChange={setNewGirlsCount}
+                onAddStand={handleAddNewStand}
+                onSave={handleUpdateRoute}
+                onDiscard={() => {
+                  setSelectedRoute("");
+                  setUpdatedStands([]);
+                }}
               />
-                  </section>
-
-            {selectedRoute && (
-                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                      <section>
-                        <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                          <span className="w-8 h-px bg-slate-200"></span>
-                          Configured Locations
-                        </h3>
-                        <div className="grid grid-cols-1 gap-3">
-                    {updatedStands.map((stand, index) => (
-                      <motion.div
-                        key={index}
-                              layout
-                              className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl hover:border-indigo-200 transition-colors"
-                      >
-                              <div className="font-bold text-slate-900">{stand.name}</div>
-                              <div className="flex items-center gap-6">
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">B</span>
-                            <input
-                              type="number"
-                              value={stand.boys}
-                                    onChange={(e) => handleUpdateStandCount(index, "boys", e.target.value)}
-                                    className="w-20 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">G</span>
-                            <input
-                              type="number"
-                              value={stand.girls}
-                                    onChange={(e) => handleUpdateStandCount(index, "girls", e.target.value)}
-                                    className="w-20 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                          <Button label="Close" variant="ghost" size="md" icon={<ImCross size={12} />} isIconOnly
-                            onClick={() => handleRemoveUpdatedStand(index)}
-                                  className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                      </section>
-
-                      <section className="bg-slate-50 p-8 rounded-3xl border border-slate-200/60">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 mb-6">Register New Stand</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                          <div className="md:col-span-5">
-                      <input
-                        type="text"
-                        value={newStandName}
-                        onChange={(e) => setNewStandName(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="Stand Name"
-                      />
-                    </div>
-                          <div className="md:col-span-2">
-                      <input
-                        type="number"
-                        value={newBoysCount}
-                        onChange={(e) => setNewBoysCount(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="B"
-                      />
-                    </div>
-                          <div className="md:col-span-2">
-                      <input
-                        type="number"
-                        value={newGirlsCount}
-                        onChange={(e) => setNewGirlsCount(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="G"
-                      />
-                    </div>
-                          <div className="md:col-span-3">
-                            <Button label="Add Stand" variant="primary" size="md"
-                        onClick={handleAddNewStand}
-                              className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
-                      >
-                              Add Stand
-                            </Button>
-                    </div>
-                  </div>
-                      </section>
-
-                      <div className="flex gap-4 pt-6 border-t border-slate-100">
-                        <Button label="Push Synchronized Data" variant="primary" size="md"
-                    onClick={handleUpdateRoute}
-                          className="premium-button-primary flex-1 py-4"
-                        >
-                          Push Synchronized Data
-                        </Button>
-                        <Button label="Discard" variant="secondary" size="md"
-                    onClick={() => {
-                      setSelectedRoute("");
-                      setUpdatedStands([]);
-                    }}
-                          className="premium-button-secondary px-10"
-                  >
-                          Discard
-                        </Button>
-                </div>
-                    </div>
-            )}
-          </div>
-        </motion.div>
             )}
 
 
@@ -2087,131 +1860,37 @@ const Settings = () => {
             )}
 
             {isShow === 5 && (
-        <motion.div
+              <ShiftUpdatePanel
                 key="morning-update"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="mb-10 pb-6 border-b border-slate-100">
-                  <h1 className="text-3xl font-black text-slate-900">Morning Route Sync</h1>
-                  <p className="text-slate-500 font-medium mt-1 text-sm italic">Adjust student headcounts for early morning transit lines</p>
-          </div>
-
-                <div className="space-y-10">
-                  <section className="max-w-xl">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">Source Morning Route</label>
-              <DropdownMenuSelect
-                label="Source Morning Route"
-                value={selectedRouteMorning}
-                onChange={(value) => {
+                direction={direction}
+                shiftName="Morning"
+                subtitle="Adjust student headcounts for early morning transit lines"
+                hasGirls={false}
+                routes={routes2}
+                selectedRoute={selectedRouteMorning}
+                onSelectRoute={(value) => {
                   setSelectedRouteMorning(value);
                   if (value) {
-                          const route = routes2.find((r) => r.name === value);
+                    const route = routes2.find((r) => r.name === value);
                     setUpdatedStandsMorning(route ? [...route.stands] : []);
                   }
                 }}
-                placeholder="Select a route to modify..."
-                buttonClassName="premium-input text-lg font-bold"
-                options={[
-                  { value: "", label: "Select a route to modify..." },
-                  ...routes2.map((route) => ({ value: route.name, label: route.name })),
-                ]}
+                stands={updatedStandsMorning}
+                onStandCountChange={(index, _type, value) =>
+                  handleUpdateStandCountMorning(index, value)
+                }
+                onRemoveStand={handleRemoveUpdatedStandMorning}
+                newStandName={newStandNameMorning}
+                onNewStandNameChange={setNewStandNameMorning}
+                newBoysCount={newBoysCountMorning}
+                onNewBoysCountChange={setNewBoysCountMorning}
+                onAddStand={handleAddNewStandMorning}
+                onSave={handleUpdateRouteMorning}
+                onDiscard={() => {
+                  setSelectedRouteMorning("");
+                  setUpdatedStandsMorning([]);
+                }}
               />
-                  </section>
-
-            {selectedRouteMorning && (
-                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                      <section>
-                        <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                          <span className="w-8 h-px bg-slate-200"></span>
-                          Configured Locations
-                        </h3>
-                        <div className="grid grid-cols-1 gap-3">
-                    {updatedStandsMorning.map((stand, index) => (
-                      <motion.div
-                        key={index}
-                              layout
-                              className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl hover:border-indigo-200 transition-colors"
-                      >
-                              <div className="font-bold text-slate-900">{stand.name}</div>
-                              <div className="flex items-center gap-6">
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">Total PAX</span>
-                            <input
-                              type="number"
-                              value={stand.boys}
-                                    onChange={(e) => handleUpdateStandCountMorning(index, e.target.value)}
-                                    className="w-24 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                          <Button label="Close" variant="ghost" size="md" icon={<ImCross size={12} />} isIconOnly
-                                  onClick={() => handleRemoveUpdatedStandMorning(index)}
-                                  className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                      </section>
-
-                      <section className="bg-slate-50 p-8 rounded-3xl border border-slate-200/60">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 mb-6">Append New Stand</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                          <div className="md:col-span-6">
-                      <input
-                        type="text"
-                        value={newStandNameMorning}
-                        onChange={(e) => setNewStandNameMorning(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="New Stand Name"
-                      />
-                    </div>
-                          <div className="md:col-span-3">
-                      <input
-                        type="number"
-                        value={newBoysCountMorning}
-                        onChange={(e) => setNewBoysCountMorning(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder=" PAX"
-                      />
-                    </div>
-                          <div className="md:col-span-3">
-                            <Button label="Add Position" variant="primary" size="md"
-                        onClick={handleAddNewStandMorning}
-                              className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
-                      >
-                              Add Position
-                            </Button>
-                    </div>
-                  </div>
-                      </section>
-
-                      <div className="flex gap-4 pt-6 border-t border-slate-100">
-                        <Button label="Push Synchronized Data" variant="primary" size="md"
-                    onClick={handleUpdateRouteMorning}
-                          className="premium-button-primary flex-1 py-4"
-                        >
-                          Push Synchronized Data
-                        </Button>
-                        <Button label="Discard" variant="secondary" size="md"
-                    onClick={() => {
-                      setSelectedRouteMorning("");
-                      setUpdatedStandsMorning([]);
-                    }}
-                          className="premium-button-secondary px-10"
-                  >
-                          Discard
-                        </Button>
-                </div>
-                    </div>
-            )}
-          </div>
-        </motion.div>
             )}
 
             {isShow === 3 && (
