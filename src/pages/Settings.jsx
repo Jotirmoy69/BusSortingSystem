@@ -3,38 +3,20 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Switch } from "@headlessui/react";
 import { AnimatePresence, motion } from "framer-motion";
-import * as XLSX from "xlsx";
+import { readFirstSheetRows, rowsToRoutes, rowsToBuses } from "../utils/excel";
 import { useAppContext } from "../context/context";
 import { FaArrowLeftLong, ImCross, IoClose, HiOutlineTrash, HiOutlineX, HiOutlineSun, HiOutlineClock, HiOutlineAcademicCap, HiOutlineTruck, HiOutlinePencil, HiOutlineCog } from "../components/MedusaIcons";
 import React, { useEffect, useState, useRef } from "react";
 import DropdownMenuSelect from "../components/DropdownMenuSelect";
 import AudioLibrary from "../components/AudioLibrary";
 import { MediaPlay } from "@medusajs/icons";
+import ShiftRoutePanel from "../components/ShiftRoutePanel";
+import ShiftUpdatePanel from "../components/ShiftUpdatePanel";
+import ImportDialog from "../components/ImportDialog";
+import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
+import { panelVariants, pressSpring } from "../components/panelMotion";
 const MotionButton = motion.create(Button);
 
-
-// Apple-style panel motion: panels travel in the direction of the tab change,
-// enter on a critically damped spring (no bounce), and leave fast so input never feels blocked.
-const panelVariants = {
-  enter: (dir) => ({ opacity: 0, x: dir * 28, scale: 0.99 }),
-  center: {
-    opacity: 1,
-    x: 0,
-    scale: 1,
-    transition: {
-      x: { type: "spring", stiffness: 420, damping: 40, mass: 0.9 },
-      scale: { type: "spring", stiffness: 420, damping: 40, mass: 0.9 },
-      opacity: { duration: 0.18, ease: "easeOut" },
-    },
-  },
-  exit: (dir) => ({
-    opacity: 0,
-    x: dir * -14,
-    scale: 0.995,
-    transition: { duration: 0.11, ease: [0.4, 0, 1, 1] },
-  }),
-};
-const pressSpring = { type: "spring", stiffness: 600, damping: 38 };
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -89,11 +71,7 @@ const Settings = () => {
   const [busNumber, setBusNumber] = useState("");
   const [busCapacity, setBusCapacity] = useState("");
   const [buses, setBuses] = useState([]);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState(null);
-  const [deleteType, setDeleteType] = useState("");
-  const [showDeleteConfirm2, setShowDeleteConfirm2] = useState(false);
-  const [itemToDelete2, setItemToDelete2] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null); // { kind, name }
   const mainContentRef = useRef(null);
   const { setActiveBuses } = useAppContext();
   const tabs = [
@@ -236,7 +214,7 @@ const Settings = () => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
       e.preventDefault();
       const forbiddenCharsRegex =
-        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=\[\];'\/><.,\\]/g;
+        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=[\];'/><.,\\]/g;
       let cleanedInput = inputCollege.replace(forbiddenCharsRegex, "").trim();
       const words = cleanedInput.split(/\s+/);
       cleanedInput = words.length === 1 ? words[0] : words.join(" ");
@@ -292,7 +270,6 @@ const Settings = () => {
     }
   };
 
-  const handleChangeCollege = (e) => setInputCollege(e.target.value);
 
   const handleRemoveStandCollege = (index) => {
     setStandNameCollege((prev) => prev.filter((_, i) => i !== index));
@@ -349,16 +326,8 @@ const Settings = () => {
   };
 
   const handleDeleteRouteCollege = (index) => {
-    const routeToDelete = routesCollege[index];
-    if (!routeToDelete) return;
-
-    setItemToDelete({
-      type: "route-college",
-      index,
-      name: routeToDelete.name,
-    });
-    setDeleteType("route-college");
-    setShowDeleteConfirm(true);
+    const route = routesCollege[index];
+    if (route) setPendingDelete({ kind: "route-college", name: route.name });
   };
 
   const fetchRoutesCollege = async () => {
@@ -372,65 +341,59 @@ const Settings = () => {
     }
   };
 
-  const handleCollegeUpload = async (e) => {
-    const file = e.target.files[0];
+  // Shared by the three shift imports: read sheet -> build routes -> save -> refresh.
+  const importRoutes = async (e, { hasGirls, channel, setRoutes, refetch, setLastUpdated, message }) => {
+    const input = e.target;
+    const file = input.files[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const bstr = evt.target.result;
-      const workbook = XLSX.read(bstr, { type: "binary" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+    try {
+      const rows = await readFirstSheetRows(file);
+      const parsedData = rowsToRoutes(rows, { hasGirls });
 
-      const routeMap = {};
-
-      for (let i = 1; i < rows.length; i++) {
-        const [standName, boysCount, girlsCount, routeName] = rows[i];
-
-        if (
-          !routeName ||
-          !standName ||
-          boysCount === undefined ||
-          girlsCount === undefined
-        )
-          continue;
-
-        if (!routeMap[routeName]) {
-          routeMap[routeName] = {
-            name: routeName,
-            stands: [],
-            totalBoys: 0,
-            totalGirls: 0,
-          };
-        }
-
-        const boys = Number(boysCount);
-        const girls = Number(girlsCount);
-        routeMap[routeName].stands.push({
-          name: standName,
-          boys: boys,
-          girls: girls,
-        });
-
-        routeMap[routeName].totalBoys += boys;
-        routeMap[routeName].totalGirls += girls;
-      }
-
-      const parsedData = Object.values(routeMap);
-
-      const ipcRenderer = getIpcRenderer();
-      setRoutesCollege(parsedData);
-
-      await ipcRenderer.invoke("insert-route-college-dummy", parsedData);
-      fetchRoutesCollege();
-      setLastUpdatedCollege(new Date());
-      toast.success("College shift data has been applied from Excel!");
-    };
-
-    reader.readAsBinaryString(file);
+      setRoutes(parsedData);
+      await getIpcRenderer().invoke(channel, parsedData);
+      refetch();
+      setLastUpdated(new Date());
+      toast.success(message);
+    } catch (err) {
+      console.error("Import failed:", err);
+      toast.error("Could not read that file. Please check the format.");
+    } finally {
+      input.value = "";
+    }
   };
+
+  const handleCollegeUpload = (e) =>
+    importRoutes(e, {
+      hasGirls: true,
+      channel: "insert-route-college-dummy",
+      setRoutes: setRoutesCollege,
+      refetch: fetchRoutesCollege,
+      setLastUpdated: setLastUpdatedCollege,
+      message: "College shift data has been applied from Excel!",
+    });
+
+  const handleDayShiftUpload = (e) =>
+    importRoutes(e, {
+      hasGirls: true,
+      channel: "insert-route-dummy",
+      setRoutes,
+      refetch: fetchRoutes,
+      setLastUpdated: setLastUpdatedDay,
+      message: "Day shift data applied from Excel successfully!",
+    });
+
+  const handleFileUpload = (e) =>
+    importRoutes(e, {
+      hasGirls: false,
+      channel: "insert-route-morning-dummy",
+      setRoutes: setRoutes2,
+      refetch: fetchRoutes2,
+      setLastUpdated: setLastUpdatedMorning,
+      message: "Data applied from Excel Successfully!",
+    });
+
 
   const handleUpdateRouteCollege = async () => {
     if (!selectedRouteCollege) {
@@ -546,155 +509,25 @@ const Settings = () => {
     setUpdatedStandsCollege((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleDayShiftUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const bstr = evt.target.result;
-      const workbook = XLSX.read(bstr, { type: "binary" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
-      const routeMap = {};
-
-      for (let i = 1; i < rows.length; i++) {
-        const [standName, boysCount, girlsCount, routeName] = rows[i];
-
-        if (
-          !routeName ||
-          !standName ||
-          boysCount === undefined ||
-          girlsCount === undefined
-        )
-          continue;
-
-        if (!routeMap[routeName]) {
-          routeMap[routeName] = {
-            name: routeName,
-            stands: [],
-            totalBoys: 0,
-            totalGirls: 0,
-          };
-        }
-
-        const boys = Number(boysCount);
-        const girls = Number(girlsCount);
-        routeMap[routeName].stands.push({
-          name: standName,
-          boys: boys,
-          girls: girls,
-        });
-
-        routeMap[routeName].totalBoys += boys;
-        routeMap[routeName].totalGirls += girls;
-      }
-
-      const parsedData = Object.values(routeMap);
-
-      const ipcRenderer = getIpcRenderer();
-      setRoutes(parsedData);
-      console.log(...parsedData);
-
-      await ipcRenderer.invoke("insert-route-dummy", parsedData);
-      fetchRoutes();
-      setLastUpdatedDay(new Date());
-      toast.success("Day shift data applied from Excel successfully!");
-    };
-
-    reader.readAsBinaryString(file);
-  };
 
   const handleBusUpload = async (e) => {
-    const file = e.target.files[0];
+    const input = e.target;
+    const file = input.files[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const bstr = evt.target.result;
-      const workbook = XLSX.read(bstr, { type: "binary" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
-      const busData = [];
-
-      for (let i = 1; i < rows.length; i++) {
-        const [number, capacity] = rows[i];
-
-        if (!number || capacity === undefined) continue;
-
-        busData.push({
-          number: String(number),
-          capacity: Number(capacity),
-          isActive: true,
-        });
-      }
-
+    try {
+      const busData = rowsToBuses(await readFirstSheetRows(file));
       toast.success("Bus data uploaded successfully!");
-
-      const ipcRenderer = getIpcRenderer();
-      console.log(...busData);
-
-      await ipcRenderer.invoke("insert-bus-dummy", busData);
+      await getIpcRenderer().invoke("insert-bus-dummy", busData);
       fetchBuses();
-    };
-
-    reader.readAsBinaryString(file);
+    } catch (err) {
+      console.error("Bus import failed:", err);
+      toast.error("Could not read that file. Please check the format.");
+    } finally {
+      input.value = "";
+    }
   };
 
-  const handleFileUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const bstr = evt.target.result;
-      const workbook = XLSX.read(bstr, { type: "binary" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
-      const routeMap = {};
-
-      for (let i = 1; i < rows.length; i++) {
-        const [standName, boysCount, routeName] = rows[i];
-
-        if (!routeName || !standName || boysCount === undefined) continue;
-
-        if (!routeMap[routeName]) {
-          routeMap[routeName] = {
-            name: routeName,
-            stands: [],
-            totalBoys: 0,
-          };
-        }
-
-        const boys = Number(boysCount);
-        routeMap[routeName].stands.push({
-          name: standName,
-          boys: boys,
-        });
-
-        routeMap[routeName].totalBoys += boys;
-      }
-
-      const parsedData = Object.values(routeMap);
-
-      const ipcRenderer = getIpcRenderer();
-      setRoutes2(parsedData);
-      console.log(...parsedData);
-
-      await ipcRenderer.invoke("insert-route-morning-dummy", parsedData);
-      fetchRoutes2();
-      setLastUpdatedMorning(new Date());
-      toast.success("Data applied from Excel Successfully!");
-    };
-
-    reader.readAsBinaryString(file);
-  };
 
   const fetchRoutes = async () => {
     try {
@@ -741,14 +574,12 @@ const Settings = () => {
     }
   }, [isShow]);
 
-  const handleChangeRouteName = (e) => setRouteName(e.target.value);
-  const handleChangeRouteName2 = (e) => setRouteName2(e.target.value);
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
       e.preventDefault();
       const forbiddenCharsRegex =
-        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=\[\];'\/><.,\\]/g;
+        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=[\];'/><.,\\]/g;
       let cleanedInput = input.replace(forbiddenCharsRegex, "").trim();
       const words = cleanedInput.split(/\s+/);
       cleanedInput = words.length === 1 ? words[0] : words.join(" ");
@@ -808,7 +639,7 @@ const Settings = () => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
       e.preventDefault();
       const forbiddenCharsRegex =
-        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=\[\];'\/><.,\\]/g;
+        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=[\];'/><.,\\]/g;
       let cleanedInput = input2.replace(forbiddenCharsRegex, "").trim();
       const words = cleanedInput.split(/\s+/);
       cleanedInput = words.length === 1 ? words[0] : words.join(" ");
@@ -857,8 +688,6 @@ const Settings = () => {
     }
   };
 
-  const handleChange = (e) => setInput(e.target.value);
-  const handleChange2 = (e) => setInput2(e.target.value);
 
   const handleRemoveStand = (index) => {
     setStandName((prev) => prev.filter((_, i) => i !== index));
@@ -950,37 +779,17 @@ const Settings = () => {
   };
 
   const handleDeleteRoute = (index) => {
-    const routeToDelete = routes[index];
-    if (!routeToDelete) return;
-
-    setItemToDelete({
-      type: "route",
-      index,
-      name: routeToDelete.name,
-    });
-    setDeleteType("route");
-    setShowDeleteConfirm(true);
+    const route = routes[index];
+    if (route) setPendingDelete({ kind: "route-day", name: route.name });
   };
 
   const handleDeleteRoute2 = (index) => {
-    const routeToDelete = routes2[index];
-    if (!routeToDelete) return;
-
-    setItemToDelete2({
-      type: "route",
-      index,
-      name: routeToDelete.name,
-    });
-    setShowDeleteConfirm2(true);
+    const route = routes2[index];
+    if (route) setPendingDelete({ kind: "route-morning", name: route.name });
   };
 
   const handleDeleteBus = (busNumber) => {
-    setItemToDelete({
-      type: "bus",
-      name: busNumber,
-    });
-    setDeleteType("bus");
-    setShowDeleteConfirm(true);
+    setPendingDelete({ kind: "bus", name: busNumber });
   };
 
   const handleToggleBusStatus = async (busNumber, newStatus) => {
@@ -1004,107 +813,41 @@ const Settings = () => {
     }
   };
 
-  const confirmDeletion = async () => {
-    if (!itemToDelete) return;
-
-    try {
-      const ipcRenderer = getIpcRenderer();
-
-      if (itemToDelete.type === "route") {
-        const result = await ipcRenderer.invoke(
-          "delete-route",
-          itemToDelete.name
-        );
-
-        if (result?.success) {
-          await fetchRoutes();
-          toast.success("Route deleted successfully");
-        } else {
-          toast.error("Failed to delete route");
-        }
-      } else if (itemToDelete.type === "bus") {
-        const result = await ipcRenderer.invoke(
-          "delete-bus",
-          itemToDelete.name
-        );
-
-        if (result?.success) {
-          await fetchBuses();
-          toast.success("Bus deleted successfully");
-        } else {
-          toast.error("Failed to delete bus");
-        }
-      } else if (itemToDelete.type === "route-college") {
-        const result = await ipcRenderer.invoke(
-          "delete-route-college",
-          itemToDelete.name
-        );
-
-        if (result?.success) {
-          await fetchRoutesCollege();
-          toast.success("College route deleted successfully");
-        } else {
-          toast.error("Failed to delete route");
-        }
-      }
-    } catch (err) {
-      console.error("Error deleting:", err);
-      toast.error("Deletion failed");
-    }
-
-    setShowDeleteConfirm(false);
-    setItemToDelete(null);
-    if (mainContentRef.current) {
-      mainContentRef.current.focus();
-    }
-  };
-
-  const confirmDeletion2 = async () => {
-    if (!itemToDelete2) return;
-
-    try {
-      const ipcRenderer = getIpcRenderer();
-
-      if (itemToDelete2.type === "route") {
-        const result = await ipcRenderer.invoke(
-          "delete-route-morning",
-          itemToDelete2.name
-        );
-
-        if (result?.success) {
-          await fetchRoutes2();
-          toast.success("Route deleted successfully");
-        } else {
-          toast.error("Failed to delete route");
-        }
-      }
-    } catch (err) {
-      console.error("Error deleting:", err);
-      toast.error("Deletion failed");
-    }
-
-    setShowDeleteConfirm2(false);
-    setItemToDelete2(null);
-    if (mainContentRef.current) {
-      mainContentRef.current.focus();
-    }
+  const deleteKinds = {
+    "route-day": { title: "Delete Route", channel: "delete-route", refetch: fetchRoutes, ok: "Route deleted successfully", fail: "Failed to delete route" },
+    "route-morning": { title: "Delete Route", channel: "delete-route-morning", refetch: fetchRoutes2, ok: "Route deleted successfully", fail: "Failed to delete route" },
+    "route-college": { title: "Delete Route", channel: "delete-route-college", refetch: fetchRoutesCollege, ok: "College route deleted successfully", fail: "Failed to delete route" },
+    bus: { title: "Delete Bus", channel: "delete-bus", refetch: fetchBuses, ok: "Bus deleted successfully", fail: "Failed to delete bus" },
   };
 
   const cancelDeletion = () => {
-    setShowDeleteConfirm(false);
-    setItemToDelete(null);
-    if (mainContentRef.current) {
-      mainContentRef.current.focus();
-    }
+    setPendingDelete(null);
+    mainContentRef.current?.focus();
   };
 
-  const cancelDeletion2 = () => {
-    setShowDeleteConfirm2(false);
-    setItemToDelete2(null);
-    if (mainContentRef.current) {
-      mainContentRef.current.focus();
+  const confirmDeletion = async () => {
+    if (!pendingDelete) return;
+    const kind = deleteKinds[pendingDelete.kind];
+
+    try {
+      const result = await getIpcRenderer().invoke(kind.channel, pendingDelete.name);
+
+      if (result?.success) {
+        await kind.refetch();
+        toast.success(kind.ok);
+      } else {
+        toast.error(kind.fail);
+      }
+    } catch (err) {
+      console.error("Error deleting:", err);
+      toast.error("Deletion failed");
     }
+
+    cancelDeletion();
   };
+
+
+
 
   const handleAddBus = async () => {
     const totalBusCapacity = buses.reduce(
@@ -1394,100 +1137,11 @@ const Settings = () => {
       tabIndex="-1"
       className="flex min-h-screen bg-slate-50 font-[gilroy] text-slate-900 selection:bg-indigo-100"
     >
-      {/* Delete Confirmation Modals */}
-      <AnimatePresence>
-      {showDeleteConfirm && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] backdrop-blur-md bg-black/20 flex items-center justify-center p-6"
-            onClick={cancelDeletion}
-        >
-          <motion.div
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              className="premium-card max-w-md w-full p-8 relative"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={20} />} isIconOnly
-                onClick={cancelDeletion}
-                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
-          />
-              
-              <div className="mb-6">
-                <h3 className="text-2xl font-black text-slate-900 mb-2">
-                  {deleteType === "route" || deleteType === "route-college" ? "Delete Route" : "Delete Bus"}
-            </h3>
-                <p className="text-slate-500 font-medium">
-                  Are you sure you want to delete <span className="font-bold text-slate-900">"{itemToDelete?.name}"</span>? This action cannot be undone.
-            </p>
-              </div>
-
-              <div className="flex gap-3">
-                <Button label="Cancel" variant="secondary" size="md"
-                onClick={cancelDeletion}
-                  className="premium-button-secondary flex-1"
-              >
-                Cancel
-                </Button>
-                <Button label="Delete" variant="destructive" size="md"
-                onClick={confirmDeletion}
-                  className="flex-1 py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-100"
-              >
-                Delete
-                </Button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-
-      {showDeleteConfirm2 && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] backdrop-blur-md bg-black/20 flex items-center justify-center p-6"
-            onClick={cancelDeletion2}
-        >
-          <motion.div
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              className="premium-card max-w-md w-full p-8 relative"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={20} />} isIconOnly
-                onClick={cancelDeletion2}
-                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
-          />
-              
-              <div className="mb-6">
-                <h3 className="text-2xl font-black text-slate-900 mb-2">Delete Route</h3>
-                <p className="text-slate-500 font-medium">
-                  Are you sure you want to delete <span className="font-bold text-slate-900">"{itemToDelete2?.name}"</span> route? This action cannot be undone.
-            </p>
-              </div>
-
-              <div className="flex gap-3">
-                <Button label="Cancel" variant="secondary" size="md"
-                onClick={cancelDeletion2}
-                  className="premium-button-secondary flex-1"
-              >
-                Cancel
-                </Button>
-                <Button label="Delete" variant="destructive" size="md"
-                onClick={confirmDeletion2}
-                  className="flex-1 py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-100"
-              >
-                Delete
-                </Button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-      </AnimatePresence>
+      <ConfirmDeleteDialog
+        request={pendingDelete && { title: deleteKinds[pendingDelete.kind].title, name: pendingDelete.name }}
+        onCancel={cancelDeletion}
+        onConfirm={confirmDeletion}
+      />
 
       {/* Navigation (Sidebar) */}
       <aside className="w-64 sm:w-72 bg-white border-r border-slate-200/60 fixed h-screen z-20 flex flex-col shadow-sm">
@@ -1613,508 +1267,82 @@ const Settings = () => {
         <div className="p-4 sm:p-6 md:p-8 lg:p-12 pt-16 sm:pt-20 md:pt-24">
       <AnimatePresence mode="wait" custom={direction} initial={false}>
             {isShow === 6 && (
-        <motion.div
+              <ShiftRoutePanel
                 key="college-shift"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
-                  <div>
-                    <h1 className="text-3xl font-black text-slate-900">College Shift</h1>
-                    <p className="text-slate-500 font-medium mt-1 text-sm italic">Manage routes and student counts for higher education units</p>
-              </div>
-              <MotionButton label="Import Data (.xlsx)" variant="secondary" size="md"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setDummyCollege(true)}
-                    className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
-              >
-                    Import Data (.xlsx)
-              </MotionButton>
-            </div>
-
-                <div className="space-y-8">
-                  <section>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Route Creation
-                    </h3>
-                    <div className="grid grid-cols-1 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Route Designation</label>
-                <input
-                  value={routeNameCollege}
-                  onChange={(e) => setRouteNameCollege(e.target.value)}
-                  type="text"
-                          className="premium-input text-lg font-bold"
-                          placeholder="e.g., North-Bound Express"
-                />
-              </div>
-            </div>
-                  </section>
-
-                  <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Boys Enrollment</label>
-                <input
-                  type="number"
-                  value={boysCountCollege}
-                  onChange={(e) => setBoysCountCollege(e.target.value)}
-                        className="premium-input"
-                        placeholder="0"
-                  min="0"
-                />
-              </div>
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Girls Enrollment</label>
-                <input
-                  type="number"
-                  value={girlsCountCollege}
-                  onChange={(e) => setGirlsCountCollege(e.target.value)}
-                        className="premium-input"
-                        placeholder="0"
-                  min="0"
-                />
-              </div>
-                  </section>
-
-
-                  <section>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">
-                      Stands (Press Enter to add)
-              </label>
-                    <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-2xl min-h-[60px] items-center focus-within:ring-2 focus:ring-indigo-500/20 focus-within:border-indigo-500 transition-all">
-                {standNameCollege.map((stand, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                          className="flex items-center bg-white text-slate-700 gap-3 border border-slate-200 rounded-xl py-2 px-4 shadow-sm group"
-                  >
-                          <span className="text-sm font-bold">{stand.name}</span>
-                          <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">{stand.boys}B / {stand.girls}G</span>
-                    <Button label="Close" variant="ghost" size="md" icon={<ImCross size={10} />} isIconOnly
-                      onClick={() => handleRemoveStandCollege(index)}
-                            className="text-slate-300 hover:text-rose-500 transition-colors"
-                    />
-                  </motion.div>
-                ))}
-                <input
-                  type="text"
-                  value={inputCollege}
-                  onChange={(e) => setInputCollege(e.target.value)}
-                  onKeyDown={handleKeyDownCollege}
-                        className="flex-1 min-w-[180px] bg-transparent border-none outline-none text-sm font-bold placeholder:text-slate-300"
-                        placeholder="Type stand name..."
-                />
-              </div>
-                  </section>
-
-                  <div className="pt-4">
-            <MotionButton label="Initialize College Route" variant="primary" size="md"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleAddRouteCollege}
-                      className="premium-button-primary w-full py-4 text-base"
-                    >
-                      Initialize College Route
-            </MotionButton>
-                  </div>
-
-
-                  <section className="pt-10 border-t border-slate-100">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Active Route Inventory
-                    </h3>
-                    
-                    <div className="overflow-hidden rounded-2xl border border-slate-100">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
-                          <tr>
-                            <th className="px-6 py-4">Designation</th>
-                            <th className="px-6 py-4">Stands Coverage</th>
-                            <th className="px-6 py-4 text-center">B</th>
-                            <th className="px-6 py-4 text-center">G</th>
-                            <th className="px-6 py-4 text-center">Actions</th>
-                  </tr>
-                </thead>
-                        <tbody className="divide-y divide-slate-50">
-                  {routesCollege.length > 0 ? (
-                    routesCollege.map((route, index) => (
-                              <tr key={index} className="hover:bg-slate-50/50 transition-colors">
-                                <td className="px-6 py-4 font-bold text-slate-900">{route.name}</td>
-                                <td className="px-6 py-4">
-                                  <div className="flex flex-wrap gap-1">
-                                    {route.stands.map((s, si) => (
-                                      <span key={si} className="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 font-medium whitespace-nowrap">
-                                        {s.name}
-                                      </span>
-                                    ))}
-                                  </div>
-                        </td>
-                                <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalBoys}</td>
-                                <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalGirls}</td>
-                                <td className="px-6 py-4 text-center">
-                                  <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
-                            onClick={() => handleDeleteRouteCollege(index)}
-                                    className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                              <td colSpan="5" className="px-6 py-12 text-center text-slate-400 italic">No routes registered</td>
-                    </tr>
-                  )}
-                </tbody>
-                        {routesCollege.length > 0 && (
-                          <tfoot className="bg-slate-50/50 font-black text-slate-900 border-t border-slate-100">
-                            <tr>
-                              <td className="px-6 py-4">Fleet Summary</td>
-                              <td className="px-6 py-4 text-right opacity-40 uppercase text-[10px]">Cumulative Enrollment</td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routesCollege.reduce((acc, route) => acc + (route.totalBoys || 0), 0)}
-                    </td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routesCollege.reduce((acc, route) => acc + (route.totalGirls || 0), 0)}
-                    </td>
-                              <td className="px-6 py-4"></td>
-                  </tr>
-                </tfoot>
-                        )}
-              </table>
-            </div>
-                  </section>
-          </div>
-        </motion.div>
+                direction={direction}
+                shiftName="College"
+                subtitle="Manage routes and student counts for higher education units"
+                routePlaceholder="e.g., North-Bound Express"
+                onImport={() => setDummyCollege(true)}
+                routeName={routeNameCollege}
+                onRouteNameChange={setRouteNameCollege}
+                boysCount={boysCountCollege}
+                onBoysCountChange={setBoysCountCollege}
+                girlsCount={girlsCountCollege}
+                onGirlsCountChange={setGirlsCountCollege}
+                stands={standNameCollege}
+                standInput={inputCollege}
+                onStandInputChange={setInputCollege}
+                onStandInputKeyDown={handleKeyDownCollege}
+                onRemoveStand={handleRemoveStandCollege}
+                onCreateRoute={handleAddRouteCollege}
+                routes={routesCollege}
+                onDeleteRoute={handleDeleteRouteCollege}
+              />
             )}
 
 
             {isShow === 7 && (
-        <motion.div
+              <ShiftUpdatePanel
                 key="college-update"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="mb-10 pb-6 border-b border-slate-100">
-                  <h1 className="text-3xl font-black text-slate-900">College Route Update</h1>
-                  <p className="text-slate-500 font-medium mt-1 text-sm italic">Synchronize student headcounts for existing college routes</p>
-          </div>
-
-                <div className="space-y-10">
-                  <section className="max-w-xl">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">Source Route</label>
-              <DropdownMenuSelect
-                label="Source Route"
-                value={selectedRouteCollege}
-                onChange={setSelectedRouteCollege}
-                placeholder="Select a route to modify..."
-                buttonClassName="premium-input text-lg font-bold"
-                options={[
-                  { value: "", label: "Select a route to modify..." },
-                  ...routesCollege.map((route) => ({ value: route.name, label: route.name })),
-                ]}
+                direction={direction}
+                shiftName="College"
+                subtitle="Synchronize student headcounts for existing college routes"
+                routes={routesCollege}
+                selectedRoute={selectedRouteCollege}
+                onSelectRoute={setSelectedRouteCollege}
+                stands={updatedStandsCollege}
+                onStandCountChange={handleUpdateStandCountCollege}
+                onRemoveStand={handleRemoveUpdatedStandCollege}
+                newStandName={newStandNameCollege}
+                onNewStandNameChange={setNewStandNameCollege}
+                newBoysCount={newBoysCountCollege}
+                onNewBoysCountChange={setNewBoysCountCollege}
+                newGirlsCount={newGirlsCountCollege}
+                onNewGirlsCountChange={setNewGirlsCountCollege}
+                onAddStand={handleAddNewStandCollege}
+                onSave={handleUpdateRouteCollege}
+                onDiscard={() => {
+                  setSelectedRouteCollege("");
+                  setUpdatedStandsCollege([]);
+                }}
               />
-                  </section>
-
-            {selectedRouteCollege && (
-                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                      <section>
-                        <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                          <span className="w-8 h-px bg-slate-200"></span>
-                          Registered Stands
-                        </h3>
-                        <div className="grid grid-cols-1 gap-3">
-                    {updatedStandsCollege.map((stand, index) => (
-                      <motion.div
-                        key={index}
-                              layout
-                              className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl group hover:border-indigo-200 transition-colors"
-                      >
-                              <div className="font-bold text-slate-900">{stand.name}</div>
-                              <div className="flex items-center gap-6">
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">Boys</span>
-                            <input
-                              type="number"
-                              value={stand.boys}
-                                    onChange={(e) => handleUpdateStandCountCollege(index, "boys", e.target.value)}
-                                    className="w-20 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">Girls</span>
-                            <input
-                              type="number"
-                              value={stand.girls}
-                                    onChange={(e) => handleUpdateStandCountCollege(index, "girls", e.target.value)}
-                                    className="w-20 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                          <Button label="Close" variant="ghost" size="md" icon={<ImCross size={12} />} isIconOnly
-                                  onClick={() => handleRemoveUpdatedStandCollege(index)}
-                                  className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                      </section>
-
-                      <section className="bg-slate-50 p-8 rounded-3xl border border-slate-200/60">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 mb-6">Append New Location</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                          <div className="md:col-span-5">
-                      <input
-                        type="text"
-                        value={newStandNameCollege}
-                        onChange={(e) => setNewStandNameCollege(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="New Stand Name"
-                      />
-                    </div>
-                          <div className="md:col-span-2">
-                      <input
-                        type="number"
-                        value={newBoysCountCollege}
-                        onChange={(e) => setNewBoysCountCollege(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                        placeholder="Boys"
-                      />
-                    </div>
-                          <div className="md:col-span-2">
-                      <input
-                        type="number"
-                        value={newGirlsCountCollege}
-                              onChange={(e) => setNewGirlsCountCollege(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                        placeholder="Girls"
-                      />
-                    </div>
-                          <div className="md:col-span-3">
-                            <Button label="Add Position" variant="primary" size="md"
-                        onClick={handleAddNewStandCollege}
-                              className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
-                      >
-                              Add Position
-                            </Button>
-                    </div>
-                  </div>
-                      </section>
-
-                      <div className="flex gap-4 pt-6 border-t border-slate-100">
-                        <Button label="Commit Route Changes" variant="primary" size="md"
-                    onClick={handleUpdateRouteCollege}
-                          className="premium-button-primary flex-1 py-4 text-base"
-                        >
-                          Commit Route Changes
-                        </Button>
-                        <Button label="Cancel" variant="secondary" size="md"
-                    onClick={() => {
-                      setSelectedRouteCollege("");
-                      setUpdatedStandsCollege([]);
-                    }}
-                          className="premium-button-secondary px-10"
-                  >
-                          Cancel
-                        </Button>
-                </div>
-                    </div>
-            )}
-          </div>
-        </motion.div>
             )}
 
 
             {isShow === 0 && (
-        <motion.div
+              <ShiftRoutePanel
                 key="day-shift"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
-                  <div>
-                    <h1 className="text-3xl font-black text-slate-900">Day Shift</h1>
-                    <p className="text-slate-500 font-medium mt-1 text-sm italic">Configure primary day-shift routes and student allocations</p>
-              </div>
-              <MotionButton label="Import Day Data (.xlsx)" variant="secondary" size="md"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setDummy3(true)}
-                    className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
-              >
-                    Import Day Data (.xlsx)
-              </MotionButton>
-            </div>
-
-                <div className="space-y-8">
-                  <section>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Route Entry
-                    </h3>
-                    <div className="grid grid-cols-1 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Route Designation</label>
-                <input
-                  value={routeName}
-                  onChange={handleChangeRouteName}
-                  type="text"
-                          className="premium-input text-lg font-bold"
-                          placeholder="e.g., Route Alpha"
-                />
-              </div>
-            </div>
-                  </section>
-
-                  <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Boys Capacity</label>
-                <input
-                  type="number"
-                  value={boysCount}
-                  onChange={(e) => setBoysCount(e.target.value)}
-                        className="premium-input font-bold"
-                        placeholder="0"
-                />
-              </div>
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Girls Capacity</label>
-                <input
-                  type="number"
-                  value={girlsCount}
-                  onChange={(e) => setGirlsCount(e.target.value)}
-                        className="premium-input font-bold"
-                        placeholder="0"
-                />
-              </div>
-                  </section>
-
-                  <section>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">
-                      Stands (Press Enter to append)
-              </label>
-                    <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-2xl min-h-[60px] items-center">
-                {standName.map((stand, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                          className="flex items-center bg-white text-slate-700 gap-3 border border-slate-200 rounded-xl py-2 px-4 shadow-sm group"
-                  >
-                          <span className="text-sm font-bold">{stand.name}</span>
-                          <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">{stand.boys}B / {stand.girls}G</span>
-                    <Button label="Close" variant="ghost" size="md" icon={<ImCross size={10} />} isIconOnly
-                      onClick={() => handleRemoveStand(index)}
-                            className="text-slate-300 hover:text-rose-500 transition-colors"
-                    />
-                  </motion.div>
-                ))}
-                <input
-                  type="text"
-                  value={input}
-                  onChange={handleChange}
-                  onKeyDown={handleKeyDown}
-                        className="flex-1 min-w-[180px] bg-transparent border-none outline-none text-sm font-bold placeholder:text-slate-300"
-                        placeholder="Add stand..."
-                />
-              </div>
-                  </section>
-
-                  <div className="pt-4">
-            <MotionButton label="Establish Day Route" variant="primary" size="md"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleAddRoute}
-                      className="premium-button-primary w-full py-4 text-base"
-            >
-                      Establish Day Route
-            </MotionButton>
-                  </div>
-
-                  <section className="pt-10 border-t border-slate-100">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Route Registry
-                    </h3>
-                    
-                    <div className="overflow-hidden rounded-2xl border border-slate-100">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
-                          <tr>
-                            <th className="px-6 py-4">Designation</th>
-                            <th className="px-6 py-4">Stands Coverage</th>
-                            <th className="px-6 py-4 text-center">B</th>
-                            <th className="px-6 py-4 text-center">G</th>
-                            <th className="px-6 py-4 text-center">Actions</th>
-                  </tr>
-                </thead>
-                        <tbody className="divide-y divide-slate-50">
-                  {routes.length > 0 ? (
-                    routes.map((route, index) => (
-                              <tr key={index} className="hover:bg-slate-50/50 transition-colors">
-                                <td className="px-6 py-4 font-bold text-slate-900">{route.name}</td>
-                                <td className="px-6 py-4">
-                                  <div className="flex flex-wrap gap-1">
-                                    {route.stands.map((s, si) => (
-                                      <span key={si} className="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 font-medium whitespace-nowrap">
-                                        {s.name}
-                                      </span>
-                                    ))}
-                                  </div>
-                        </td>
-                                <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalBoys}</td>
-                                <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalGirls}</td>
-                                <td className="px-6 py-4 text-center">
-                                  <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
-                            onClick={() => handleDeleteRoute(index)}
-                                    className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                              <td colSpan="5" className="px-6 py-12 text-center text-slate-400 italic">No Day routes registered</td>
-                    </tr>
-                  )}
-                </tbody>
-                        {routes.length > 0 && (
-                          <tfoot className="bg-slate-50/50 font-black text-slate-900 border-t border-slate-100">
-                            <tr>
-                              <td className="px-6 py-4 text-indigo-600">Day Summary</td>
-                              <td className="px-6 py-4"></td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routes.reduce((acc, route) => acc + (route.totalBoys || 0), 0)}
-                    </td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routes.reduce((acc, route) => acc + (route.totalGirls || 0), 0)}
-                    </td>
-                              <td className="px-6 py-4"></td>
-                  </tr>
-                </tfoot>
-                        )}
-              </table>
-            </div>
-                  </section>
-          </div>
-        </motion.div>
+                direction={direction}
+                shiftName="Day"
+                subtitle="Configure primary day-shift routes and student allocations"
+                routePlaceholder="e.g., Route Alpha"
+                onImport={() => setDummy3(true)}
+                routeName={routeName}
+                onRouteNameChange={setRouteName}
+                boysCount={boysCount}
+                onBoysCountChange={setBoysCount}
+                girlsCount={girlsCount}
+                onGirlsCountChange={setGirlsCount}
+                stands={standName}
+                standInput={input}
+                onStandInputChange={setInput}
+                onStandInputKeyDown={handleKeyDown}
+                onRemoveStand={handleRemoveStand}
+                onCreateRoute={handleAddRoute}
+                routes={routes}
+                onDeleteRoute={handleDeleteRoute}
+              />
             )}
 
 
@@ -2259,434 +1487,89 @@ const Settings = () => {
             )}
 
             {isShow === 2 && (
-        <motion.div
+              <ShiftUpdatePanel
                 key="day-update"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="mb-10 pb-6 border-b border-slate-100">
-                  <h1 className="text-3xl font-black text-slate-900">Day Route Sync</h1>
-                  <p className="text-slate-500 font-medium mt-1 text-sm italic">Adjust headcounts for specific Day shift routes</p>
-          </div>
-
-                <div className="space-y-10">
-                  <section className="max-w-xl">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">Active Route</label>
-              <DropdownMenuSelect
-                label="Active Route"
-                value={selectedRoute}
-                onChange={setSelectedRoute}
-                placeholder="Choose route to update..."
-                buttonClassName="premium-input text-lg font-bold"
-                options={[
-                  { value: "", label: "Choose route to update..." },
-                  ...routes.map((route) => ({ value: route.name, label: route.name })),
-                ]}
+                direction={direction}
+                shiftName="Day"
+                subtitle="Adjust headcounts for specific Day shift routes"
+                routes={routes}
+                selectedRoute={selectedRoute}
+                onSelectRoute={setSelectedRoute}
+                stands={updatedStands}
+                onStandCountChange={handleUpdateStandCount}
+                onRemoveStand={handleRemoveUpdatedStand}
+                newStandName={newStandName}
+                onNewStandNameChange={setNewStandName}
+                newBoysCount={newBoysCount}
+                onNewBoysCountChange={setNewBoysCount}
+                newGirlsCount={newGirlsCount}
+                onNewGirlsCountChange={setNewGirlsCount}
+                onAddStand={handleAddNewStand}
+                onSave={handleUpdateRoute}
+                onDiscard={() => {
+                  setSelectedRoute("");
+                  setUpdatedStands([]);
+                }}
               />
-                  </section>
-
-            {selectedRoute && (
-                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                      <section>
-                        <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                          <span className="w-8 h-px bg-slate-200"></span>
-                          Configured Locations
-                        </h3>
-                        <div className="grid grid-cols-1 gap-3">
-                    {updatedStands.map((stand, index) => (
-                      <motion.div
-                        key={index}
-                              layout
-                              className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl hover:border-indigo-200 transition-colors"
-                      >
-                              <div className="font-bold text-slate-900">{stand.name}</div>
-                              <div className="flex items-center gap-6">
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">B</span>
-                            <input
-                              type="number"
-                              value={stand.boys}
-                                    onChange={(e) => handleUpdateStandCount(index, "boys", e.target.value)}
-                                    className="w-20 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">G</span>
-                            <input
-                              type="number"
-                              value={stand.girls}
-                                    onChange={(e) => handleUpdateStandCount(index, "girls", e.target.value)}
-                                    className="w-20 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                          <Button label="Close" variant="ghost" size="md" icon={<ImCross size={12} />} isIconOnly
-                            onClick={() => handleRemoveUpdatedStand(index)}
-                                  className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                      </section>
-
-                      <section className="bg-slate-50 p-8 rounded-3xl border border-slate-200/60">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 mb-6">Register New Stand</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                          <div className="md:col-span-5">
-                      <input
-                        type="text"
-                        value={newStandName}
-                        onChange={(e) => setNewStandName(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="Stand Name"
-                      />
-                    </div>
-                          <div className="md:col-span-2">
-                      <input
-                        type="number"
-                        value={newBoysCount}
-                        onChange={(e) => setNewBoysCount(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="B"
-                      />
-                    </div>
-                          <div className="md:col-span-2">
-                      <input
-                        type="number"
-                        value={newGirlsCount}
-                        onChange={(e) => setNewGirlsCount(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="G"
-                      />
-                    </div>
-                          <div className="md:col-span-3">
-                            <Button label="Add Stand" variant="primary" size="md"
-                        onClick={handleAddNewStand}
-                              className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
-                      >
-                              Add Stand
-                            </Button>
-                    </div>
-                  </div>
-                      </section>
-
-                      <div className="flex gap-4 pt-6 border-t border-slate-100">
-                        <Button label="Push Synchronized Data" variant="primary" size="md"
-                    onClick={handleUpdateRoute}
-                          className="premium-button-primary flex-1 py-4"
-                        >
-                          Push Synchronized Data
-                        </Button>
-                        <Button label="Discard" variant="secondary" size="md"
-                    onClick={() => {
-                      setSelectedRoute("");
-                      setUpdatedStands([]);
-                    }}
-                          className="premium-button-secondary px-10"
-                  >
-                          Discard
-                        </Button>
-                </div>
-                    </div>
-            )}
-          </div>
-        </motion.div>
             )}
 
 
             {isShow === 4 && (
-        <motion.div
+              <ShiftRoutePanel
                 key="morning-shift"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
-                  <div>
-                    <h1 className="text-3xl font-black text-slate-900">Morning Shift</h1>
-                    <p className="text-slate-500 font-medium mt-1 text-sm italic">Manage early morning transit routes and student headcounts</p>
-              </div>
-              <MotionButton label="Import Morning Data (.xlsx)" variant="secondary" size="md"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setDummy(!dummy)}
-                    className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
-              >
-                    Import Morning Data (.xlsx)
-              </MotionButton>
-            </div>
-
-                <div className="space-y-8">
-                  <section>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Route Creation
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Route Name</label>
-                <input
-                  value={routeName2}
-                  onChange={handleChangeRouteName2}
-                  type="text"
-                          className="premium-input text-lg font-bold"
-                          placeholder="e.g., Morning Route 1"
-                />
-              </div>
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Total Students</label>
-                <input
-                  type="number"
-                  value={boysCount2}
-                  onChange={(e) => setBoysCount2(e.target.value)}
-                          className="premium-input text-lg font-bold"
-                          placeholder="0"
-                />
-              </div>
-            </div>
-                  </section>
-
-                  <section>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">
-                      Stands (Press Enter to add)
-              </label>
-                    <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-2xl min-h-[60px] items-center focus-within:ring-2 focus:ring-indigo-500/20 transition-all">
-                {standName2.map((stand, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                          className="flex items-center bg-white text-slate-700 gap-3 border border-slate-200 rounded-xl py-2 px-4 shadow-sm"
-                  >
-                          <span className="text-sm font-bold">{stand.name}</span>
-                          <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">{stand.boys} Pax</span>
-                    <Button label="Close" variant="ghost" size="md" icon={<ImCross size={10} />} isIconOnly
-                      onClick={() => handleRemoveStand2(index)}
-                            className="text-slate-300 hover:text-rose-500 transition-colors"
-                    />
-                  </motion.div>
-                ))}
-                <input
-                  type="text"
-                  value={input2}
-                  onChange={handleChange2}
-                  onKeyDown={handleKeyDown2}
-                        className="flex-1 min-w-[180px] bg-transparent border-none outline-none text-sm font-bold placeholder:text-slate-300"
-                        placeholder="Add location..."
-                />
-              </div>
-                  </section>
-
-                  <div className="pt-4">
-            <MotionButton label="Register Morning Route" variant="primary" size="md"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleAddRoute2}
-                      className="premium-button-primary w-full py-4 text-base"
-                    >
-                      Register Morning Route
-            </MotionButton>
-                  </div>
-
-                  <section className="pt-10 border-t border-slate-100">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Morning Inventory
-                    </h3>
-                    
-                    <div className="overflow-hidden rounded-2xl border border-slate-100 shadow-sm">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
-                          <tr>
-                            <th className="px-6 py-4">Designation</th>
-                            <th className="px-6 py-4">Stands Coverage</th>
-                            <th className="px-6 py-4 text-center">Total Students</th>
-                            <th className="px-6 py-4 text-center">Actions</th>
-                  </tr>
-                </thead>
-                        <tbody className="divide-y divide-slate-50">
-                  {routes2.length > 0 ? (
-                    routes2.map((route, index) => (
-                              <tr key={index} className="hover:bg-slate-50/50 transition-colors">
-                                <td className="px-6 py-4 font-black text-slate-900">{route.name}</td>
-                                <td className="px-6 py-4">
-                                  <div className="flex flex-wrap gap-1">
-                                    {route.stands.map((s, si) => (
-                                      <span key={si} className="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 font-medium">
-                                        {s.name}
-                                      </span>
-                                    ))}
-                                  </div>
-                        </td>
-                                <td className="px-6 py-4 text-center font-black text-slate-600">{route.totalBoys}</td>
-                                <td className="px-6 py-4 text-center">
-                                  <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
-                            onClick={() => handleDeleteRoute2(index)}
-                                    className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                              <td colSpan="4" className="px-6 py-12 text-center text-slate-400 italic">No morning routes registered</td>
-                    </tr>
-                  )}
-                </tbody>
-                        {routes2.length > 0 && (
-                          <tfoot className="bg-slate-50/50 font-black text-slate-900 border-t border-slate-100">
-                            <tr>
-                              <td className="px-6 py-4 text-indigo-600">Total Shift Capacity</td>
-                              <td className="px-6 py-4"></td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routes2.reduce((acc, route) => acc + (route.totalBoys || 0), 0)} PAX
-                    </td>
-                              <td className="px-6 py-4"></td>
-                  </tr>
-                </tfoot>
-                        )}
-              </table>
-            </div>
-                  </section>
-          </div>
-        </motion.div>
+                direction={direction}
+                shiftName="Morning"
+                subtitle="Manage early morning transit routes and student headcounts"
+                routePlaceholder="e.g., Morning Route 1"
+                hasGirls={false}
+                onImport={() => setDummy(!dummy)}
+                routeName={routeName2}
+                onRouteNameChange={setRouteName2}
+                boysCount={boysCount2}
+                onBoysCountChange={setBoysCount2}
+                stands={standName2}
+                standInput={input2}
+                onStandInputChange={setInput2}
+                onStandInputKeyDown={handleKeyDown2}
+                onRemoveStand={handleRemoveStand2}
+                onCreateRoute={handleAddRoute2}
+                routes={routes2}
+                onDeleteRoute={handleDeleteRoute2}
+              />
             )}
 
             {isShow === 5 && (
-        <motion.div
+              <ShiftUpdatePanel
                 key="morning-update"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="mb-10 pb-6 border-b border-slate-100">
-                  <h1 className="text-3xl font-black text-slate-900">Morning Route Sync</h1>
-                  <p className="text-slate-500 font-medium mt-1 text-sm italic">Adjust student headcounts for early morning transit lines</p>
-          </div>
-
-                <div className="space-y-10">
-                  <section className="max-w-xl">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">Source Morning Route</label>
-              <DropdownMenuSelect
-                label="Source Morning Route"
-                value={selectedRouteMorning}
-                onChange={(value) => {
+                direction={direction}
+                shiftName="Morning"
+                subtitle="Adjust student headcounts for early morning transit lines"
+                hasGirls={false}
+                routes={routes2}
+                selectedRoute={selectedRouteMorning}
+                onSelectRoute={(value) => {
                   setSelectedRouteMorning(value);
                   if (value) {
-                          const route = routes2.find((r) => r.name === value);
+                    const route = routes2.find((r) => r.name === value);
                     setUpdatedStandsMorning(route ? [...route.stands] : []);
                   }
                 }}
-                placeholder="Select a route to modify..."
-                buttonClassName="premium-input text-lg font-bold"
-                options={[
-                  { value: "", label: "Select a route to modify..." },
-                  ...routes2.map((route) => ({ value: route.name, label: route.name })),
-                ]}
+                stands={updatedStandsMorning}
+                onStandCountChange={(index, _type, value) =>
+                  handleUpdateStandCountMorning(index, value)
+                }
+                onRemoveStand={handleRemoveUpdatedStandMorning}
+                newStandName={newStandNameMorning}
+                onNewStandNameChange={setNewStandNameMorning}
+                newBoysCount={newBoysCountMorning}
+                onNewBoysCountChange={setNewBoysCountMorning}
+                onAddStand={handleAddNewStandMorning}
+                onSave={handleUpdateRouteMorning}
+                onDiscard={() => {
+                  setSelectedRouteMorning("");
+                  setUpdatedStandsMorning([]);
+                }}
               />
-                  </section>
-
-            {selectedRouteMorning && (
-                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                      <section>
-                        <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                          <span className="w-8 h-px bg-slate-200"></span>
-                          Configured Locations
-                        </h3>
-                        <div className="grid grid-cols-1 gap-3">
-                    {updatedStandsMorning.map((stand, index) => (
-                      <motion.div
-                        key={index}
-                              layout
-                              className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl hover:border-indigo-200 transition-colors"
-                      >
-                              <div className="font-bold text-slate-900">{stand.name}</div>
-                              <div className="flex items-center gap-6">
-                                <div className="flex items-center gap-3">
-                                  <span className="text-[10px] font-black uppercase text-slate-400">Total PAX</span>
-                            <input
-                              type="number"
-                              value={stand.boys}
-                                    onChange={(e) => handleUpdateStandCountMorning(index, e.target.value)}
-                                    className="w-24 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              min="0"
-                            />
-                          </div>
-                          <Button label="Close" variant="ghost" size="md" icon={<ImCross size={12} />} isIconOnly
-                                  onClick={() => handleRemoveUpdatedStandMorning(index)}
-                                  className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                      </section>
-
-                      <section className="bg-slate-50 p-8 rounded-3xl border border-slate-200/60">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 mb-6">Append New Stand</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                          <div className="md:col-span-6">
-                      <input
-                        type="text"
-                        value={newStandNameMorning}
-                        onChange={(e) => setNewStandNameMorning(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder="New Stand Name"
-                      />
-                    </div>
-                          <div className="md:col-span-3">
-                      <input
-                        type="number"
-                        value={newBoysCountMorning}
-                        onChange={(e) => setNewBoysCountMorning(e.target.value)}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                              placeholder=" PAX"
-                      />
-                    </div>
-                          <div className="md:col-span-3">
-                            <Button label="Add Position" variant="primary" size="md"
-                        onClick={handleAddNewStandMorning}
-                              className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
-                      >
-                              Add Position
-                            </Button>
-                    </div>
-                  </div>
-                      </section>
-
-                      <div className="flex gap-4 pt-6 border-t border-slate-100">
-                        <Button label="Push Synchronized Data" variant="primary" size="md"
-                    onClick={handleUpdateRouteMorning}
-                          className="premium-button-primary flex-1 py-4"
-                        >
-                          Push Synchronized Data
-                        </Button>
-                        <Button label="Discard" variant="secondary" size="md"
-                    onClick={() => {
-                      setSelectedRouteMorning("");
-                      setUpdatedStandsMorning([]);
-                    }}
-                          className="premium-button-secondary px-10"
-                  >
-                          Discard
-                        </Button>
-                </div>
-                    </div>
-            )}
-          </div>
-        </motion.div>
             )}
 
             {isShow === 3 && (
@@ -2734,133 +1617,10 @@ const Settings = () => {
       </main>
 
 
-      <AnimatePresence>
-        {dummyCollege && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-4 fixed z-99 backdrop-blur-md top-0 right-0 flex justify-center items-center bottom-0 left-0"
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              className="h-64 rounded-2xl flex items-center relative justify-center w-1/3 bg-[#F5F5FF] shadow-2xl"
-            >
-              <IoClose
-                className="absolute top-3 right-3 text-2xl cursor-pointer hover:rotate-90 transition-all duration-200"
-                onClick={() => setDummyCollege(false)}
-              />
-              <label className="cursor-pointer bg-purple-500 transition-all duration-200 text-white px-4 py-2 rounded hover:bg-purple-600">
-                Upload College XLSX
-                <input
-                  type="file"
-                  accept=".xlsx"
-                  onChange={handleCollegeUpload}
-                  className="hidden"
-                />
-              </label>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {dummy && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-4 fixed z-99 backdrop-blur-md top-0 right-0 flex justify-center items-center bottom-0 left-0"
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              className="h-64 rounded-2xl flex items-center relative justify-center w-1/3 bg-[#F5F5FF] shadow-2xl"
-            >
-              <IoClose
-                className="absolute top-3 right-3 text-2xl cursor-pointer hover:rotate-90 transition-all duration-200"
-                onClick={() => setDummy(false)}
-              />
-              <label className="cursor-pointer bg-purple-500 transition-all duration-200 text-white px-4 py-2 rounded hover:bg-purple-600">
-                Upload Morning Shift XLSX
-                <input
-                  type="file"
-                  accept=".xlsx"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-              </label>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {dummy2 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-4 fixed z-99 backdrop-blur-md top-0 right-0 flex justify-center items-center bottom-0 left-0"
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              className="h-64 rounded-2xl flex items-center relative justify-center w-1/3 bg-[#F5F5FF] shadow-2xl"
-            >
-              <IoClose
-                className="absolute top-3 right-3 text-2xl cursor-pointer hover:rotate-90 transition-all duration-200"
-                onClick={() => setDummy2(false)}
-              />
-              <label className="cursor-pointer bg-purple-500 transition-all duration-200 text-white px-4 py-2 rounded hover:bg-purple-600">
-                Upload Buses XLSX
-                <input
-                  type="file"
-                  accept=".xlsx"
-                  onChange={handleBusUpload}
-                  className="hidden"
-                />
-              </label>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {dummy3 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-4 fixed z-99 backdrop-blur-md top-0 right-0 flex justify-center items-center bottom-0 left-0"
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              className="h-64 rounded-2xl flex items-center relative justify-center w-1/3 bg-[#F5F5FF] shadow-2xl"
-            >
-              <IoClose
-                className="absolute top-3 right-3 text-2xl cursor-pointer hover:rotate-90 transition-all duration-200"
-                onClick={() => setDummy3(false)}
-              />
-              <label className="cursor-pointer bg-purple-500 transition-all duration-200 text-white px-4 py-2 rounded hover:bg-purple-600">
-                Upload Day Shift XLSX
-                <input
-                  type="file"
-                  accept=".xlsx"
-                  onChange={handleDayShiftUpload}
-                  className="hidden"
-                />
-              </label>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ImportDialog isOpen={dummyCollege} onClose={() => setDummyCollege(false)} label="Upload College XLSX" onFile={handleCollegeUpload} />
+      <ImportDialog isOpen={dummy} onClose={() => setDummy(false)} label="Upload Morning Shift XLSX" onFile={handleFileUpload} />
+      <ImportDialog isOpen={dummy2} onClose={() => setDummy2(false)} label="Upload Buses XLSX" onFile={handleBusUpload} />
+      <ImportDialog isOpen={dummy3} onClose={() => setDummy3(false)} label="Upload Day Shift XLSX" onFile={handleDayShiftUpload} />
 
     </div>
   );

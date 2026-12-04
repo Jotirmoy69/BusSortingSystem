@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAppContext } from "../context/context";
 import AssignmentTable from "../components/AssignmentTable";
+import PresetPanel from "../components/PresetPanel";
+import usePresets from "../hooks/usePresets";
 import { computeAssignmentSummary } from "../utils/assignmentUtils";
 import {
   runSort,
@@ -53,9 +55,9 @@ const Automation = () => {
   const [morningOverload, setMorningOverload] = useState(27);
   const [dayOverload, setDayOverload] = useState(10);
   const [collegeOverload, setCollegeOverload] = useState(10);
-  const [reserveAcrossShifts, setReserveAcrossShifts] = useState(true);
   const [lastResult, setLastResult] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
+  const { presets, savePreset, renamePreset, setReserve, deletePreset, restorePreset } = usePresets();
 
   const {
     activeBuses,
@@ -117,12 +119,12 @@ const Automation = () => {
     return assignmentsMap[config.assignmentsKey] || [];
   };
 
-  const getOtherShiftAssignments = () => {
-    const config = getShiftConfig();
-    return Object.entries(assignmentsMap)
-      .filter(([key]) => key !== config.assignmentsKey)
-      .map(([, value]) => value);
-  };
+  // Buses held back by presets that have "Reserve buses" switched on
+  // (only presets from other shifts hold buses back from this one).
+  const getReservedBusIds = (shiftType) =>
+    getExcludedBusIds(
+      presets.filter((p) => p.reserve && p.shift !== shiftType).map((p) => p.assignments)
+    );
 
   const handleAssign = async () => {
     if (isRunning) return;
@@ -144,9 +146,7 @@ const Automation = () => {
     setIsRunning(true);
 
     try {
-      const excludeBusIds = reserveAcrossShifts
-        ? getExcludedBusIds(getOtherShiftAssignments())
-        : [];
+      const excludeBusIds = getReservedBusIds(config.type);
 
       const result = runSort({
         buses: activeBuses,
@@ -198,6 +198,46 @@ const Automation = () => {
       toast.success("Assignment removed");
     }
   };
+
+  const handleSavePreset = () => {
+    const assignments = getCurrentAssignments();
+    if (assignments.length === 0) {
+      toast.error(`Nothing to save yet. Run the assigner for ${getShiftConfig().label} first.`);
+      return;
+    }
+    savePreset({ shift: getShiftConfig().type, assignments });
+    toast.success(`${getShiftConfig().label} assignment saved as a preset. Click its name to rename it.`);
+  };
+
+  const handleLoadPreset = (preset) => {
+    const entry = Object.entries(SHIFT_CONFIG).find(([, c]) => c.type === preset.shift);
+    if (!entry) return;
+    const [shiftId, shiftConfig] = entry;
+
+    const knownIds = new Set((activeBuses || []).map((b) => getBusId(b)));
+    const usable = preset.assignments.filter((a) => knownIds.has(String(a.id)));
+    const missing = preset.assignments.length - usable.length;
+
+    settersMap[shiftConfig.setterKey](JSON.parse(JSON.stringify(usable)));
+    setButton(Number(shiftId));
+    setLastResult(null);
+
+    if (missing > 0) {
+      toast.warning(`Loaded "${preset.name}", but ${missing} bus(es) no longer exist and were skipped.`);
+    } else {
+      toast.success(`Loaded "${preset.name}" into ${shiftConfig.label}`);
+    }
+  };
+
+  const handleDeletePreset = (preset) => {
+    const index = presets.findIndex((p) => p.id === preset.id);
+    deletePreset(preset.id);
+    toast(`Deleted "${preset.name}"`, {
+      action: { label: "Undo", onClick: () => restorePreset(preset, index) },
+    });
+  };
+
+  const reservedBusCount = new Set(getReservedBusIds(getShiftConfig().type)).size;
 
   const currentAssignments = getCurrentAssignments();
   const currentOverload = getCurrentOverload();
@@ -284,19 +324,6 @@ const Automation = () => {
           </div>
 
           <div className="w-px h-10 bg-slate-100 hidden sm:block"></div>
-
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={reserveAcrossShifts}
-              onChange={(e) => setReserveAcrossShifts(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-            />
-            <span className="text-xs font-semibold text-slate-600">
-              Reserve buses across shifts
-            </span>
-          </label>
-
           <div className="w-px h-10 bg-slate-100 hidden sm:block"></div>
 
           <div className="flex gap-8">
@@ -310,6 +337,18 @@ const Automation = () => {
             </div>
           </div>
         </div>
+
+        <PresetPanel
+          shiftLabel={config.label}
+          canSave={currentAssignments.length > 0}
+          presets={presets}
+          reservedBusCount={reservedBusCount}
+          onSave={handleSavePreset}
+          onLoad={handleLoadPreset}
+          onRename={renamePreset}
+          onDelete={handleDeletePreset}
+          onToggleReserve={setReserve}
+        />
 
         {lastResult && lastResult.unassigned.length > 0 && (
           <div className="premium-card p-4 mb-6 border-l-4 border-l-amber-400 bg-amber-50/50">

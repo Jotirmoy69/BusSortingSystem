@@ -10,7 +10,6 @@ export const AppProvider = ({ children }) => {
   const [stands, setStands] = useState([]); // day shift
   const [stands2, setStands2] = useState([]);
   const [stands3, setStands3] = useState([])
-  const [automationAssigned, setAutomationAssigned] = useState(false);
 
   return (
     <AppContext.Provider

@@ -32,9 +32,17 @@ const AssignmentTable = ({
     return localStorage.getItem("standFontSize") || "text-sm";
   });
 
+  const [genderFontSize, setGenderFontSize] = useState(() => {
+    return localStorage.getItem("genderFontSize") || "text-[10px]";
+  });
+
   useEffect(() => {
     localStorage.setItem("tableFontSize", fontSize);
   }, [fontSize]);
+
+  useEffect(() => {
+    localStorage.setItem("genderFontSize", genderFontSize);
+  }, [genderFontSize]);
 
   useEffect(() => {
     localStorage.setItem("standFontSize", standFontSize);
@@ -43,21 +51,9 @@ const AssignmentTable = ({
   const getBusIdentifier = (bus) =>
     bus.id || bus.number || `bus-${Math.random().toString(36).substr(2, 5)}`;
   const getStandName = (stand) => stand.stand || stand.name || "Unknown";
-  const getTotalStudents = (stand) =>
-    stand.total || (stand.boys || 0) + (stand.girls || 0);
 
   const showGender = mode === "day-shift";
- 
-  const getShiftType = () => {
-    if (location.pathname === "/morning") return "morning";
-    if (location.pathname === "/day") return "day";
-    if (location.pathname === "/college") return "college";
-    if (mode === "day-shift") return "day";
-    if (mode === "college") return "college";
-    return "morning";  
-  };
-
-  const shiftType = getShiftType();
+  const hasGenderTags = (assignedBuses || []).some((bus) => bus.gender);
 
   const tableVariants = {
     hidden: { opacity: 0 },
@@ -198,7 +194,7 @@ const AssignmentTable = ({
     return () => clearTimeout(reset);
   }, [countdown, isNew, isOverflowing]);
 
-  const handleChange = (event) => {
+  const handleChange = () => {
     setIsChecked(!isChecked);
     console.log(isChecked);
   };
@@ -242,6 +238,29 @@ const AssignmentTable = ({
                 ]}
               />
             </div>
+
+            {hasGenderTags && (
+              <>
+                <div className="w-px h-4 bg-slate-300"></div>
+
+                <div className="flex items-center gap-3 px-3">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Boys/Girls Font:</label>
+                  <DropdownMenuSelect
+                    label="Boys/Girls Font"
+                    value={genderFontSize}
+                    onChange={setGenderFontSize}
+                    width="auto"
+                    options={[
+                      { value: "text-[10px]", label: "Tiny" },
+                      { value: "text-xs", label: "Small" },
+                      { value: "text-sm", label: "Medium" },
+                      { value: "text-lg", label: "Large" },
+                      { value: "text-3xl", label: "Extra Large" },
+                    ]}
+                  />
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -310,7 +329,7 @@ const AssignmentTable = ({
                             {bus.number || bus.id || "N/A"}
                           </span>
                           {bus.gender && (
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 mt-0.5">
+                            <span className={`font-bold uppercase tracking-wider text-indigo-500 mt-0.5 ${genderFontSize}`}>
                               {bus.gender}
                             </span>
                           )}
