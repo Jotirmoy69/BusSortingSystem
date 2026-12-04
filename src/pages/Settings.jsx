@@ -10,31 +10,10 @@ import React, { useEffect, useState, useRef } from "react";
 import DropdownMenuSelect from "../components/DropdownMenuSelect";
 import AudioLibrary from "../components/AudioLibrary";
 import { MediaPlay } from "@medusajs/icons";
+import ShiftRoutePanel from "../components/ShiftRoutePanel";
+import { panelVariants, pressSpring } from "../components/panelMotion";
 const MotionButton = motion.create(Button);
 
-
-// Apple-style panel motion: panels travel in the direction of the tab change,
-// enter on a critically damped spring (no bounce), and leave fast so input never feels blocked.
-const panelVariants = {
-  enter: (dir) => ({ opacity: 0, x: dir * 28, scale: 0.99 }),
-  center: {
-    opacity: 1,
-    x: 0,
-    scale: 1,
-    transition: {
-      x: { type: "spring", stiffness: 420, damping: 40, mass: 0.9 },
-      scale: { type: "spring", stiffness: 420, damping: 40, mass: 0.9 },
-      opacity: { duration: 0.18, ease: "easeOut" },
-    },
-  },
-  exit: (dir) => ({
-    opacity: 0,
-    x: dir * -14,
-    scale: 0.995,
-    transition: { duration: 0.11, ease: [0.4, 0, 1, 1] },
-  }),
-};
-const pressSpring = { type: "spring", stiffness: 600, damping: 38 };
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -740,8 +719,6 @@ const Settings = () => {
     }
   }, [isShow]);
 
-  const handleChangeRouteName = (e) => setRouteName(e.target.value);
-  const handleChangeRouteName2 = (e) => setRouteName2(e.target.value);
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
@@ -856,8 +833,6 @@ const Settings = () => {
     }
   };
 
-  const handleChange = (e) => setInput(e.target.value);
-  const handleChange2 = (e) => setInput2(e.target.value);
 
   const handleRemoveStand = (index) => {
     setStandName((prev) => prev.filter((_, i) => i !== index));
@@ -1612,186 +1587,28 @@ const Settings = () => {
         <div className="p-4 sm:p-6 md:p-8 lg:p-12 pt-16 sm:pt-20 md:pt-24">
       <AnimatePresence mode="wait" custom={direction} initial={false}>
             {isShow === 6 && (
-        <motion.div
+              <ShiftRoutePanel
                 key="college-shift"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
-                  <div>
-                    <h1 className="text-3xl font-black text-slate-900">College Shift</h1>
-                    <p className="text-slate-500 font-medium mt-1 text-sm italic">Manage routes and student counts for higher education units</p>
-              </div>
-              <MotionButton label="Import Data (.xlsx)" variant="secondary" size="md"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setDummyCollege(true)}
-                    className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
-              >
-                    Import Data (.xlsx)
-              </MotionButton>
-            </div>
-
-                <div className="space-y-8">
-                  <section>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Route Creation
-                    </h3>
-                    <div className="grid grid-cols-1 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Route Designation</label>
-                <input
-                  value={routeNameCollege}
-                  onChange={(e) => setRouteNameCollege(e.target.value)}
-                  type="text"
-                          className="premium-input text-lg font-bold"
-                          placeholder="e.g., North-Bound Express"
-                />
-              </div>
-            </div>
-                  </section>
-
-                  <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Boys Enrollment</label>
-                <input
-                  type="number"
-                  value={boysCountCollege}
-                  onChange={(e) => setBoysCountCollege(e.target.value)}
-                        className="premium-input"
-                        placeholder="0"
-                  min="0"
-                />
-              </div>
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Girls Enrollment</label>
-                <input
-                  type="number"
-                  value={girlsCountCollege}
-                  onChange={(e) => setGirlsCountCollege(e.target.value)}
-                        className="premium-input"
-                        placeholder="0"
-                  min="0"
-                />
-              </div>
-                  </section>
-
-
-                  <section>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">
-                      Stands (Press Enter to add)
-              </label>
-                    <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-2xl min-h-[60px] items-center focus-within:ring-2 focus:ring-indigo-500/20 focus-within:border-indigo-500 transition-all">
-                {standNameCollege.map((stand, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                          className="flex items-center bg-white text-slate-700 gap-3 border border-slate-200 rounded-xl py-2 px-4 shadow-sm group"
-                  >
-                          <span className="text-sm font-bold">{stand.name}</span>
-                          <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">{stand.boys}B / {stand.girls}G</span>
-                    <Button label="Close" variant="ghost" size="md" icon={<ImCross size={10} />} isIconOnly
-                      onClick={() => handleRemoveStandCollege(index)}
-                            className="text-slate-300 hover:text-rose-500 transition-colors"
-                    />
-                  </motion.div>
-                ))}
-                <input
-                  type="text"
-                  value={inputCollege}
-                  onChange={(e) => setInputCollege(e.target.value)}
-                  onKeyDown={handleKeyDownCollege}
-                        className="flex-1 min-w-[180px] bg-transparent border-none outline-none text-sm font-bold placeholder:text-slate-300"
-                        placeholder="Type stand name..."
-                />
-              </div>
-                  </section>
-
-                  <div className="pt-4">
-            <MotionButton label="Initialize College Route" variant="primary" size="md"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleAddRouteCollege}
-                      className="premium-button-primary w-full py-4 text-base"
-                    >
-                      Initialize College Route
-            </MotionButton>
-                  </div>
-
-
-                  <section className="pt-10 border-t border-slate-100">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Active Route Inventory
-                    </h3>
-                    
-                    <div className="overflow-hidden rounded-2xl border border-slate-100">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
-                          <tr>
-                            <th className="px-6 py-4">Designation</th>
-                            <th className="px-6 py-4">Stands Coverage</th>
-                            <th className="px-6 py-4 text-center">B</th>
-                            <th className="px-6 py-4 text-center">G</th>
-                            <th className="px-6 py-4 text-center">Actions</th>
-                  </tr>
-                </thead>
-                        <tbody className="divide-y divide-slate-50">
-                  {routesCollege.length > 0 ? (
-                    routesCollege.map((route, index) => (
-                              <tr key={index} className="hover:bg-slate-50/50 transition-colors">
-                                <td className="px-6 py-4 font-bold text-slate-900">{route.name}</td>
-                                <td className="px-6 py-4">
-                                  <div className="flex flex-wrap gap-1">
-                                    {route.stands.map((s, si) => (
-                                      <span key={si} className="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 font-medium whitespace-nowrap">
-                                        {s.name}
-                                      </span>
-                                    ))}
-                                  </div>
-                        </td>
-                                <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalBoys}</td>
-                                <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalGirls}</td>
-                                <td className="px-6 py-4 text-center">
-                                  <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
-                            onClick={() => handleDeleteRouteCollege(index)}
-                                    className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                              <td colSpan="5" className="px-6 py-12 text-center text-slate-400 italic">No routes registered</td>
-                    </tr>
-                  )}
-                </tbody>
-                        {routesCollege.length > 0 && (
-                          <tfoot className="bg-slate-50/50 font-black text-slate-900 border-t border-slate-100">
-                            <tr>
-                              <td className="px-6 py-4">Fleet Summary</td>
-                              <td className="px-6 py-4 text-right opacity-40 uppercase text-[10px]">Cumulative Enrollment</td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routesCollege.reduce((acc, route) => acc + (route.totalBoys || 0), 0)}
-                    </td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routesCollege.reduce((acc, route) => acc + (route.totalGirls || 0), 0)}
-                    </td>
-                              <td className="px-6 py-4"></td>
-                  </tr>
-                </tfoot>
-                        )}
-              </table>
-            </div>
-                  </section>
-          </div>
-        </motion.div>
+                direction={direction}
+                shiftName="College"
+                subtitle="Manage routes and student counts for higher education units"
+                routePlaceholder="e.g., North-Bound Express"
+                onImport={() => setDummyCollege(true)}
+                routeName={routeNameCollege}
+                onRouteNameChange={setRouteNameCollege}
+                boysCount={boysCountCollege}
+                onBoysCountChange={setBoysCountCollege}
+                girlsCount={girlsCountCollege}
+                onGirlsCountChange={setGirlsCountCollege}
+                stands={standNameCollege}
+                standInput={inputCollege}
+                onStandInputChange={setInputCollege}
+                onStandInputKeyDown={handleKeyDownCollege}
+                onRemoveStand={handleRemoveStandCollege}
+                onCreateRoute={handleAddRouteCollege}
+                routes={routesCollege}
+                onDeleteRoute={handleDeleteRouteCollege}
+              />
             )}
 
 
@@ -1938,182 +1755,28 @@ const Settings = () => {
 
 
             {isShow === 0 && (
-        <motion.div
+              <ShiftRoutePanel
                 key="day-shift"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
-                  <div>
-                    <h1 className="text-3xl font-black text-slate-900">Day Shift</h1>
-                    <p className="text-slate-500 font-medium mt-1 text-sm italic">Configure primary day-shift routes and student allocations</p>
-              </div>
-              <MotionButton label="Import Day Data (.xlsx)" variant="secondary" size="md"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setDummy3(true)}
-                    className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
-              >
-                    Import Day Data (.xlsx)
-              </MotionButton>
-            </div>
-
-                <div className="space-y-8">
-                  <section>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Route Entry
-                    </h3>
-                    <div className="grid grid-cols-1 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Route Designation</label>
-                <input
-                  value={routeName}
-                  onChange={handleChangeRouteName}
-                  type="text"
-                          className="premium-input text-lg font-bold"
-                          placeholder="e.g., Route Alpha"
-                />
-              </div>
-            </div>
-                  </section>
-
-                  <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Boys Capacity</label>
-                <input
-                  type="number"
-                  value={boysCount}
-                  onChange={(e) => setBoysCount(e.target.value)}
-                        className="premium-input font-bold"
-                        placeholder="0"
-                />
-              </div>
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Girls Capacity</label>
-                <input
-                  type="number"
-                  value={girlsCount}
-                  onChange={(e) => setGirlsCount(e.target.value)}
-                        className="premium-input font-bold"
-                        placeholder="0"
-                />
-              </div>
-                  </section>
-
-                  <section>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">
-                      Stands (Press Enter to append)
-              </label>
-                    <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-2xl min-h-[60px] items-center">
-                {standName.map((stand, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                          className="flex items-center bg-white text-slate-700 gap-3 border border-slate-200 rounded-xl py-2 px-4 shadow-sm group"
-                  >
-                          <span className="text-sm font-bold">{stand.name}</span>
-                          <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">{stand.boys}B / {stand.girls}G</span>
-                    <Button label="Close" variant="ghost" size="md" icon={<ImCross size={10} />} isIconOnly
-                      onClick={() => handleRemoveStand(index)}
-                            className="text-slate-300 hover:text-rose-500 transition-colors"
-                    />
-                  </motion.div>
-                ))}
-                <input
-                  type="text"
-                  value={input}
-                  onChange={handleChange}
-                  onKeyDown={handleKeyDown}
-                        className="flex-1 min-w-[180px] bg-transparent border-none outline-none text-sm font-bold placeholder:text-slate-300"
-                        placeholder="Add stand..."
-                />
-              </div>
-                  </section>
-
-                  <div className="pt-4">
-            <MotionButton label="Establish Day Route" variant="primary" size="md"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleAddRoute}
-                      className="premium-button-primary w-full py-4 text-base"
-            >
-                      Establish Day Route
-            </MotionButton>
-                  </div>
-
-                  <section className="pt-10 border-t border-slate-100">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Route Registry
-                    </h3>
-                    
-                    <div className="overflow-hidden rounded-2xl border border-slate-100">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
-                          <tr>
-                            <th className="px-6 py-4">Designation</th>
-                            <th className="px-6 py-4">Stands Coverage</th>
-                            <th className="px-6 py-4 text-center">B</th>
-                            <th className="px-6 py-4 text-center">G</th>
-                            <th className="px-6 py-4 text-center">Actions</th>
-                  </tr>
-                </thead>
-                        <tbody className="divide-y divide-slate-50">
-                  {routes.length > 0 ? (
-                    routes.map((route, index) => (
-                              <tr key={index} className="hover:bg-slate-50/50 transition-colors">
-                                <td className="px-6 py-4 font-bold text-slate-900">{route.name}</td>
-                                <td className="px-6 py-4">
-                                  <div className="flex flex-wrap gap-1">
-                                    {route.stands.map((s, si) => (
-                                      <span key={si} className="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 font-medium whitespace-nowrap">
-                                        {s.name}
-                                      </span>
-                                    ))}
-                                  </div>
-                        </td>
-                                <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalBoys}</td>
-                                <td className="px-6 py-4 text-center font-bold text-slate-600">{route.totalGirls}</td>
-                                <td className="px-6 py-4 text-center">
-                                  <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
-                            onClick={() => handleDeleteRoute(index)}
-                                    className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                              <td colSpan="5" className="px-6 py-12 text-center text-slate-400 italic">No Day routes registered</td>
-                    </tr>
-                  )}
-                </tbody>
-                        {routes.length > 0 && (
-                          <tfoot className="bg-slate-50/50 font-black text-slate-900 border-t border-slate-100">
-                            <tr>
-                              <td className="px-6 py-4 text-indigo-600">Day Summary</td>
-                              <td className="px-6 py-4"></td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routes.reduce((acc, route) => acc + (route.totalBoys || 0), 0)}
-                    </td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routes.reduce((acc, route) => acc + (route.totalGirls || 0), 0)}
-                    </td>
-                              <td className="px-6 py-4"></td>
-                  </tr>
-                </tfoot>
-                        )}
-              </table>
-            </div>
-                  </section>
-          </div>
-        </motion.div>
+                direction={direction}
+                shiftName="Day"
+                subtitle="Configure primary day-shift routes and student allocations"
+                routePlaceholder="e.g., Route Alpha"
+                onImport={() => setDummy3(true)}
+                routeName={routeName}
+                onRouteNameChange={setRouteName}
+                boysCount={boysCount}
+                onBoysCountChange={setBoysCount}
+                girlsCount={girlsCount}
+                onGirlsCountChange={setGirlsCount}
+                stands={standName}
+                standInput={input}
+                onStandInputChange={setInput}
+                onStandInputKeyDown={handleKeyDown}
+                onRemoveStand={handleRemoveStand}
+                onCreateRoute={handleAddRoute}
+                routes={routes}
+                onDeleteRoute={handleDeleteRoute}
+              />
             )}
 
 
@@ -2400,164 +2063,27 @@ const Settings = () => {
 
 
             {isShow === 4 && (
-        <motion.div
+              <ShiftRoutePanel
                 key="morning-shift"
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
-        >
-                <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
-                  <div>
-                    <h1 className="text-3xl font-black text-slate-900">Morning Shift</h1>
-                    <p className="text-slate-500 font-medium mt-1 text-sm italic">Manage early morning transit routes and student headcounts</p>
-              </div>
-              <MotionButton label="Import Morning Data (.xlsx)" variant="secondary" size="md"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setDummy(!dummy)}
-                    className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
-              >
-                    Import Morning Data (.xlsx)
-              </MotionButton>
-            </div>
-
-                <div className="space-y-8">
-                  <section>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Route Creation
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Route Name</label>
-                <input
-                  value={routeName2}
-                  onChange={handleChangeRouteName2}
-                  type="text"
-                          className="premium-input text-lg font-bold"
-                          placeholder="e.g., Morning Route 1"
-                />
-              </div>
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Total Students</label>
-                <input
-                  type="number"
-                  value={boysCount2}
-                  onChange={(e) => setBoysCount2(e.target.value)}
-                          className="premium-input text-lg font-bold"
-                          placeholder="0"
-                />
-              </div>
-            </div>
-                  </section>
-
-                  <section>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1 mb-2 block">
-                      Stands (Press Enter to add)
-              </label>
-                    <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-2xl min-h-[60px] items-center focus-within:ring-2 focus:ring-indigo-500/20 transition-all">
-                {standName2.map((stand, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                          className="flex items-center bg-white text-slate-700 gap-3 border border-slate-200 rounded-xl py-2 px-4 shadow-sm"
-                  >
-                          <span className="text-sm font-bold">{stand.name}</span>
-                          <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">{stand.boys} Pax</span>
-                    <Button label="Close" variant="ghost" size="md" icon={<ImCross size={10} />} isIconOnly
-                      onClick={() => handleRemoveStand2(index)}
-                            className="text-slate-300 hover:text-rose-500 transition-colors"
-                    />
-                  </motion.div>
-                ))}
-                <input
-                  type="text"
-                  value={input2}
-                  onChange={handleChange2}
-                  onKeyDown={handleKeyDown2}
-                        className="flex-1 min-w-[180px] bg-transparent border-none outline-none text-sm font-bold placeholder:text-slate-300"
-                        placeholder="Add location..."
-                />
-              </div>
-                  </section>
-
-                  <div className="pt-4">
-            <MotionButton label="Register Morning Route" variant="primary" size="md"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleAddRoute2}
-                      className="premium-button-primary w-full py-4 text-base"
-                    >
-                      Register Morning Route
-            </MotionButton>
-                  </div>
-
-                  <section className="pt-10 border-t border-slate-100">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
-                      Morning Inventory
-                    </h3>
-                    
-                    <div className="overflow-hidden rounded-2xl border border-slate-100 shadow-sm">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
-                          <tr>
-                            <th className="px-6 py-4">Designation</th>
-                            <th className="px-6 py-4">Stands Coverage</th>
-                            <th className="px-6 py-4 text-center">Total Students</th>
-                            <th className="px-6 py-4 text-center">Actions</th>
-                  </tr>
-                </thead>
-                        <tbody className="divide-y divide-slate-50">
-                  {routes2.length > 0 ? (
-                    routes2.map((route, index) => (
-                              <tr key={index} className="hover:bg-slate-50/50 transition-colors">
-                                <td className="px-6 py-4 font-black text-slate-900">{route.name}</td>
-                                <td className="px-6 py-4">
-                                  <div className="flex flex-wrap gap-1">
-                                    {route.stands.map((s, si) => (
-                                      <span key={si} className="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 font-medium">
-                                        {s.name}
-                                      </span>
-                                    ))}
-                                  </div>
-                        </td>
-                                <td className="px-6 py-4 text-center font-black text-slate-600">{route.totalBoys}</td>
-                                <td className="px-6 py-4 text-center">
-                                  <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
-                            onClick={() => handleDeleteRoute2(index)}
-                                    className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
-                          />
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                              <td colSpan="4" className="px-6 py-12 text-center text-slate-400 italic">No morning routes registered</td>
-                    </tr>
-                  )}
-                </tbody>
-                        {routes2.length > 0 && (
-                          <tfoot className="bg-slate-50/50 font-black text-slate-900 border-t border-slate-100">
-                            <tr>
-                              <td className="px-6 py-4 text-indigo-600">Total Shift Capacity</td>
-                              <td className="px-6 py-4"></td>
-                              <td className="px-6 py-4 text-center text-indigo-600">
-                                {routes2.reduce((acc, route) => acc + (route.totalBoys || 0), 0)} PAX
-                    </td>
-                              <td className="px-6 py-4"></td>
-                  </tr>
-                </tfoot>
-                        )}
-              </table>
-            </div>
-                  </section>
-          </div>
-        </motion.div>
+                direction={direction}
+                shiftName="Morning"
+                subtitle="Manage early morning transit routes and student headcounts"
+                routePlaceholder="e.g., Morning Route 1"
+                hasGirls={false}
+                onImport={() => setDummy(!dummy)}
+                routeName={routeName2}
+                onRouteNameChange={setRouteName2}
+                boysCount={boysCount2}
+                onBoysCountChange={setBoysCount2}
+                stands={standName2}
+                standInput={input2}
+                onStandInputChange={setInput2}
+                onStandInputKeyDown={handleKeyDown2}
+                onRemoveStand={handleRemoveStand2}
+                onCreateRoute={handleAddRoute2}
+                routes={routes2}
+                onDeleteRoute={handleDeleteRoute2}
+              />
             )}
 
             {isShow === 5 && (
