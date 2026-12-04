@@ -32,9 +32,17 @@ const AssignmentTable = ({
     return localStorage.getItem("standFontSize") || "text-sm";
   });
 
+  const [genderFontSize, setGenderFontSize] = useState(() => {
+    return localStorage.getItem("genderFontSize") || "text-[10px]";
+  });
+
   useEffect(() => {
     localStorage.setItem("tableFontSize", fontSize);
   }, [fontSize]);
+
+  useEffect(() => {
+    localStorage.setItem("genderFontSize", genderFontSize);
+  }, [genderFontSize]);
 
   useEffect(() => {
     localStorage.setItem("standFontSize", standFontSize);
@@ -45,6 +53,7 @@ const AssignmentTable = ({
   const getStandName = (stand) => stand.stand || stand.name || "Unknown";
 
   const showGender = mode === "day-shift";
+  const hasGenderTags = (assignedBuses || []).some((bus) => bus.gender);
 
   const tableVariants = {
     hidden: { opacity: 0 },
@@ -229,6 +238,29 @@ const AssignmentTable = ({
                 ]}
               />
             </div>
+
+            {hasGenderTags && (
+              <>
+                <div className="w-px h-4 bg-slate-300"></div>
+
+                <div className="flex items-center gap-3 px-3">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Boys/Girls Font:</label>
+                  <DropdownMenuSelect
+                    label="Boys/Girls Font"
+                    value={genderFontSize}
+                    onChange={setGenderFontSize}
+                    width="auto"
+                    options={[
+                      { value: "text-[10px]", label: "Tiny" },
+                      { value: "text-xs", label: "Small" },
+                      { value: "text-sm", label: "Medium" },
+                      { value: "text-lg", label: "Large" },
+                      { value: "text-3xl", label: "Extra Large" },
+                    ]}
+                  />
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -297,7 +329,7 @@ const AssignmentTable = ({
                             {bus.number || bus.id || "N/A"}
                           </span>
                           {bus.gender && (
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 mt-0.5">
+                            <span className={`font-bold uppercase tracking-wider text-indigo-500 mt-0.5 ${genderFontSize}`}>
                               {bus.gender}
                             </span>
                           )}
