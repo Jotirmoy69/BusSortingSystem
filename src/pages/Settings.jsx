@@ -13,6 +13,29 @@ import { MediaPlay } from "@medusajs/icons";
 const MotionButton = motion.create(Button);
 
 
+// Apple-style panel motion: panels travel in the direction of the tab change,
+// enter on a critically damped spring (no bounce), and leave fast so input never feels blocked.
+const panelVariants = {
+  enter: (dir) => ({ opacity: 0, x: dir * 28, scale: 0.99 }),
+  center: {
+    opacity: 1,
+    x: 0,
+    scale: 1,
+    transition: {
+      x: { type: "spring", stiffness: 420, damping: 40, mass: 0.9 },
+      scale: { type: "spring", stiffness: 420, damping: 40, mass: 0.9 },
+      opacity: { duration: 0.18, ease: "easeOut" },
+    },
+  },
+  exit: (dir) => ({
+    opacity: 0,
+    x: dir * -14,
+    scale: 0.995,
+    transition: { duration: 0.11, ease: [0.4, 0, 1, 1] },
+  }),
+};
+const pressSpring = { type: "spring", stiffness: 600, damping: 38 };
+
 const Settings = () => {
   const navigate = useNavigate();
   const [input, setInput] = useState("");
@@ -33,6 +56,7 @@ const Settings = () => {
   const [boysCountCollege, setBoysCountCollege] = useState("");
   const [girlsCountCollege, setGirlsCountCollege] = useState("");
   const [isShow, setIsShow] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [totalBusCapacity, setTotalBusCapacity] = useState(0);
   const [activeBusCapacity, setActiveBusCapacity] = useState(0);
   const [totalDayStudents, setTotalDayStudents] = useState(0);
@@ -83,6 +107,13 @@ const Settings = () => {
     { id: 3, label: "Maintenance", icon: HiOutlineCog },
     { id: 8, label: "Audio", icon: MediaPlay },
   ];
+
+  const selectTab = (id) => {
+    if (id === isShow) return;
+    const order = (t) => tabs.findIndex((x) => x.id === t);
+    setDirection(order(id) > order(isShow) ? 1 : -1);
+    setIsShow(id);
+  };
 
   const getIpcRenderer = () => {
     if (window.require) {
@@ -1474,10 +1505,9 @@ const Settings = () => {
           {tabs.slice(0, 3).map((tab) => (
               <MotionButton label={tab.label} variant="ghost" size="md"
               key={tab.id}
-              onClick={() => setIsShow(tab.id)}
-              whileHover={{ x: 2 }}
-              whileTap={{ scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              onClick={() => selectTab(tab.id)}
+              whileTap={{ scale: 0.965 }}
+                transition={pressSpring}
               icon={(
                 <motion.div
                   animate={{ scale: isShow === tab.id ? 1.1 : 1 }}
@@ -1490,7 +1520,7 @@ const Settings = () => {
                 <motion.div
                   layoutId="activeTab"
                   className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-600"
-                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                  transition={{ type: "spring", stiffness: 520, damping: 40 }}
                 />
               ) : undefined}
                 className={`w-full justify-start text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 group ${
@@ -1507,10 +1537,9 @@ const Settings = () => {
             {tabs.slice(3).map((tab) => (
               <MotionButton label={tab.label} variant="ghost" size="md"
                 key={tab.id}
-                onClick={() => setIsShow(tab.id)}
-                whileHover={{ x: 2 }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                onClick={() => selectTab(tab.id)}
+                whileTap={{ scale: 0.965 }}
+                transition={pressSpring}
                 icon={(
                   <motion.div
                     animate={{ scale: isShow === tab.id ? 1.1 : 1 }}
@@ -1523,7 +1552,7 @@ const Settings = () => {
                   <motion.div
                     layoutId="activeTab"
                     className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-600"
-                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                    transition={{ type: "spring", stiffness: 520, damping: 40 }}
                   />
                 ) : undefined}
                 className={`w-full justify-start text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 group ${
@@ -1582,14 +1611,15 @@ const Settings = () => {
         </div>
 
         <div className="p-4 sm:p-6 md:p-8 lg:p-12 pt-16 sm:pt-20 md:pt-24">
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" custom={direction} initial={false}>
             {isShow === 6 && (
         <motion.div
                 key="college-shift"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.3 }}
+                custom={direction}
+                variants={panelVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
         >
                 <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
@@ -1769,10 +1799,11 @@ const Settings = () => {
             {isShow === 7 && (
         <motion.div
                 key="college-update"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.3 }}
+                custom={direction}
+                variants={panelVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
         >
                 <div className="mb-10 pb-6 border-b border-slate-100">
@@ -1910,10 +1941,11 @@ const Settings = () => {
             {isShow === 0 && (
         <motion.div
                 key="day-shift"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.3 }}
+                custom={direction}
+                variants={panelVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
         >
                 <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
@@ -2089,10 +2121,11 @@ const Settings = () => {
             {isShow === 1 && (
         <motion.div
                 key="bus-management"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.3 }}
+                custom={direction}
+                variants={panelVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
               >
                 <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
@@ -2228,10 +2261,11 @@ const Settings = () => {
             {isShow === 2 && (
         <motion.div
                 key="day-update"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.3 }}
+                custom={direction}
+                variants={panelVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
         >
                 <div className="mb-10 pb-6 border-b border-slate-100">
@@ -2369,10 +2403,11 @@ const Settings = () => {
             {isShow === 4 && (
         <motion.div
                 key="morning-shift"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.3 }}
+                custom={direction}
+                variants={panelVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
         >
                 <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
@@ -2529,10 +2564,11 @@ const Settings = () => {
             {isShow === 5 && (
         <motion.div
                 key="morning-update"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.3 }}
+                custom={direction}
+                variants={panelVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
         >
                 <div className="mb-10 pb-6 border-b border-slate-100">
@@ -2656,10 +2692,11 @@ const Settings = () => {
             {isShow === 3 && (
               <motion.div
                 key="maintenance"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.3 }}
+                custom={direction}
+                variants={panelVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="premium-card p-10 flex flex-col items-center justify-center text-center py-20 bg-white"
               >
                 <div className="w-24 h-24 bg-rose-50 text-rose-500 rounded-3xl flex items-center justify-center mb-8 animate-pulse">
@@ -2682,7 +2719,7 @@ const Settings = () => {
               </motion.div>
             )}
             {isShow === 8 && (
-              <motion.div key="audio-library" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}>
+              <motion.div key="audio-library" custom={direction} variants={panelVariants} initial="enter" animate="center" exit="exit">
                 <AudioLibrary
                   availableStands={[...routes, ...routes2, ...routesCollege]
                     .flatMap((route) => route.stands || [])
