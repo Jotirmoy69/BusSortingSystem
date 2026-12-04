@@ -13,6 +13,7 @@ import { MediaPlay } from "@medusajs/icons";
 import ShiftRoutePanel from "../components/ShiftRoutePanel";
 import ShiftUpdatePanel from "../components/ShiftUpdatePanel";
 import ImportDialog from "../components/ImportDialog";
+import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
 import { panelVariants, pressSpring } from "../components/panelMotion";
 const MotionButton = motion.create(Button);
 
@@ -70,11 +71,7 @@ const Settings = () => {
   const [busNumber, setBusNumber] = useState("");
   const [busCapacity, setBusCapacity] = useState("");
   const [buses, setBuses] = useState([]);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState(null);
-  const [deleteType, setDeleteType] = useState("");
-  const [showDeleteConfirm2, setShowDeleteConfirm2] = useState(false);
-  const [itemToDelete2, setItemToDelete2] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null); // { kind, name }
   const mainContentRef = useRef(null);
   const { setActiveBuses } = useAppContext();
   const tabs = [
@@ -329,16 +326,8 @@ const Settings = () => {
   };
 
   const handleDeleteRouteCollege = (index) => {
-    const routeToDelete = routesCollege[index];
-    if (!routeToDelete) return;
-
-    setItemToDelete({
-      type: "route-college",
-      index,
-      name: routeToDelete.name,
-    });
-    setDeleteType("route-college");
-    setShowDeleteConfirm(true);
+    const route = routesCollege[index];
+    if (route) setPendingDelete({ kind: "route-college", name: route.name });
   };
 
   const fetchRoutesCollege = async () => {
@@ -790,37 +779,17 @@ const Settings = () => {
   };
 
   const handleDeleteRoute = (index) => {
-    const routeToDelete = routes[index];
-    if (!routeToDelete) return;
-
-    setItemToDelete({
-      type: "route",
-      index,
-      name: routeToDelete.name,
-    });
-    setDeleteType("route");
-    setShowDeleteConfirm(true);
+    const route = routes[index];
+    if (route) setPendingDelete({ kind: "route-day", name: route.name });
   };
 
   const handleDeleteRoute2 = (index) => {
-    const routeToDelete = routes2[index];
-    if (!routeToDelete) return;
-
-    setItemToDelete2({
-      type: "route",
-      index,
-      name: routeToDelete.name,
-    });
-    setShowDeleteConfirm2(true);
+    const route = routes2[index];
+    if (route) setPendingDelete({ kind: "route-morning", name: route.name });
   };
 
   const handleDeleteBus = (busNumber) => {
-    setItemToDelete({
-      type: "bus",
-      name: busNumber,
-    });
-    setDeleteType("bus");
-    setShowDeleteConfirm(true);
+    setPendingDelete({ kind: "bus", name: busNumber });
   };
 
   const handleToggleBusStatus = async (busNumber, newStatus) => {
@@ -844,107 +813,41 @@ const Settings = () => {
     }
   };
 
-  const confirmDeletion = async () => {
-    if (!itemToDelete) return;
-
-    try {
-      const ipcRenderer = getIpcRenderer();
-
-      if (itemToDelete.type === "route") {
-        const result = await ipcRenderer.invoke(
-          "delete-route",
-          itemToDelete.name
-        );
-
-        if (result?.success) {
-          await fetchRoutes();
-          toast.success("Route deleted successfully");
-        } else {
-          toast.error("Failed to delete route");
-        }
-      } else if (itemToDelete.type === "bus") {
-        const result = await ipcRenderer.invoke(
-          "delete-bus",
-          itemToDelete.name
-        );
-
-        if (result?.success) {
-          await fetchBuses();
-          toast.success("Bus deleted successfully");
-        } else {
-          toast.error("Failed to delete bus");
-        }
-      } else if (itemToDelete.type === "route-college") {
-        const result = await ipcRenderer.invoke(
-          "delete-route-college",
-          itemToDelete.name
-        );
-
-        if (result?.success) {
-          await fetchRoutesCollege();
-          toast.success("College route deleted successfully");
-        } else {
-          toast.error("Failed to delete route");
-        }
-      }
-    } catch (err) {
-      console.error("Error deleting:", err);
-      toast.error("Deletion failed");
-    }
-
-    setShowDeleteConfirm(false);
-    setItemToDelete(null);
-    if (mainContentRef.current) {
-      mainContentRef.current.focus();
-    }
-  };
-
-  const confirmDeletion2 = async () => {
-    if (!itemToDelete2) return;
-
-    try {
-      const ipcRenderer = getIpcRenderer();
-
-      if (itemToDelete2.type === "route") {
-        const result = await ipcRenderer.invoke(
-          "delete-route-morning",
-          itemToDelete2.name
-        );
-
-        if (result?.success) {
-          await fetchRoutes2();
-          toast.success("Route deleted successfully");
-        } else {
-          toast.error("Failed to delete route");
-        }
-      }
-    } catch (err) {
-      console.error("Error deleting:", err);
-      toast.error("Deletion failed");
-    }
-
-    setShowDeleteConfirm2(false);
-    setItemToDelete2(null);
-    if (mainContentRef.current) {
-      mainContentRef.current.focus();
-    }
+  const deleteKinds = {
+    "route-day": { title: "Delete Route", channel: "delete-route", refetch: fetchRoutes, ok: "Route deleted successfully", fail: "Failed to delete route" },
+    "route-morning": { title: "Delete Route", channel: "delete-route-morning", refetch: fetchRoutes2, ok: "Route deleted successfully", fail: "Failed to delete route" },
+    "route-college": { title: "Delete Route", channel: "delete-route-college", refetch: fetchRoutesCollege, ok: "College route deleted successfully", fail: "Failed to delete route" },
+    bus: { title: "Delete Bus", channel: "delete-bus", refetch: fetchBuses, ok: "Bus deleted successfully", fail: "Failed to delete bus" },
   };
 
   const cancelDeletion = () => {
-    setShowDeleteConfirm(false);
-    setItemToDelete(null);
-    if (mainContentRef.current) {
-      mainContentRef.current.focus();
-    }
+    setPendingDelete(null);
+    mainContentRef.current?.focus();
   };
 
-  const cancelDeletion2 = () => {
-    setShowDeleteConfirm2(false);
-    setItemToDelete2(null);
-    if (mainContentRef.current) {
-      mainContentRef.current.focus();
+  const confirmDeletion = async () => {
+    if (!pendingDelete) return;
+    const kind = deleteKinds[pendingDelete.kind];
+
+    try {
+      const result = await getIpcRenderer().invoke(kind.channel, pendingDelete.name);
+
+      if (result?.success) {
+        await kind.refetch();
+        toast.success(kind.ok);
+      } else {
+        toast.error(kind.fail);
+      }
+    } catch (err) {
+      console.error("Error deleting:", err);
+      toast.error("Deletion failed");
     }
+
+    cancelDeletion();
   };
+
+
+
 
   const handleAddBus = async () => {
     const totalBusCapacity = buses.reduce(
@@ -1234,100 +1137,11 @@ const Settings = () => {
       tabIndex="-1"
       className="flex min-h-screen bg-slate-50 font-[gilroy] text-slate-900 selection:bg-indigo-100"
     >
-      {/* Delete Confirmation Modals */}
-      <AnimatePresence>
-      {showDeleteConfirm && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] backdrop-blur-md bg-black/20 flex items-center justify-center p-6"
-            onClick={cancelDeletion}
-        >
-          <motion.div
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              className="premium-card max-w-md w-full p-8 relative"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={20} />} isIconOnly
-                onClick={cancelDeletion}
-                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
-          />
-              
-              <div className="mb-6">
-                <h3 className="text-2xl font-black text-slate-900 mb-2">
-                  {deleteType === "route" || deleteType === "route-college" ? "Delete Route" : "Delete Bus"}
-            </h3>
-                <p className="text-slate-500 font-medium">
-                  Are you sure you want to delete <span className="font-bold text-slate-900">"{itemToDelete?.name}"</span>? This action cannot be undone.
-            </p>
-              </div>
-
-              <div className="flex gap-3">
-                <Button label="Cancel" variant="secondary" size="md"
-                onClick={cancelDeletion}
-                  className="premium-button-secondary flex-1"
-              >
-                Cancel
-                </Button>
-                <Button label="Delete" variant="destructive" size="md"
-                onClick={confirmDeletion}
-                  className="flex-1 py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-100"
-              >
-                Delete
-                </Button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-
-      {showDeleteConfirm2 && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] backdrop-blur-md bg-black/20 flex items-center justify-center p-6"
-            onClick={cancelDeletion2}
-        >
-          <motion.div
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              className="premium-card max-w-md w-full p-8 relative"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={20} />} isIconOnly
-                onClick={cancelDeletion2}
-                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
-          />
-              
-              <div className="mb-6">
-                <h3 className="text-2xl font-black text-slate-900 mb-2">Delete Route</h3>
-                <p className="text-slate-500 font-medium">
-                  Are you sure you want to delete <span className="font-bold text-slate-900">"{itemToDelete2?.name}"</span> route? This action cannot be undone.
-            </p>
-              </div>
-
-              <div className="flex gap-3">
-                <Button label="Cancel" variant="secondary" size="md"
-                onClick={cancelDeletion2}
-                  className="premium-button-secondary flex-1"
-              >
-                Cancel
-                </Button>
-                <Button label="Delete" variant="destructive" size="md"
-                onClick={confirmDeletion2}
-                  className="flex-1 py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-100"
-              >
-                Delete
-                </Button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-      </AnimatePresence>
+      <ConfirmDeleteDialog
+        request={pendingDelete && { title: deleteKinds[pendingDelete.kind].title, name: pendingDelete.name }}
+        onCancel={cancelDeletion}
+        onConfirm={confirmDeletion}
+      />
 
       {/* Navigation (Sidebar) */}
       <aside className="w-64 sm:w-72 bg-white border-r border-slate-200/60 fixed h-screen z-20 flex flex-col shadow-sm">
