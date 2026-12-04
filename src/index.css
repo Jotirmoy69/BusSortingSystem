@@ -254,3 +254,7 @@ button:disabled, [role="button"][aria-disabled="true"] { transform: none; }
 .scroll-camo::-webkit-scrollbar-thumb { background: #cfd3dc; border: 2px solid transparent; background-clip: padding-box; border-radius: 99px; }
 ::selection { background: #dfe4ff; color: #28336e; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #c7c7d1; border-radius: 10px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #a5a5b3; }

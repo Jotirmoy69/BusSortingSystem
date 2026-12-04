@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useAppContext } from "../context/context";
 import { Button } from "@astryxdesign/core/Button";
-import { FaArrowLeftLong, HiOutlineTrash, HiOutlineX, HiPencil, FaPlus } from "../components/MedusaIcons";
+import { FaArrowLeftLong, HiOutlineX, FaPlus } from "../components/MedusaIcons";
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
 import AssignmentTable from "../components/AssignmentTable";
-import DropdownMenuSelect from "../components/DropdownMenuSelect";
+import AssignmentTopBar from "../components/AssignmentTopBar";
+import BusSelectionCard from "../components/BusSelectionCard";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   normalizeStandName, 
@@ -15,7 +16,6 @@ import {
   getStudentCount,
   calculateOccupancy
 } from "../utils/busUtils";
-const MotionButton = motion.create(Button);
 
 
 /**
@@ -202,7 +202,6 @@ export default function GenderShiftAssignment({
     setTempSelect({ boys: [], girls: [] });
   };
 
-  const noAvailableBuses = availableBusesList.length === 0;
   const availableStands = (stands || []).map((route) => ({
       ...route,
       stands: (route.stands || []).map((stand) => ({
@@ -240,186 +239,35 @@ export default function GenderShiftAssignment({
   return (
     <div className="min-h-screen bg-gray-50 pt-14 font-sans p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
-              {title}
-            </h1>
-            <p className="text-gray-500 text-sm">
-              {subtitle}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3 items-center">
-            {isBusSelected && (
-              <div className="bg-gray-100 px-4 py-3 items-center rounded-lg flex gap-4 w- max-w-md">
-                <label className="text-sm font-medium w-40 text-gray-700">
-                  Overload Allowed:{" "}
-                  <span className="font-bold">{overloadSize}</span>
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="50"
-                  step="1"
-                  value={overloadSize}
-                  onChange={(e) => setOverloadSize(Number(e.target.value))}
-                  className="w-32 accent-purple-500"
-                />
-              </div>
-            )}
-
-            <MotionButton label={saving ? "Saving..." : "Save Assignment"} variant="ghost" size="md"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleSave}
-              className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2
-                ${
-                  saving
-                    ? "bg-purple-400 cursor-not-allowed"
-                    : "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md hover:shadow-lg"
-                }`}
-              isDisabled={saving || !isBusSelected || (tempSelect[activeTab] || []).length === 0}
-            >
-              {saving ? "Saving..." : "Save Assignment"}
-            </MotionButton>
-
-            <MotionButton label="Reset All" variant="secondary" size="md"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleReassign}
-              className="px-5 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2
-                bg-white text-red-600 border border-red-200 hover:bg-red-50 shadow hover:shadow-md"
-            >
-              <HiOutlineTrash className="text-lg" />
-              <span>Reset All</span>
-            </MotionButton>
-          </div>
-        </div>
+        <AssignmentTopBar
+          title={title}
+          subtitle={subtitle}
+          showOverload={isBusSelected}
+          overload={overloadSize}
+          onOverloadChange={setOverloadSize}
+          saving={saving}
+          isSaveDisabled={!isBusSelected || (tempSelect[activeTab] || []).length === 0}
+          onSave={handleSave}
+          onReset={handleReassign}
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-lg font-semibold text-gray-800">
-                Bus Selection
-              </h2>
-              <span className="text-xs font-medium px-2 py-1 bg-purple-100 text-purple-800 rounded-full">
-                {availableBusesList.length} available
-              </span>
-            </div>
-
-            <AnimatePresence mode="wait">
-              {!isBusSelected ? (
-                <motion.div
-                  key="bus-select"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="space-y-4"
-                >
-                  <DropdownMenuSelect
-                    label="Select a bus"
-                    value={selected.number ?? selected.id ?? ""}
-                    onChange={(value) => {
-                      const bus = (activeBuses || []).find(
-                        (b) =>
-                          String(b.number) === value ||
-                          String(b.id) === value
-                      );
-                      setSelected(bus || {});
-                    }}
-                    placeholder="Select a bus"
-                    buttonClassName="w-full p-3 rounded-lg border border-gray-200 bg-gray-50 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
-                    isDisabled={noAvailableBuses}
-                    searchable
-                    searchPlaceholder="Search buses..."
-                    options={[
-                      { value: "", label: "Select a bus" },
-                      ...availableBusesList.map((bus) => ({
-                        value: String(bus.number ?? bus.id),
-                        label: `Bus #${bus.number} • ${bus.capacity} seats`,
-                      })),
-                    ]}
-                  />
-
-                  {noAvailableBuses && (
-                    <p className="text-red-500 text-sm mt-2">
-                      No buses available for assignment
-                    </p>
-                  )}
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="bus-selected"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  className="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg p-5 border border-purple-100"
-                >
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                        <span className="bg-purple-600 text-white p-1 px-2.5 rounded-lg">
-                          {selected.number}
-                        </span>
-                        <span>{selected.capacity || 0} Seats</span>
-                      </h3>
-                      <p className="text-sm text-gray-500 mt-1">
-                        {(tempSelect[activeTab] || []).length} stand
-                        {(tempSelect[activeTab] || []).length !== 1
-                          ? "s"
-                          : ""}{" "}
-                        selected ({activeTab})
-                      </p>
-                    </div>
-
-                    <Button label="Edit" variant="ghost" size="md" icon={<HiPencil className="text-lg" />} isIconOnly
-                      onClick={() => {
-                        setSelected({});
-                        setTempSelect({ boys: [], girls: [] });
-                      }}
-                      className="p-2 rounded-full hover:bg-purple-100 text-gray-500 hover:text-purple-700"
-                    />
-                  </div>
-
-                  <div className="mt-5">
-                    <div className="flex justify-between text-sm font-medium mb-1">
-                      <span className="text-gray-600">Occupancy ({activeTab})</span>
-                      <span
-                        className={`${
-                          totalSelectedStudents > Number(selected.capacity || 0)
-                            ? "text-red-600"
-                            : "text-gray-600"
-                        }`}
-                      >
-                        {totalSelectedStudents}/{selected.capacity || 0} students
-                      </span>
-                    </div>
-
-                    <div className="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
-                      <motion.div
-                        className={`h-full ${
-                          totalSelectedStudents > Number(selected.capacity || 0)
-                            ? "bg-red-500"
-                            : "bg-gradient-to-r from-purple-500 to-indigo-600"
-                        }`}
-                        initial={{ width: "0%" }}
-                        animate={{ width: `${occupancyPercentage}%` }}
-                        transition={{ duration: 0.6, ease: "easeOut" }}
-                      />
-                    </div>
-
-                    {totalSelectedStudents > Number(selected.capacity || 0) && (
-                      <p className="text-red-600 text-xs font-medium mt-2">
-                        Warning: Over capacity by{" "}
-                        {totalSelectedStudents - Number(selected.capacity || 0)} students
-                      </p>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          <BusSelectionCard
+            buses={activeBuses}
+            availableBuses={availableBusesList}
+            selected={selected}
+            onSelect={setSelected}
+            onClear={() => {
+              setSelected({});
+              setTempSelect({ boys: [], girls: [] });
+            }}
+            summaryText={`${(tempSelect[activeTab] || []).length} stand${(tempSelect[activeTab] || []).length !== 1 ? "s" : ""} selected (${activeTab})`}
+            occupancyTitle={`Occupancy (${activeTab})`}
+            occupancyText={`${totalSelectedStudents}/${selected.capacity || 0} students`}
+            totalSelected={totalSelectedStudents}
+            occupancyPercentage={occupancyPercentage}
+            warningText={`Warning: Over capacity by ${totalSelectedStudents - Number(selected.capacity || 0)} students`}
+          />
 
           <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
             <div className="flex justify-between items-center mb-4">
@@ -643,23 +491,6 @@ export default function GenderShiftAssignment({
         </Link>
 
       </div>
-
-      <style jsx global>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: #f1f1f1;
-          border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #c7c7d1;
-          border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: #a5a5b3;
-        }
-      `}</style>
     </div>
   );
 }
