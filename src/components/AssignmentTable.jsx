@@ -8,6 +8,7 @@ import DropdownMenuSelect from "./DropdownMenuSelect";
 const AssignmentTable = ({
   assignedBuses = [],
   mode = "manual",
+  simpleMotion = false,
   onEdit = () => {},
   onRemove = () => {},
 }) => {
@@ -55,74 +56,95 @@ const AssignmentTable = ({
   const showGender = mode === "day-shift";
   const hasGenderTags = (assignedBuses || []).some((bus) => bus.gender);
 
-  const tableVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { 
-        when: "beforeChildren", 
-        staggerChildren: 0.06,
-        delayChildren: 0.1,
-      },
-    },
-  };
-  const rowVariants = {
-    hidden: { opacity: 0, y: 15, scale: 0.98 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: { 
-        type: "spring", 
-        stiffness: 300,
-        damping: 25,
-        mass: 0.8,
-      },
-    },
-    exit: { 
-      opacity: 0, 
-      y: -10,
-      scale: 0.98,
-      transition: { 
-        duration: 0.2,
-        ease: [0.4, 0, 0.2, 1],
-      },
-    },
-  };
-  const progressBarVariants = {
-    hidden: { width: 0, opacity: 0 },
-    visible: { 
-      width: "100%", 
-      opacity: 1,
-      transition: { 
-        duration: 0.8, 
-        ease: [0.4, 0, 0.2, 1],
-        opacity: { duration: 0.3 },
-      },
-    },
-  };
-  const standItemVariants = {
-    hidden: { opacity: 0, x: -8, scale: 0.95 },
-    visible: {
-      opacity: 1,
-      x: 0,
-      scale: 1,
-      transition: { 
-        type: "spring", 
-        stiffness: 400,
-        damping: 25,
-      },
-    },
-    hover: { 
-      scale: 1.05, 
-      y: -2,
-      transition: {
-        type: "spring",
-        stiffness: 400,
-        damping: 20,
-      },
-    },
-  };
+  const tableVariants = simpleMotion
+    ? {
+        hidden: { opacity: 1 },
+        visible: { opacity: 1 },
+      }
+    : {
+        hidden: { opacity: 0 },
+        visible: {
+          opacity: 1,
+          transition: {
+            when: "beforeChildren",
+            staggerChildren: 0.06,
+            delayChildren: 0.1,
+          },
+        },
+      };
+  const rowVariants = simpleMotion
+    ? {
+        hidden: { opacity: 1 },
+        visible: { opacity: 1 },
+        exit: { opacity: 1 },
+      }
+    : {
+        hidden: { opacity: 0, y: 15, scale: 0.98 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          transition: {
+            type: "spring",
+            stiffness: 300,
+            damping: 25,
+            mass: 0.8,
+          },
+        },
+        exit: {
+          opacity: 0,
+          y: -10,
+          scale: 0.98,
+          transition: {
+            duration: 0.2,
+            ease: [0.4, 0, 0.2, 1],
+          },
+        },
+      };
+  const progressBarVariants = simpleMotion
+    ? {
+        hidden: { opacity: 1 },
+        visible: { opacity: 1 },
+      }
+    : {
+        hidden: { width: 0, opacity: 0 },
+        visible: {
+          width: "100%",
+          opacity: 1,
+          transition: {
+            duration: 0.8,
+            ease: [0.4, 0, 0.2, 1],
+            opacity: { duration: 0.3 },
+          },
+        },
+      };
+  const standItemVariants = simpleMotion
+    ? {
+        hidden: { opacity: 1 },
+        visible: { opacity: 1 },
+      }
+    : {
+        hidden: { opacity: 0, x: -8, scale: 0.95 },
+        visible: {
+          opacity: 1,
+          x: 0,
+          scale: 1,
+          transition: {
+            type: "spring",
+            stiffness: 400,
+            damping: 25,
+          },
+        },
+        hover: {
+          scale: 1.05,
+          y: -2,
+          transition: {
+            type: "spring",
+            stiffness: 400,
+            damping: 20,
+          },
+        },
+      };
 
   const columnCount =
     1 + (showStats ? 3 : 0) + (showGender ? 1 : 0) + 1 + (showActions ? 1 : 0);
@@ -318,7 +340,7 @@ const AssignmentTable = ({
                     <motion.tr
                       key={getBusIdentifier(bus)}
                       variants={rowVariants}
-                      initial="hidden"
+                      initial={simpleMotion ? false : "hidden"}
                       animate="visible"
                       exit="exit"
                       className="hover:bg-slate-50/50 transition-colors duration-200 group"

@@ -20,13 +20,15 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.15, ease: "easeOut" }}
           className="fixed inset-0 z-[100] backdrop-blur-md bg-black/20 flex items-center justify-center p-6"
           onClick={onCancel}
         >
           <motion.div
-            initial={{ scale: 0.95, y: 20 }}
-            animate={{ scale: 1, y: 0 }}
-            exit={{ scale: 0.95, y: 20 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
             className="premium-card max-w-md w-full p-8 relative"
             onClick={(e) => e.stopPropagation()}
           >

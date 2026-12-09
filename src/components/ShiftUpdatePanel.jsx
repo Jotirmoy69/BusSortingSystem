@@ -65,7 +65,7 @@ const ShiftUpdatePanel = ({
       </section>
 
       {selectedRoute && (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="space-y-8 animate-in fade-in duration-200">
           <section>
             <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
               <span className="w-8 h-px bg-slate-200"></span>
@@ -76,6 +76,7 @@ const ShiftUpdatePanel = ({
                 <motion.div
                   key={index}
                   layout
+                  transition={{ layout: { type: "spring", bounce: 0, duration: 0.2 } }}
                   className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl hover:border-indigo-200 transition-colors"
                 >
                   <div className="font-bold text-slate-900">{stand.name}</div>

@@ -119,8 +119,9 @@ const ShiftRoutePanel = ({
             {stands.map((stand, index) => (
               <motion.div
                 key={`${stand.name}-${index}`}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
                 className="flex items-center bg-white text-slate-700 gap-3 border border-slate-200 rounded-xl py-2 px-4 shadow-sm"
               >
                 <span className="text-sm font-bold">{stand.name}</span>

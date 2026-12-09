@@ -15,15 +15,15 @@ import PageTransition from "./components/PageTransition";
 
 function AppRoutes() {
   const location = useLocation();
-  
+
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<PageTransition><Home /></PageTransition>} />
-        <Route path="/settings" element={<PageTransition><Settings /></PageTransition>} />
-        <Route path="/automation" element={<PageTransition><Automation /></PageTransition>} />
+        <Route path="/" element={<PageTransition routePath="/"><Home /></PageTransition>} />
+        <Route path="/settings" element={<PageTransition routePath="/settings"><Settings /></PageTransition>} />
+        <Route path="/automation" element={<PageTransition routePath="/automation"><Automation /></PageTransition>} />
         <Route path="/selection" element={<PageTransition><Selection /></PageTransition>} />
-        <Route path="/manual" element={<PageTransition><Manual /></PageTransition>} />
+        <Route path="/manual" element={<PageTransition routePath="/manual"><Manual /></PageTransition>} />
         <Route path="/morning" element={<PageTransition><Morning /></PageTransition>} />
         <Route path="/college" element={<PageTransition><College /></PageTransition>} />
         <Route path="/day" element={<PageTransition><Day /></PageTransition>} />
