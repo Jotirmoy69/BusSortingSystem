@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut } from "electron";
-import { autoUpdater } from "electron-updater";
+import electronUpdater from "electron-updater";
 import path from "path";
 import { initialize, enable } from "@electron/remote/main/index.js";
 import { fileURLToPath } from "url";
@@ -8,6 +8,8 @@ import { spawn } from "child_process";
 import fs from "fs";
 import os from "os"; // <-- added
 import { MongoMemoryServer } from "mongodb-memory-server";
+
+const { autoUpdater } = electronUpdater;
 
 initialize(); // Initializes the remote module
 
@@ -31,11 +33,39 @@ autoUpdater.crossOriginHeaders = () => [];
 function setupAutoUpdates() {
   if (!app.isPackaged || process.env.NODE_ENV === "development") return;
 
+  let updateDownloadStarted = false;
+  let lastReportedPercent = -1;
+
+  const notifyRenderer = (eventName, data = {}) => {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
+    mainWindow.webContents.send(eventName, data);
+  };
+
+  autoUpdater.on("update-available", (info) => {
+    updateDownloadStarted = true;
+    lastReportedPercent = -1;
+    notifyRenderer("app-update-download-started", { version: info.version });
+  });
+
+  autoUpdater.on("download-progress", (progress) => {
+    const percent = Math.floor(progress.percent);
+    if (percent === lastReportedPercent) return;
+    lastReportedPercent = percent;
+    notifyRenderer("app-update-download-progress", { percent });
+  });
+
   autoUpdater.on("error", (error) => {
     console.error("Auto-update error:", error);
+    if (updateDownloadStarted) {
+      updateDownloadStarted = false;
+      notifyRenderer("app-update-download-failed");
+    }
   });
 
   autoUpdater.on("update-downloaded", async (info) => {
+    updateDownloadStarted = false;
+    notifyRenderer("app-update-download-complete");
+
     if (!mainWindow || mainWindow.isDestroyed()) return;
 
     const { response } = await dialog.showMessageBox(mainWindow, {

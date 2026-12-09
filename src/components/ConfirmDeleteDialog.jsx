@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@astryxdesign/core/Button";
 import { AnimatePresence, motion } from "framer-motion";
 import { HiOutlineX } from "./MedusaIcons";
@@ -13,7 +14,9 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
   if (request) lastRequest.current = request;
   const shown = lastRequest.current;
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal((
     <AnimatePresence>
       {request && (
         <motion.div
@@ -75,7 +78,7 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
         </motion.div>
       )}
     </AnimatePresence>
-  );
+  ), document.body);
 };
 
 export default ConfirmDeleteDialog;
