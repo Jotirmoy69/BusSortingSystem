@@ -46,7 +46,12 @@
     "win": {
       "target": "nsis",
       "icon": "src/assets/bcpsc.ico",
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "${productName}-Setup-${version}.${ext}",
+      "publish": {
+        "provider": "github",
+        "owner": "Jotirmoy69",
+        "repo": "BusSortingSystem"
+      }
     },
     "nsis": {
       "oneClick": false,
@@ -64,6 +69,7 @@
     "avro-js": "^1.12.1",
     "concurrently": "^9.1.2",
     "cross-env": "^7.0.3",
+    "electron-updater": "6.8.12",
     "framer-motion": "^12.15.0",
     "gsap": "^3.13.0",
     "idb": "^8.0.4",
