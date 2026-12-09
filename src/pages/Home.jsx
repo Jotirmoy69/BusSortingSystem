@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useAppContext } from "../context/context";
 import AssignmentTable from "../components/AssignmentTable";
 import PrePrint from "../components/PrePrint";
@@ -159,6 +159,7 @@ const Home = () => {
   };
   return (
     <div className="min-h-screen bg-slate-50 font-[gilroy] text-slate-900 selection:bg-indigo-100">
+      <MotionConfig reducedMotion="user">
       <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-slate-200/50 px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 flex justify-between items-center">
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-slate-50 p-1.5 sm:p-2 md:p-2.5 rounded-2xl shadow-sm">
@@ -170,7 +171,7 @@ const Home = () => {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
-          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+          <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.12, ease: "easeOut" }}>
             <Link
               to={"/manual"}
               className="px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-700 font-medium hover:border-indigo-600 hover:text-indigo-600 transition-all duration-300 shadow-sm"
@@ -178,7 +179,7 @@ const Home = () => {
               Manual
             </Link>
           </motion.div>
-          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+          <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.12, ease: "easeOut" }}>
             <Link
               to={"/automation"}
               className="px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-indigo-600 text-xs sm:text-sm text-white font-medium hover:bg-indigo-700 transition-all duration-300 shadow-md shadow-indigo-100"
@@ -191,17 +192,17 @@ const Home = () => {
           
           <MotionButton label="Display Options" variant="ghost" size="md" icon={<Eye className="h-4 w-4 sm:h-5 sm:w-5" />} isIconOnly
             onClick={handleClick}
-            whileHover={{ scale: 1.1, backgroundColor: "rgb(241 245 249)" }}
-            whileTap={{ scale: 0.9 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
+            whileHover={{ backgroundColor: "rgb(241 245 249)" }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.12, ease: "easeOut" }}
             className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
             title="Display Options"
           />
           <MotionButton label="Export PDF" variant="secondary" size="md"
             onClick={handlePrint}
-            whileHover={{ scale: 1.1, backgroundColor: "rgb(241 245 249)" }}
-            whileTap={{ scale: 0.9 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
+            whileHover={{ backgroundColor: "rgb(241 245 249)" }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.12, ease: "easeOut" }}
             className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
             title="Export PDF"
           >
@@ -209,16 +210,16 @@ const Home = () => {
           </MotionButton>
           <MotionButton label="Play bus assignments" variant="ghost" size="md" icon={<PlayMiniSolid className="h-4 w-4 sm:h-5 sm:w-5" />} isIconOnly
             onClick={handleAnnouncement}
-            whileHover={{ scale: 1.1, backgroundColor: "rgb(241 245 249)" }}
-            whileTap={{ scale: 0.9 }}
+            whileHover={{ backgroundColor: "rgb(241 245 249)" }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.12, ease: "easeOut" }}
             className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
             title="Play bus assignment announcement"
           />
 
           <motion.div
-            whileHover={{ rotate: 90, scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.12, ease: "easeOut" }}
           >
             <Link
               to={"/settings"}
@@ -231,52 +232,26 @@ const Home = () => {
       </nav>
 
       <main className="pt-20 sm:pt-24 md:pt-32 pb-6 sm:pb-8 md:pb-12 px-3 sm:px-4 md:px-6 max-w-7xl mx-auto">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
-          className="flex flex-col md:flex-row justify-between items-end mb-6 sm:mb-8 md:mb-10 gap-4 sm:gap-6"
-        >
+        <div className="flex flex-col md:flex-row justify-between items-end mb-6 sm:mb-8 md:mb-10 gap-4 sm:gap-6">
           <div className="space-y-1 sm:space-y-2">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.1, type: "spring", stiffness: 300 }}
-              className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-indigo-50 text-indigo-600 text-[10px] sm:text-xs font-bold uppercase tracking-wider"
-            >
+            <div className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-indigo-50 text-indigo-600 text-[10px] sm:text-xs font-bold uppercase tracking-wider">
               Dashboard
-            </motion.div>
-            <motion.h2 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15, type: "spring", stiffness: 300 }}
-              className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900"
-            >
+            </div>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
               Live Assignments
-            </motion.h2>
-            <motion.p 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="text-xs sm:text-sm md:text-base text-slate-500 max-w-md"
-            >
+            </h2>
+            <p className="text-xs sm:text-sm md:text-base text-slate-500 max-w-md">
               Monitor and manage your bus assignments across all shifts in real-time.
-            </motion.p>
+            </p>
           </div>
           
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.25, type: "spring", stiffness: 300 }}
-            className="flex gap-2 bg-white p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-sm"
-          >
+          <div className="flex gap-2 bg-white p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-sm">
             {[0, 1, 2].map((i) => (
               <MotionButton label={i === 0 ? "Morning" : i === 1 ? "Day" : "College"} variant="ghost" size="md"
                 key={i}
                 onClick={() => setTable(i)}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.12, ease: "easeOut" }}
                 className={`px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 ${
                   table === i
                     ? "bg-indigo-600 text-white shadow-md shadow-indigo-100"
@@ -286,25 +261,29 @@ const Home = () => {
                 {i === 0 ? "Morning" : i === 1 ? "Day" : "College"}
               </MotionButton>
             ))}
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
 
         <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/50 overflow-hidden">
           <div ref={printRef} className="p-2">
         {table === 0 ? (
-          <AssignmentTable assignedBuses={assignedBuses} mode="automation" />
+          <AssignmentTable assignedBuses={assignedBuses} mode="automation" simpleMotion />
         ) : table === 1 ? (
-          <AssignmentTable assignedBuses={assignedBusesDay} mode="automation" />
+          <AssignmentTable assignedBuses={assignedBusesDay} mode="automation" simpleMotion />
         ) : table === 2 ? (
           <AssignmentTable
             assignedBuses={assignedBusesCollege}
             mode="automation"
+            simpleMotion
           />
         ) : null}
-        {prePrintShow && <PrePrint setprePrintShow={setprePrintShow} />}
+        <AnimatePresence>
+          {prePrintShow && <PrePrint setprePrintShow={setprePrintShow} />}
+        </AnimatePresence>
       </div>
         </div>
       </main>
+      </MotionConfig>
     </div>
   );
 };

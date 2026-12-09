@@ -2,7 +2,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Switch } from "@headlessui/react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { readFirstSheetRows, rowsToRoutes, rowsToBuses } from "../utils/excel";
 import { useAppContext } from "../context/context";
 import { FaArrowLeftLong, ImCross, IoClose, HiOutlineTrash, HiOutlineX, HiOutlineSun, HiOutlineClock, HiOutlineAcademicCap, HiOutlineTruck, HiOutlinePencil, HiOutlineCog } from "../components/MedusaIcons";
@@ -1137,6 +1137,7 @@ const Settings = () => {
       tabIndex="-1"
       className="flex min-h-screen bg-slate-50 font-[gilroy] text-slate-900 selection:bg-indigo-100"
     >
+      <MotionConfig reducedMotion="user">
       <ConfirmDeleteDialog
         request={pendingDelete && { title: deleteKinds[pendingDelete.kind].title, name: pendingDelete.name }}
         onCancel={cancelDeletion}
@@ -1160,21 +1161,14 @@ const Settings = () => {
               <MotionButton label={tab.label} variant="ghost" size="md"
               key={tab.id}
               onClick={() => selectTab(tab.id)}
-              whileTap={{ scale: 0.965 }}
+              whileTap={{ scale: 0.98 }}
                 transition={pressSpring}
-              icon={(
-                <motion.div
-                  animate={{ scale: isShow === tab.id ? 1.1 : 1 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                >
-                  {React.createElement(tab.icon, { className: "text-lg transition-transform", size: 20 })}
-                </motion.div>
-              )}
+              icon={React.createElement(tab.icon, { className: "text-lg", size: 20 })}
               endContent={isShow === tab.id ? (
                 <motion.div
                   layoutId="activeTab"
                   className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-600"
-                  transition={{ type: "spring", stiffness: 520, damping: 40 }}
+                  transition={{ type: "spring", bounce: 0, duration: 0.18 }}
                 />
               ) : undefined}
                 className={`w-full justify-start text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 group ${
@@ -1192,21 +1186,14 @@ const Settings = () => {
               <MotionButton label={tab.label} variant="ghost" size="md"
                 key={tab.id}
                 onClick={() => selectTab(tab.id)}
-                whileTap={{ scale: 0.965 }}
+                whileTap={{ scale: 0.98 }}
                 transition={pressSpring}
-                icon={(
-                  <motion.div
-                    animate={{ scale: isShow === tab.id ? 1.1 : 1 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                  >
-                    {React.createElement(tab.icon, { className: "text-lg transition-transform", size: 20 })}
-                  </motion.div>
-                )}
+                icon={React.createElement(tab.icon, { className: "text-lg", size: 20 })}
                 endContent={isShow === tab.id ? (
                   <motion.div
                     layoutId="activeTab"
                     className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-600"
-                    transition={{ type: "spring", stiffness: 520, damping: 40 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.18 }}
                   />
                 ) : undefined}
                 className={`w-full justify-start text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 group ${
@@ -1362,8 +1349,8 @@ const Settings = () => {
                     <p className="text-slate-500 font-medium mt-1 text-sm italic">Manage your transport vehicles and operational capacity</p>
                   </div>
                   <MotionButton label="Import Fleet (.xlsx)" variant="secondary" size="md"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
                     onClick={() => setDummy2(true)}
                     className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
                   >
@@ -1402,7 +1389,7 @@ const Settings = () => {
             </div>
                     <div className="mt-6">
               <MotionButton label="Register New Vehicle" variant="primary" size="md"
-                whileHover={{ scale: 1.02 }}
+                whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleAddBus}
                         className="premium-button-primary w-full py-4"
@@ -1582,7 +1569,7 @@ const Settings = () => {
                 exit="exit"
                 className="premium-card p-10 flex flex-col items-center justify-center text-center py-20 bg-white"
               >
-                <div className="w-24 h-24 bg-rose-50 text-rose-500 rounded-3xl flex items-center justify-center mb-8 animate-pulse">
+                <div className="w-24 h-24 bg-rose-50 text-rose-500 rounded-3xl flex items-center justify-center mb-8">
                   <HiOutlineX size={48} />
                 </div>
                 <h1 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">System Maintenance</h1>
@@ -1622,6 +1609,7 @@ const Settings = () => {
       <ImportDialog isOpen={dummy2} onClose={() => setDummy2(false)} label="Upload Buses XLSX" onFile={handleBusUpload} />
       <ImportDialog isOpen={dummy3} onClose={() => setDummy3(false)} label="Upload Day Shift XLSX" onFile={handleDayShiftUpload} />
 
+      </MotionConfig>
     </div>
   );
 };

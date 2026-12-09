@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut } from "electron";
+import { autoUpdater } from "electron-updater";
 import path from "path";
 import { initialize, enable } from "@electron/remote/main/index.js";
 import { fileURLToPath } from "url";
@@ -22,6 +23,48 @@ let mongodProcess;
 let mongoServer;
 let client;
 let db;
+
+autoUpdater.autoDownload = true;
+autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.crossOriginHeaders = () => [];
+
+function setupAutoUpdates() {
+  if (!app.isPackaged || process.env.NODE_ENV === "development") return;
+
+  autoUpdater.on("error", (error) => {
+    console.error("Auto-update error:", error);
+  });
+
+  autoUpdater.on("update-downloaded", async (info) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: "info",
+      title: "Update ready",
+      message: `Version ${info.version} is ready to install.`,
+      detail: "Restart the app now to finish installing the update, or choose Later to continue working.",
+      buttons: ["Restart now", "Later"],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+
+    if (response === 0) {
+      await cleanup();
+      autoUpdater.quitAndInstall(false, true);
+    }
+  });
+
+  const checkForUpdates = () => {
+    autoUpdater.checkForUpdates().catch((error) => {
+      console.error("Unable to check for updates:", error);
+    });
+  };
+
+  setTimeout(checkForUpdates, 12000);
+  const updateCheckTimer = setInterval(checkForUpdates, 6 * 60 * 60 * 1000);
+  updateCheckTimer.unref?.();
+}
 
 async function startMongoDB() {
   try {
@@ -728,6 +771,7 @@ app.whenReady().then(async () => {
     console.log("All IPC handlers registered");
 
     mainWindow = createWindow();
+    setupAutoUpdates();
   } catch (err) {
     console.error("Application startup failed:", err);
     dialog.showErrorBox(
