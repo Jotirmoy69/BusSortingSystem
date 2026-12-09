@@ -1591,6 +1591,10 @@ const Settings = () => {
             {isShow === 8 && (
               <motion.div key="audio-library" custom={direction} variants={panelVariants} initial="enter" animate="center" exit="exit">
                 <AudioLibrary
+                  availableBusNumbers={[...new Set(buses
+                    .map((bus) => String(bus.number ?? bus.busNumber ?? bus.id ?? "").trim())
+                    .filter(Boolean))]
+                    .sort((first, second) => first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" }))}
                   availableStands={[...routes, ...routes2, ...routesCollege]
                     .flatMap((route) => route.stands || [])
                     .map((stand) => typeof stand === "string" ? stand : stand.name || stand.originalName)

@@ -16,8 +16,23 @@ export async function saveAudioClip(clip) {
   return (await dbPromise).put("clips", clip);
 }
 
+export async function saveAudioClips(clips) {
+  if (!clips.length) return;
+  const db = await dbPromise;
+  const transaction = db.transaction("clips", "readwrite");
+  await Promise.all(clips.map((clip) => transaction.store.put(clip)));
+  await transaction.done;
+}
+
 export async function deleteAudioClip(id) {
   return (await dbPromise).delete("clips", id);
+}
+
+export async function clearAudioClips() {
+  const db = await dbPromise;
+  const transaction = db.transaction("clips", "readwrite");
+  await transaction.store.clear();
+  await transaction.done;
 }
 
 export async function getAudioClip(id) {
@@ -46,8 +61,15 @@ export async function playAnnouncement(buses) {
       else if (standName) missingStands.add(standName);
     }
     if (byName.has("bus")) queue.push(byName.get("bus"));
-    for (const digit of String(bus.number || bus.busNumber || bus.id || "")) {
-      if (byName.has(digit)) queue.push(byName.get(digit));
+    const busNumberValue = [bus.number, bus.busNumber, bus.id].find((value) => value != null && String(value).trim() !== "");
+    const busNumber = String(busNumberValue ?? "").trim();
+    const fullNumberClip = byName.get(normalize(busNumber));
+    if (fullNumberClip) {
+      queue.push(fullNumberClip);
+    } else {
+      for (const digit of busNumber) {
+        if (byName.has(digit)) queue.push(byName.get(digit));
+      }
     }
     const standGenders = [...new Set((bus.stands || bus.assignedStands || [])
       .map((stand) => normalize(typeof stand === "string" ? stand.gender : stand.gender))
