@@ -12,6 +12,7 @@ import LocomotiveScroll from "locomotive-scroll";
 import College from "./pages/College.jsx";
 import Manual from "./pages/Manual.jsx";
 import PageTransition from "./components/PageTransition";
+import UpdateDownloadToast from "./components/UpdateDownloadToast.jsx";
 
 function AppRoutes() {
   const location = useLocation();
@@ -38,6 +39,7 @@ function App() {
   return (
     <HashRouter>
       <Toaster position="top-center" />
+      <UpdateDownloadToast />
       <AppRoutes />
     </HashRouter>
   );
