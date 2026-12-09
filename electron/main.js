@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut } from "electron";
-import { autoUpdater } from "electron-updater";
+import electronUpdater from "electron-updater";
 import path from "path";
 import { initialize, enable } from "@electron/remote/main/index.js";
 import { fileURLToPath } from "url";
@@ -8,6 +8,8 @@ import { spawn } from "child_process";
 import fs from "fs";
 import os from "os"; // <-- added
 import { MongoMemoryServer } from "mongodb-memory-server";
+
+const { autoUpdater } = electronUpdater;
 
 initialize(); // Initializes the remote module
 
