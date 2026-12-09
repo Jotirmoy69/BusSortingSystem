@@ -39,18 +39,26 @@ export async function getAudioClip(id) {
   return (await dbPromise).get("clips", id);
 }
 
-const normalize = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const normalize = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\.(mp3|wav|ogg|m4a|aac|flac|webm|opus)$/i, "").toLowerCase();
 
-export async function playAnnouncement(buses) {
+export async function playAnnouncement(buses, { signal, rateMultiplier = 1 } = {}) {
   const clips = await listAudioClips();
-  const byName = new Map(clips.map((clip) => [normalize(clip.name), clip]));
+  const byName = new Map();
+  for (const clip of clips) {
+    const key = normalize(clip.name);
+    const existing = byName.get(key);
+    if (!existing || (clip.assignmentType === "digit" && existing.assignmentType !== "digit")) byName.set(key, clip);
+  }
   const queue = [];
   const greeting = byName.get("greeting");
   if (!greeting) throw new Error('Assign a recording to “Greeting” in Settings → Audio first.');
   queue.push(greeting);
   queue.push(...clips.filter((clip) => clip.assignmentType === "word"));
+  if (signal?.aborted) return { stopped: true, missingStands: [], missingGender: [], hasMixedGender: false };
   const missingStands = new Set();
   const missingGender = new Set();
+  const missingBusNumbers = new Set();
+  let missingNumber = false;
   let hasMixedGender = false;
 
   for (const bus of buses || []) {
@@ -59,17 +67,6 @@ export async function playAnnouncement(buses) {
       const clip = byName.get(normalize(standName));
       if (clip) queue.push(clip);
       else if (standName) missingStands.add(standName);
-    }
-    if (byName.has("bus")) queue.push(byName.get("bus"));
-    const busNumberValue = [bus.number, bus.busNumber, bus.id].find((value) => value != null && String(value).trim() !== "");
-    const busNumber = String(busNumberValue ?? "").trim();
-    const fullNumberClip = byName.get(normalize(busNumber));
-    if (fullNumberClip) {
-      queue.push(fullNumberClip);
-    } else {
-      for (const digit of busNumber) {
-        if (byName.has(digit)) queue.push(byName.get(digit));
-      }
     }
     const standGenders = [...new Set((bus.stands || bus.assignedStands || [])
       .map((stand) => normalize(typeof stand === "string" ? stand.gender : stand.gender))
@@ -84,6 +81,27 @@ export async function playAnnouncement(buses) {
       if (genderClip) queue.push(genderClip);
       else missingGender.add(gender === "girls" ? "For girls" : "For boys");
     }
+    const busNumberValue = [bus.number, bus.busNumber, bus.busNo, bus.vehicleNumber, bus.no, bus.bus?.number, bus.id, bus._id]
+      .find((value) => value != null && String(value).trim() !== "");
+    const busNumber = String(busNumberValue ?? "").trim();
+    if (!busNumber) missingBusNumbers.add("Unknown bus number");
+    const numericBusNumber = (busNumber.match(/\d+/g) || []).join("");
+    const fullNumberClip = byName.get(normalize(busNumber)) || (numericBusNumber ? byName.get(numericBusNumber) : null);
+    if (fullNumberClip) {
+      queue.push(fullNumberClip);
+    } else {
+      let missingDigit = false;
+      for (const digit of numericBusNumber || busNumber) {
+        if (byName.has(digit)) queue.push(byName.get(digit));
+        else missingDigit = true;
+      }
+      if (busNumber && missingDigit) missingBusNumbers.add(busNumber);
+    }
+    const numberWordClip = byName.get("number") || clips.find((clip) => clip.assignmentType === "number");
+    if (numberWordClip) queue.push(numberWordClip);
+    else missingNumber = true;
+    const busClip = byName.get("bus");
+    if (busClip) queue.push(busClip);
   }
 
   const context = new AudioContext();
@@ -94,7 +112,7 @@ export async function playAnnouncement(buses) {
       const start = Math.min(Number(clip.trimStart || 0), buffer.duration);
       const end = Math.min(Number(clip.trimEnd || buffer.duration), buffer.duration);
       const mediaDuration = Math.max(0.05, end - start);
-      const playbackRate = Number(clip.speed || 1) * 2 ** (Number(clip.pitch || 0) / 1200);
+      const playbackRate = Number(clip.speed || 1) * Number(rateMultiplier || 1) * 2 ** (Number(clip.pitch || 0) / 1200);
       return {
         clip,
         buffer,
@@ -104,6 +122,7 @@ export async function playAnnouncement(buses) {
         duration: mediaDuration / playbackRate,
       };
     }));
+    if (signal?.aborted) return { stopped: true, missingStands: [...missingStands], missingGender: [...missingGender], hasMixedGender };
 
     const scheduled = [];
     const overlap = 0.025;
@@ -116,7 +135,7 @@ export async function playAnnouncement(buses) {
       const end = nextStart + item.duration;
 
       source.buffer = item.buffer;
-      source.playbackRate.value = Number(item.clip.speed || 1);
+      source.playbackRate.value = Number(item.clip.speed || 1) * Number(rateMultiplier || 1);
       source.detune.value = Number(item.clip.pitch || 0);
       source.connect(gain).connect(context.destination);
 
@@ -132,16 +151,27 @@ export async function playAnnouncement(buses) {
       nextStart = end - Math.min(overlap, item.duration / 3);
     }
 
+    let stopScheduled;
     await new Promise((resolve, reject) => {
       let remaining = scheduled.length;
-      if (!remaining) return resolve();
+    if (!remaining) return resolve();
+      stopScheduled = () => {
+        for (const source of scheduled) {
+          try { source.stop(); } catch { /* The source may already have ended. */ }
+        }
+        resolve();
+      };
+      if (signal?.aborted) return stopScheduled();
+      signal?.addEventListener("abort", stopScheduled, { once: true });
       scheduled.forEach((source) => {
         source.onended = () => { if (--remaining === 0) resolve(); };
         source.onerror = reject;
       });
+    }).finally(() => {
+      if (stopScheduled) signal?.removeEventListener("abort", stopScheduled);
     });
   } finally {
     await context.close();
   }
-  return { missingStands: [...missingStands], missingGender: [...missingGender], hasMixedGender };
+  return { stopped: Boolean(signal?.aborted), missingStands: [...missingStands], missingGender: [...missingGender], missingBusNumbers: [...missingBusNumbers], missingNumber, hasMixedGender };
 }

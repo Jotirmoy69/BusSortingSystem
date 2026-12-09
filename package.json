@@ -50,7 +50,8 @@
       "publish": {
         "provider": "github",
         "owner": "Jotirmoy69",
-        "repo": "BusSortingSystem"
+        "repo": "BusSortingSystem",
+        "releaseType": "release"
       }
     },
     "nsis": {

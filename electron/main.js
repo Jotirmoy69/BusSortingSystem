@@ -31,6 +31,23 @@ autoUpdater.autoInstallOnAppQuit = true;
 autoUpdater.crossOriginHeaders = () => [];
 
 function setupAutoUpdates() {
+  ipcMain.handle("check-for-app-updates", async () => {
+    if (!app.isPackaged || process.env.NODE_ENV === "development") {
+      return { status: "unavailable", currentVersion: app.getVersion() };
+    }
+
+    try {
+      const result = await checkForUpdates();
+      return {
+        status: result?.isUpdateAvailable ? "available" : "current",
+        currentVersion: app.getVersion(),
+        availableVersion: result?.updateInfo?.version,
+      };
+    } catch (error) {
+      return { status: "error", currentVersion: app.getVersion(), error: error.message };
+    }
+  });
+
   if (!app.isPackaged || process.env.NODE_ENV === "development") return;
 
   let updateDownloadStarted = false;
@@ -45,6 +62,10 @@ function setupAutoUpdates() {
     updateDownloadStarted = true;
     lastReportedPercent = -1;
     notifyRenderer("app-update-download-started", { version: info.version });
+  });
+
+  autoUpdater.on("update-not-available", (info) => {
+    console.info(`App is up to date (${info.version}).`);
   });
 
   autoUpdater.on("download-progress", (progress) => {
@@ -85,14 +106,21 @@ function setupAutoUpdates() {
     }
   });
 
-  const checkForUpdates = () => {
-    autoUpdater.checkForUpdates().catch((error) => {
-      console.error("Unable to check for updates:", error);
-    });
-  };
+  let updateCheckPromise;
+  function checkForUpdates() {
+    if (updateCheckPromise) return updateCheckPromise;
 
-  setTimeout(checkForUpdates, 12000);
-  const updateCheckTimer = setInterval(checkForUpdates, 6 * 60 * 60 * 1000);
+    updateCheckPromise = autoUpdater.checkForUpdates().catch((error) => {
+      console.error("Unable to check for updates:", error);
+      throw error;
+    }).finally(() => {
+      updateCheckPromise = undefined;
+    });
+    return updateCheckPromise;
+  }
+
+  setTimeout(() => { checkForUpdates().catch(() => {}); }, 12000);
+  const updateCheckTimer = setInterval(() => { checkForUpdates().catch(() => {}); }, 6 * 60 * 60 * 1000);
   updateCheckTimer.unref?.();
 }
 

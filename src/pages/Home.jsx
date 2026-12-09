@@ -6,14 +6,21 @@ import { useAppContext } from "../context/context";
 import AssignmentTable from "../components/AssignmentTable";
 import PrePrint from "../components/PrePrint";
 import { Button } from "@astryxdesign/core/Button";
-import { DocumentText, EllipsisVertical, Eye, PlayMiniSolid } from "@medusajs/icons";
+import { DocumentText, EllipsisVertical, Eye, MediaStopSolid, PlayMiniSolid } from "@medusajs/icons";
 import { playAnnouncement } from "../utils/audioStore";
 const MotionButton = motion.create(Button);
 
 const Home = () => {
   const printRef = useRef();
+  const announcementController = useRef(null);
+  const playbackSpeedRef = useRef(1);
   const [prePrintShow, setprePrintShow] = useState(false);
   const [table, setTable] = useState(0);
+  const [announcementPlaying, setAnnouncementPlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [readCount, setReadCount] = useState(() => Number(localStorage.getItem("bus-assignment-read-count")) || 0);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateMessage, setUpdateMessage] = useState("");
   const {
     setActiveBuses,
     assignedBuses,
@@ -26,36 +33,111 @@ const Home = () => {
 
   const { ipcRenderer } = window.require("electron");
 
+  const handleCheckForUpdates = async () => {
+    setCheckingUpdate(true);
+    setUpdateMessage("Checking for updates…");
+    try {
+      const result = await ipcRenderer.invoke("check-for-app-updates");
+      if (result.status === "available") {
+        const message = `Update ${result.availableVersion || "available"} found. Downloading in the background.`;
+        setUpdateMessage(message);
+        toast.success(message);
+      } else if (result.status === "current") {
+        const message = `You're up to date${result.currentVersion ? ` (${result.currentVersion})` : ""}.`;
+        setUpdateMessage(message);
+        toast.success(message);
+      } else if (result.status === "unavailable") {
+        const message = "Update checks are available in the installed app.";
+        setUpdateMessage(message);
+        toast.info(message);
+      } else {
+        throw new Error(result.error || "Unable to check for updates.");
+      }
+    } catch (error) {
+      const message = error.message || "Unable to check for updates.";
+      setUpdateMessage(message);
+      toast.error(message);
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  useEffect(() => () => announcementController.current?.abort(), []);
+  useEffect(() => {
+    localStorage.setItem("bus-assignment-read-count", String(readCount));
+  }, [readCount]);
+
   const handleClick = () => {
     setprePrintShow(true);
   };
 
+  const stopAnnouncement = () => {
+    announcementController.current?.abort();
+    setAnnouncementPlaying(false);
+  };
+
+  const cyclePlaybackSpeed = () => {
+    const speeds = [1, 1.25, 1.5, 1.75, 2];
+    const currentIndex = speeds.indexOf(playbackSpeedRef.current);
+    const nextSpeed = speeds[(currentIndex + 1) % speeds.length];
+    playbackSpeedRef.current = nextSpeed;
+    setPlaybackSpeed(nextSpeed);
+  };
+
   const handleAnnouncement = async () => {
-    const localBuses = [assignedBuses, assignedBusesDay, assignedBusesCollege][table] || [];
-    let displayedBuses = [];
-    let displayedAssignments = null;
-    try {
-      displayedAssignments = await ipcRenderer.invoke("get-displayed-assignments");
-      displayedBuses = Array.isArray(displayedAssignments)
-        ? displayedAssignments
-        : displayedAssignments?.buses || [];
-    } catch (error) {
-      console.warn("Using the visible home assignment for audio playback:", error);
-    }
-    const reportBuses = displayedAssignments === null || displayedAssignments === undefined
-      ? localBuses
-      : displayedBuses;
-    if (!reportBuses.length) {
-      toast.error("There are no bus assignments to announce.");
+    if (announcementController.current) {
+      stopAnnouncement();
       return;
     }
+
+    const controller = new AbortController();
+    announcementController.current = controller;
+    setAnnouncementPlaying(true);
+    let warningsShown = false;
     try {
-      const playbackStatus = await playAnnouncement(reportBuses);
-      if (playbackStatus.hasMixedGender) toast.warning("Boys and girls are mixed. Audio is not selected.");
-      if (playbackStatus.missingGender.length) toast.error("Missing gender voice clip: " + playbackStatus.missingGender.join(", "));
-      if (playbackStatus.missingStands.length) toast.warning("No voice clip assigned to: " + playbackStatus.missingStands.join(", "));
+      while (!controller.signal.aborted) {
+        const localBuses = [assignedBuses, assignedBusesDay, assignedBusesCollege][table] || [];
+        let displayedBuses = [];
+        let displayedAssignments = null;
+        try {
+          displayedAssignments = await ipcRenderer.invoke("get-displayed-assignments");
+          displayedBuses = Array.isArray(displayedAssignments)
+            ? displayedAssignments
+            : displayedAssignments?.buses || [];
+        } catch (error) {
+          console.warn("Using the visible home assignment for audio playback:", error);
+        }
+        if (controller.signal.aborted) break;
+        const reportBuses = displayedAssignments === null || displayedAssignments === undefined
+          ? localBuses
+          : displayedBuses;
+        if (!reportBuses.length) {
+          toast.error("There are no bus assignments to announce.");
+          break;
+        }
+
+        const playbackStatus = await playAnnouncement(reportBuses, { signal: controller.signal, rateMultiplier: playbackSpeedRef.current });
+        if (controller.signal.aborted || playbackStatus.stopped) break;
+
+        setReadCount((current) => {
+          return current + 1;
+        });
+        if (!warningsShown) {
+          if (playbackStatus.hasMixedGender) toast.warning("Boys and girls are mixed. Audio is not selected.");
+          if (playbackStatus.missingGender.length) toast.error("Missing gender voice clip: " + playbackStatus.missingGender.join(", "));
+          if (playbackStatus.missingNumber) toast.error('Missing voice clip: assign a recording to “Number” in Settings → Audio.');
+          if (playbackStatus.missingBusNumbers?.length) toast.error("Missing bus-number audio for: " + playbackStatus.missingBusNumbers.join(", ") + '. Assign clips named with each bus number in Settings → Audio.');
+          if (playbackStatus.missingStands.length) toast.warning("No voice clip assigned to: " + playbackStatus.missingStands.join(", "));
+          warningsShown = true;
+        }
+      }
     } catch (error) {
-      toast.error(error.message || "Unable to play the announcement.");
+      if (!controller.signal.aborted) toast.error(error.message || "Unable to play the announcement.");
+    } finally {
+      if (announcementController.current === controller) {
+        announcementController.current = null;
+        setAnnouncementPlaying(false);
+      }
     }
   };
 
@@ -208,14 +290,27 @@ const Home = () => {
           >
             <DocumentText className="h-4 w-4 sm:h-5 sm:w-5" />
           </MotionButton>
-          <MotionButton label="Play bus assignments" variant="ghost" size="md" icon={<PlayMiniSolid className="h-4 w-4 sm:h-5 sm:w-5" />} isIconOnly
+          <MotionButton label={`Fast-forward speed ${playbackSpeed}×`} variant="ghost" size="md"
+            onClick={cyclePlaybackSpeed}
+            whileHover={{ backgroundColor: "rgb(241 245 249)" }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.12, ease: "easeOut" }}
+            className="px-2 py-1.5 text-xs font-bold text-slate-600 sm:px-3 sm:py-2 sm:text-sm"
+            title={`Fast-forward speed: ${playbackSpeed}×. Click to cycle speeds.`}
+          >
+            {playbackSpeed}×
+          </MotionButton>
+          <MotionButton label={announcementPlaying ? "Stop bus assignments" : "Play bus assignments"} variant="ghost" size="md"
+            isIconOnly
+            icon={announcementPlaying ? <MediaStopSolid className="h-4 w-4 sm:h-5 sm:w-5" /> : <PlayMiniSolid className="h-4 w-4 sm:h-5 sm:w-5" />}
             onClick={handleAnnouncement}
             whileHover={{ backgroundColor: "rgb(241 245 249)" }}
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
             className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
-            title="Play bus assignment announcement"
+            title={announcementPlaying ? "Stop bus assignment announcement" : "Play bus assignment announcement"}
           />
+          <span className="px-1 text-[10px] font-semibold text-slate-600 sm:px-2 sm:text-xs" role="status" aria-live="polite">Tables read: {readCount}</span>
 
           <motion.div
             whileTap={{ scale: 0.98 }}
@@ -245,22 +340,34 @@ const Home = () => {
             </p>
           </div>
           
-          <div className="flex gap-2 bg-white p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-sm">
-            {[0, 1, 2].map((i) => (
-              <MotionButton label={i === 0 ? "Morning" : i === 1 ? "Day" : "College"} variant="ghost" size="md"
-                key={i}
-                onClick={() => setTable(i)}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.12, ease: "easeOut" }}
-                className={`px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 ${
-                  table === i
-                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-100"
-                    : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
-                }`}
-              >
-                {i === 0 ? "Morning" : i === 1 ? "Day" : "College"}
-              </MotionButton>
-            ))}
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex gap-2 bg-white p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-sm">
+              {[0, 1, 2].map((i) => (
+                <MotionButton label={i === 0 ? "Morning" : i === 1 ? "Day" : "College"} variant="ghost" size="md"
+                  key={i}
+                  onClick={() => { if (table !== i && announcementController.current) stopAnnouncement(); setTable(i); }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.12, ease: "easeOut" }}
+                  className={`px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 ${
+                    table === i
+                      ? "bg-indigo-600 text-white shadow-md shadow-indigo-100"
+                      : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
+                  }`}
+                >
+                  {i === 0 ? "Morning" : i === 1 ? "Day" : "College"}
+                </MotionButton>
+              ))}
+            </div>
+            <MotionButton
+              label={checkingUpdate ? "Checking…" : "Check for updates"}
+              variant="secondary"
+              size="sm"
+              isDisabled={checkingUpdate}
+              onClick={handleCheckForUpdates}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.12, ease: "easeOut" }}
+            />
+            {updateMessage && <span className="max-w-xs text-right text-xs text-slate-500" role="status" aria-live="polite">{updateMessage}</span>}
           </div>
         </div>
 
