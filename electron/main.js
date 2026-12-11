@@ -8,6 +8,7 @@ import { spawn } from "child_process";
 import fs from "fs";
 import os from "os"; // <-- added
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { buildAssignmentReport, reportPrintOptions } from "./assignmentReport.js";
 
 const { autoUpdater } = electronUpdater;
 
@@ -774,26 +775,17 @@ app.whenReady().then(async () => {
         return { success: false, error: "There are no buses in this report" };
       }
 
-      const escapeHtml = (value) =>
-        String(value ?? "").replace(/[&<>"']/g, (character) => ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[character]);
-      const rows = report.buses.map((bus) => {
-        const stands = Array.isArray(bus.stands) && bus.stands.length
-          ? bus.stands.map((stand) => `<span class="stand-item">${escapeHtml(stand.originalName || stand.name)}</span>`).join("")
-          : '<span class="stand-item">No stands</span>';
-        return `<tr><td class="bus">${escapeHtml(bus.number || bus.id || "N/A")}${bus.gender ? `<small>${escapeHtml(bus.gender)}</small>` : ""}</td><td>${stands}</td></tr>`;
-      }).join("");
       const shift = ["Morning", "Day", "College"].includes(report.shift)
         ? report.shift
         : "Assignment";
-      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${shift} Shift Assignment</title><style>
-        @page{size:A4;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0}h1{font-size:18px;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #222;padding:6px;vertical-align:middle}th{text-align:center}.bus{width:22%;text-align:center;font-weight:bold}.bus small{display:block;font-weight:normal;margin-top:2px}.stand-item{display:inline-block;border:1px solid #444;padding:2px 5px;margin:1px;white-space:nowrap}tr{break-inside:avoid}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-        </style></head><body><h1>${shift} Shift Assignment Report</h1><table><thead><tr><th>Bus &amp; Gender</th><th>Stands</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+
+      // Packaged builds have the logo in dist; during development it is in public.
+      const logoPath = [path.join(__dirname, "../dist/bcpsc.png"), path.join(__dirname, "../public/bcpsc.png")]
+        .find((candidate) => fs.existsSync(candidate));
+      const logo = logoPath
+        ? `data:image/png;base64,${fs.readFileSync(logoPath).toString("base64")}`
+        : "";
+      const html = buildAssignmentReport({ shift, buses: report.buses, logo });
 
       const owner = BrowserWindow.fromWebContents(event.sender);
       const saveResult = await dialog.showSaveDialog(owner, {
@@ -810,11 +802,7 @@ app.whenReady().then(async () => {
       });
       try {
         await pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-        const pdf = await pdfWindow.webContents.printToPDF({
-          pageSize: "A4",
-          printBackground: true,
-          margins: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 },
-        });
+        const pdf = await pdfWindow.webContents.printToPDF(reportPrintOptions);
         await fs.promises.writeFile(saveResult.filePath, pdf);
         return { success: true, filePath: saveResult.filePath };
       } catch (error) {
