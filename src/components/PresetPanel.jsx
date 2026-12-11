@@ -27,7 +27,7 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -16 }}
       transition={spring}
-      className="flex flex-wrap items-center gap-3 sm:gap-4 py-3 border-b border-slate-100 last:border-0"
+      className="flex flex-wrap items-center gap-3 sm:gap-4 py-2 border-b border-[var(--pb-border-muted)] last:border-0"
     >
       <div className="flex-1 min-w-[180px]">
         {editing ? (
@@ -44,7 +44,7 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
                 setEditing(false);
               }
             }}
-            className="premium-input py-1.5 text-sm font-bold"
+            className="pb-input"
           />
         ) : (
           <button
@@ -54,14 +54,14 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
               setEditing(true);
             }}
             title="Click to rename"
-            className="group flex items-center gap-2 text-left font-bold text-slate-900"
+            className="group flex items-center gap-2 text-left text-sm font-semibold"
           >
             {preset.name}
-            <HiPencil className="text-slate-300 group-hover:text-indigo-500 transition-colors" />
+            <HiPencil className="pb-muted" />
           </button>
         )}
-        <p className="text-xs text-slate-400 mt-0.5">
-          <span className="font-semibold text-indigo-500">{SHIFT_LABELS[preset.shift] || preset.shift}</span>
+        <p className="pb-muted text-xs mt-0.5">
+          <span className="font-semibold">{SHIFT_LABELS[preset.shift] || preset.shift}</span>
           {" · "}
           {preset.assignments.length} buses · {students} students
         </p>
@@ -71,9 +71,7 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
         <Switch
           checked={preset.reserve}
           onChange={(value) => onToggleReserve(preset.id, value)}
-          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-            preset.reserve ? "bg-indigo-600" : "bg-slate-200"
-          }`}
+          className="pb-switch relative inline-flex h-5 w-9 shrink-0 items-center rounded-full"
         >
           <span
             className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
@@ -81,11 +79,11 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
             }`}
           />
         </Switch>
-        <span className="text-xs font-semibold text-slate-600">Reserve buses</span>
+        <span className="text-xs font-semibold">Reserve buses</span>
       </label>
 
       <div className="flex items-center gap-2">
-        <Button label="Load" variant="secondary" size="md" onClick={() => onLoad(preset)}>
+        <Button label="Load" className="pb-btn" variant="secondary" size="md" onClick={() => onLoad(preset)}>
           Load
         </Button>
         <Button
@@ -95,7 +93,7 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
           icon={<HiOutlineTrash size={18} />}
           isIconOnly
           onClick={() => onDelete(preset)}
-          className="text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+          className="pb-btn pb-btn-icon pb-btn-danger"
         />
       </div>
     </motion.li>
@@ -114,15 +112,15 @@ const PresetPanel = ({
   onDelete,
   onToggleReserve,
 }) => (
-  <div className="premium-card p-4 sm:p-5 mb-4 sm:mb-6 md:mb-8">
+  <div className="pb-box p-4 mb-4">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
       <div>
-        <h2 className="text-sm font-black uppercase tracking-widest text-slate-500">Presets</h2>
-        <p className="text-xs text-slate-400 mt-0.5">
+        <h2 className="pb-card-title">Presets</h2>
+        <p className="pb-muted text-xs mt-0.5">
           Save an assignment to reuse it later. Every shift can use all buses unless a preset's
           <span className="font-semibold"> Reserve buses</span> switch is on.
           {reservedBusCount > 0 && (
-            <span className="text-indigo-600 font-semibold">
+            <span className="font-semibold">
               {" "}
               {reservedBusCount} bus{reservedBusCount !== 1 ? "es" : ""} currently held back.
             </span>
@@ -132,6 +130,7 @@ const PresetPanel = ({
       <Button
         label={`Save ${shiftLabel} as preset`}
         variant="primary"
+        className="pb-btn pb-btn-primary"
         size="md"
         isDisabled={!canSave}
         onClick={onSave}
@@ -141,7 +140,7 @@ const PresetPanel = ({
     </div>
 
     {presets.length === 0 ? (
-      <p className="text-sm text-slate-400 italic py-4">
+      <p className="pb-muted text-sm py-3">
         No presets yet. Run the assigner, then save the result here.
       </p>
     ) : (

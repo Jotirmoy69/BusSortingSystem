@@ -32,59 +32,55 @@ const PrePrint = ({ setprePrintShow }) => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15, ease: "easeOut" }}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-6 glass"
+      className="pb-backdrop fixed inset-0 z-[100] flex items-center justify-center p-6"
       onClick={() => setprePrintShow(false)}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="premium-card max-w-xl w-full p-8 sm:p-10 relative overflow-hidden"
+        className="pb-dialog max-w-lg w-full p-5 relative overflow-hidden"
       >
         <MotionButton label="Close" variant="ghost" size="md" icon={<XMark />} isIconOnly
           onClick={() => setprePrintShow(false)}
-          whileTap={{ scale: 0.98 }}
           transition={{ duration: 0.12, ease: "easeOut" }}
-          className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors duration-300"
+          className="pb-btn pb-btn-icon !absolute top-3 right-3"
         />
 
-        <div className="text-center mb-8">
-          <div className="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-5">
+        <div className="mb-4 pr-8">
+          <div className="hidden">
             <Eye className="h-7 w-7" />
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Open Assignment Table</h2>
-          <p className="text-slate-500 font-medium mt-2">Choose a shift to show its assignment table in a separate window.</p>
+          <h2 className="pb-card-title">Open Assignment Table</h2>
+          <p className="pb-muted mt-1 text-sm">Choose a shift to show its assignment table in a separate window.</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 gap-2">
           <MotionButton label="Morning Shift" variant="secondary" size="md"
-            icon={<Sun className="h-5 w-5 text-amber-500" />}
-            endContent={<ArrowRight className="h-5 w-5 text-indigo-500" />}
+            icon={<Sun className="h-5 w-5 pb-muted" />}
+            endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
             onClick={() => openAssignmentTable(assignedBuses, "Morning")}
-            whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="w-full justify-between px-5 py-4 rounded-2xl border border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/50 transition-all duration-300"
+            className="pb-btn pb-row-button"
           />
 
           <MotionButton label="Day Shift" variant="secondary" size="md"
-            icon={<Sun className="h-5 w-5 text-indigo-500" />}
-            endContent={<ArrowRight className="h-5 w-5 text-indigo-500" />}
+            icon={<Sun className="h-5 w-5 pb-muted" />}
+            endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
             onClick={() => openAssignmentTable(assignedBusesDay, "Day")}
-            whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="w-full justify-between px-5 py-4 rounded-2xl border border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/50 transition-all duration-300"
+            className="pb-btn pb-row-button"
           />
 
           <MotionButton label="College Shift" variant="secondary" size="md"
-            icon={<AcademicCap className="h-5 w-5 text-violet-500" />}
-            endContent={<ArrowRight className="h-5 w-5 text-indigo-500" />}
+            icon={<AcademicCap className="h-5 w-5 pb-muted" />}
+            endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
             onClick={() => openAssignmentTable(assignedBusesCollege, "College")}
-            whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="w-full justify-between px-5 py-4 rounded-2xl border border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/50 transition-all duration-300"
+            className="pb-btn pb-row-button"
           />
         </div>
 
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Opens in a new window</p>
+        <div className="mt-4 pt-3 border-t border-[var(--pb-border-muted)]">
+          <p className="pb-muted text-xs">Opens in a new window</p>
       </div>
       </div>
     </motion.div>

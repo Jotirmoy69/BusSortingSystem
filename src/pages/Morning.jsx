@@ -9,6 +9,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { FaArrowLeftLong, HiOutlineX, FaPlus } from "../components/MedusaIcons";
 import { motion, AnimatePresence } from "framer-motion";
 import { getAvailableBuses, getBusId, calculateOccupancy } from "../utils/busUtils";
+import "../styles/primer.css";
 
 
 export default function Morning() {
@@ -146,7 +147,7 @@ export default function Morning() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-gray-50 pt-14 font-sans p-6">
+    <div className="pb pb-page min-h-screen pt-8 p-6" data-color-mode="light">
       <div className="max-w-7xl mx-auto">
         <AssignmentTopBar
           title="Manual Bus Assignment"
@@ -158,7 +159,7 @@ export default function Morning() {
           onReset={handleReassign}
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
           <BusSelectionCard
             buses={activeBuses}
             availableBuses={availableBusesList}
@@ -175,12 +176,12 @@ export default function Morning() {
             warningText={`Overloaded by ${totalSelectedStudents - Number(selected.capacity || 0)} students (allowed: +${manualOverload})`}
           />
 
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+          <div className="pb-box p-4">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-lg font-semibold text-gray-800">
+              <h2 className="pb-card-title">
                 Selected Stands
               </h2>
-              <span className="text-xs font-medium px-2 py-1 bg-purple-100 text-purple-800 rounded-full">
+              <span className="pb-counter">
                 {tempSelect.length} selected
               </span>
             </div>
@@ -193,16 +194,16 @@ export default function Morning() {
                     animate={{ opacity: 1 }}
                     className="h-full flex flex-col items-center justify-center text-gray-400"
                   >
-                    <div className="bg-gray-100 p-4 rounded-full mb-3">
+                    <div className="mb-2">
                       <FaPlus className="text-xl" />
                     </div>
-                    <p className="text-gray-500">No stands selected</p>
-                    <p className="text-sm mt-1 text-gray-400">
+                    <p className="pb-muted">No stands selected</p>
+                    <p className="pb-muted text-sm mt-1">
                       Select stands from the list below
                     </p>
                   </motion.div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {tempSelect.map((stand, idx) => (
                       <motion.div
                         key={idx}
@@ -210,21 +211,20 @@ export default function Morning() {
                         initial={{ opacity: 0, scale: 0.8 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.8 }}
-                        whileHover={{ y: -3 }}
-                        className="bg-gray-50 border border-gray-200 rounded-lg p-3 relative group"
+                        className="pb-box-subtle p-2 px-3 relative group"
                       >
                         <div className="flex justify-between items-center">
-                          <h4 className="font-medium text-gray-800">
+                          <h4 className="text-sm font-semibold">
                             {stand.name}
                           </h4>
-                          <span className="text-sm font-semibold bg-purple-600 text-white px-2 py-0.5 rounded">
+                          <span className="pb-counter">
                             {stand.students} students
                           </span>
                         </div>
 
-                        <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX className="text-red-500 text-lg" />} isIconOnly
+                        <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX className="pb-text-danger text-sm" />} isIconOnly
                           onClick={() => handleRemoveSelected(stand.name)}
-                          className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow-md border border-gray-200 hover:bg-red-50 z-10"
+                          className="pb-btn !absolute -top-2 -right-2 !min-h-6 !p-0.5 z-10"
                         />
                       </motion.div>
                     ))}
@@ -235,12 +235,12 @@ export default function Morning() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border border-gray-100">
+        <div className="pb-box p-4 mb-4">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold text-gray-800">
+            <h2 className="pb-card-title">
               Available Stands
             </h2>
-            <span className="text-xs font-medium px-2 py-1 bg-purple-100 text-purple-800 rounded-full">
+            <span className="pb-counter">
               {availableStands.reduce(
                 (acc, route) => acc + route.stands.length,
                 0
@@ -252,13 +252,13 @@ export default function Morning() {
           <div className="max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
             {availableStands.length === 0 ? (
               <div className="py-10 text-center text-gray-500">
-                <div className="bg-gray-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <FaPlus className="text-2xl text-gray-400" />
+                <div className="flex justify-center mb-2">
+                  <FaPlus className="pb-muted text-xl" />
                 </div>
-                <p className="text-lg font-medium">
+                <p className="pb-card-title">
                   All stands have been assigned
                 </p>
-                <p className="text-sm mt-1">
+                <p className="pb-muted text-sm mt-1">
                   Reset assignments to free up stands
                 </p>
               </div>
@@ -269,38 +269,36 @@ export default function Morning() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.05 }}
-                  className="mb-8 last:mb-0"
+                  className="mb-4 last:mb-0"
                 >
-                  <div className="flex items-center gap-3 mb-4">
-                    <h3 className="text-md font-semibold text-gray-800">
+                  <div className="flex items-center gap-2 mb-2">
+                    <h3 className="text-sm font-semibold">
                       {route.name}
                     </h3>
                     {route.stands.length === 0 && (
-                      <span className="text-xs font-medium px-2 py-1 bg-green-100 text-green-800 rounded-full">
+                      <span className="pb-counter pb-text-success">
                         All assigned
                       </span>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
                     {route.stands.map((stand, sidx) => (
                       <motion.div
                         key={sidx}
-                        whileHover={{ y: -5 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="bg-gray-50 border border-gray-200 rounded-lg p-3 relative overflow-hidden group cursor-pointer"
+                        className="pb-tile p-2 px-3 relative overflow-hidden group"
                         onClick={() => handleStandSelect(stand)}
                       >
                         <div className="flex justify-between items-center">
-                          <h4 className="font-medium text-gray-800">
+                          <h4 className="text-sm font-semibold">
                             {stand.name}
                           </h4>
-                          <span className="text-sm font-semibold bg-purple-600 text-white px-2 py-0.5 rounded">
+                          <span className="pb-counter">
                             {(stand.boys || 0) + (stand.girls || 0)} students
                           </span>
                         </div>
 
-                        <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-indigo-600 flex items-center justify-center text-white font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="pb-tile-hover absolute inset-0 flex items-center justify-center text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
                           <span>Select Stand</span>
                           <FaPlus className="ml-2" />
                         </div>
@@ -322,9 +320,7 @@ export default function Morning() {
 
         <Link to="/" className="fixed top-6 right-6 z-50">
           <motion.div
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg"
+            className="pb-btn pb-btn-icon !w-9 !min-h-9 !border-[var(--pb-border)]"
           >
             <FaArrowLeftLong className="text-xl" />
           </motion.div>

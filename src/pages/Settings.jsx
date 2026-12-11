@@ -14,8 +14,8 @@ import ShiftRoutePanel from "../components/ShiftRoutePanel";
 import ShiftUpdatePanel from "../components/ShiftUpdatePanel";
 import ImportDialog from "../components/ImportDialog";
 import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
-import { panelVariants, pressSpring } from "../components/panelMotion";
-const MotionButton = motion.create(Button);
+import { panelVariants } from "../components/panelMotion";
+import "../styles/primer.css";
 
 
 const Settings = () => {
@@ -1135,7 +1135,8 @@ const Settings = () => {
     <div
       ref={mainContentRef}
       tabIndex="-1"
-      className="flex min-h-screen bg-slate-50 font-[gilroy] text-slate-900 selection:bg-indigo-100"
+      data-color-mode="light"
+      className="pb pb-page flex min-h-screen"
     >
       <MotionConfig reducedMotion="user">
       <ConfirmDeleteDialog
@@ -1145,74 +1146,50 @@ const Settings = () => {
       />
 
       {/* Navigation (Sidebar) */}
-      <aside className="w-64 sm:w-72 bg-white border-r border-slate-200/60 fixed h-screen z-20 flex flex-col shadow-sm">
-        <div className="p-4 sm:p-6 md:p-8 border-b border-slate-100 mb-2 sm:mb-4 flex flex-col items-center">
-          <div className="w-16 h-16 sm:w-18 sm:h-18 md:w-20 md:h-20 bg-slate-50 p-2 sm:p-2.5 md:p-3 rounded-2xl sm:rounded-3xl shadow-sm mb-2 sm:mb-3 md:mb-4">
+      <aside className="pb-sidebar w-64 sm:w-72 fixed h-screen z-20 flex flex-col">
+        <div className="px-5 py-4 flex items-center gap-3">
+          <div className="pb-box w-12 h-12 p-1.5 shrink-0">
             <img src="bcpsc.png" alt="Logo" className="w-full h-full object-contain" />
           </div>
-          <h2 className="text-base sm:text-lg md:text-xl font-black tracking-tight">System <span className="text-indigo-600">Config</span></h2>
-          <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mt-1">Management Portal</p>
+          <div>
+            <h2 className="text-base font-semibold">System Config</h2>
+            <p className="pb-muted text-xs">Management Portal</p>
+          </div>
         </div>
 
-        <nav className="flex-1 px-2 sm:px-3 md:px-4 py-2 sm:py-3 md:py-4 overflow-y-auto no-scrollbar">
-          <div className="space-y-1">
-            <p className="px-2 sm:px-3 md:px-4 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 sm:mb-2">Operational Shifts</p>
+        <nav className="flex-1 px-3 py-2 overflow-y-auto no-scrollbar">
+          <div className="space-y-0.5">
+            <p className="pb-nav-heading">Operational Shifts</p>
           {tabs.slice(0, 3).map((tab) => (
-              <MotionButton label={tab.label} variant="ghost" size="md"
+              <Button label={tab.label} variant="ghost" size="md"
               key={tab.id}
               onClick={() => selectTab(tab.id)}
-              whileTap={{ scale: 0.98 }}
-                transition={pressSpring}
-              icon={React.createElement(tab.icon, { className: "text-lg", size: 20 })}
-              endContent={isShow === tab.id ? (
-                <motion.div
-                  layoutId="activeTab"
-                  className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-600"
-                  transition={{ type: "spring", bounce: 0, duration: 0.18 }}
-                />
-              ) : undefined}
-                className={`w-full justify-start text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 group ${
-                  isShow === tab.id
-                    ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-100 shadow-sm"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                }`}
+              icon={React.createElement(tab.icon, { size: 16 })}
+              className={`pb-nav-item ${isShow === tab.id ? "pb-nav-item--active" : ""}`}
               />
           ))}
           </div>
 
-          <div className="mt-8 space-y-1">
-            <p className="px-2 sm:px-3 md:px-4 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 sm:mb-2">Configuration</p>
+          <div className="mt-5 space-y-0.5">
+            <p className="pb-nav-heading">Configuration</p>
             {tabs.slice(3).map((tab) => (
-              <MotionButton label={tab.label} variant="ghost" size="md"
-                key={tab.id}
-                onClick={() => selectTab(tab.id)}
-                whileTap={{ scale: 0.98 }}
-                transition={pressSpring}
-                icon={React.createElement(tab.icon, { className: "text-lg", size: 20 })}
-                endContent={isShow === tab.id ? (
-                  <motion.div
-                    layoutId="activeTab"
-                    className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-600"
-                    transition={{ type: "spring", bounce: 0, duration: 0.18 }}
-                  />
-                ) : undefined}
-                className={`w-full justify-start text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 group ${
-                  isShow === tab.id
-                    ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-100 shadow-sm"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                }`}
+              <Button label={tab.label} variant="ghost" size="md"
+              key={tab.id}
+              onClick={() => selectTab(tab.id)}
+              icon={React.createElement(tab.icon, { size: 16 })}
+              className={`pb-nav-item ${isShow === tab.id ? "pb-nav-item--active" : ""}`}
               />
             ))}
           </div>
         </nav>
 
-        <div className="p-6 border-t border-slate-100">
+        <div className="p-3">
           <Button size="md"
             label="Exit Settings"
             onClick={() => navigate("/")}
             variant="primary"
             icon={<FaArrowLeftLong />}
-            className="flex items-center justify-center gap-2 w-full py-3 bg-slate-900 text-white rounded-2xl font-bold text-sm shadow-xl shadow-slate-200 hover:bg-slate-800 transition-all active:scale-[0.98]"
+            className="pb-btn pb-btn-block"
           >
             Exit Settings
           </Button>
@@ -1222,11 +1199,11 @@ const Settings = () => {
       {/* Main Content Area */}
       <main className="flex-1 ml-64 sm:ml-72 min-h-screen relative">
         {/* Top Floating Info Bar */}
-        <div className="fixed top-3 sm:top-4 md:top-6 right-3 sm:right-4 md:right-8 z-30 flex items-center gap-2 sm:gap-3 md:gap-4">
-          <div className="glass border border-slate-200/50 px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 md:py-2.5 rounded-xl sm:rounded-2xl shadow-xl flex items-center gap-3 sm:gap-4 md:gap-6">
-            <div className="flex flex-col">
-              <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 leading-none">Last Data Update</span>
-              <div className="text-xs font-bold text-slate-700 mt-1">
+        <div className="pb-topbar fixed top-0 right-0 left-64 sm:left-72 z-30 h-14 px-6 flex items-center justify-end">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <span className="pb-muted text-xs">Last Data Update</span>
+              <div className="pb-counter">
                 {isShow === 0 && (lastUpdatedDay ? lastUpdatedDay.toLocaleTimeString() : "No data")}
                 {isShow === 4 && (lastUpdatedMorning ? lastUpdatedMorning.toLocaleTimeString() : "No data")}
                 {isShow === 6 && (lastUpdatedCollege ? lastUpdatedCollege.toLocaleTimeString() : "No data")}
@@ -1234,13 +1211,13 @@ const Settings = () => {
               </div>
             </div>
             
-            <div className="w-px h-6 bg-slate-200"></div>
+            <div className="hidden"></div>
 
-            <div className="flex flex-col">
-              <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 leading-none">Seat Optimization</span>
-              <div className={`text-xs font-bold mt-1 ${
+            <div className="flex items-center gap-2">
+              <span className="pb-muted text-xs">Seat Optimization</span>
+              <div className={`pb-counter ${
                 (isShow === 0 && daySeatsNeeded > 0) || (isShow === 4 && morningSeatsNeeded > 0) || (isShow === 6 && collegeSeatsNeeded > 0)
-                  ? "text-rose-500" : "text-emerald-500"
+                  ? "pb-text-danger" : "pb-text-success"
               }`}>
                 {isShow === 0 && (daySeatsNeeded > 0 ? `${daySeatsNeeded} Required` : "Optimized")}
                 {isShow === 4 && (morningSeatsNeeded > 0 ? `${morningSeatsNeeded} Required` : "Optimized")}
@@ -1251,7 +1228,7 @@ const Settings = () => {
           </div>
         </div>
 
-        <div className="p-4 sm:p-6 md:p-8 lg:p-12 pt-16 sm:pt-20 md:pt-24">
+        <div className="mx-auto max-w-5xl px-6 pb-10 pt-20">
       <AnimatePresence mode="wait" custom={direction} initial={false}>
             {isShow === 6 && (
               <ShiftRoutePanel
@@ -1341,120 +1318,106 @@ const Settings = () => {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
+                className=""
               >
-                <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
+                <div className="pb-page-header flex justify-between items-center gap-4">
                   <div>
-                    <h1 className="text-3xl font-black text-slate-900">Fleet Assets</h1>
-                    <p className="text-slate-500 font-medium mt-1 text-sm italic">Manage your transport vehicles and operational capacity</p>
+                    <h1 className="pb-title">Fleet Assets</h1>
+                    <p className="pb-subtitle">Manage your transport vehicles and operational capacity</p>
                   </div>
-                  <MotionButton label="Import Fleet (.xlsx)" variant="secondary" size="md"
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.98 }}
+                  <Button label="Import Fleet (.xlsx)" variant="secondary" size="md"
                     onClick={() => setDummy2(true)}
-                    className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
+                    className="pb-btn"
                   >
                     Import Fleet (.xlsx)
-                  </MotionButton>
+                  </Button>
                 </div>
 
                 <div className="space-y-8">
                   <section>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-                      <span className="w-8 h-px bg-slate-200"></span>
+                    <h3 className="pb-section-title">
                       Vehicle Onboarding
                     </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Plate / Unit Number</label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="pb-label">Plate / Unit Number</label>
                 <input
                   type="text"
                   value={busNumber}
                   onChange={(e) => setBusNumber(e.target.value)}
-                          className="premium-input text-lg font-bold"
+                          className="pb-input"
                           placeholder="e.g., BUS-001"
                 />
               </div>
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Seating Capacity</label>
+                      <div className="space-y-1.5">
+                        <label className="pb-label">Seating Capacity</label>
                 <input
                   type="number"
                   value={busCapacity}
                   onChange={(e) => setBusCapacity(e.target.value)}
-                          className="premium-input text-lg font-bold"
+                          className="pb-input"
                           placeholder="40"
                   min="1"
                 />
               </div>
             </div>
-                    <div className="mt-6">
-              <MotionButton label="Register New Vehicle" variant="primary" size="md"
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
+                    <div className="mt-4">
+              <Button label="Register New Vehicle" variant="primary" size="md"
                 onClick={handleAddBus}
-                        className="premium-button-primary w-full py-4"
+                        className="pb-btn pb-btn-primary"
                       >
                         Register New Vehicle
-              </MotionButton>
+              </Button>
             </div>
                   </section>
 
-                  <section className="pt-10 border-t border-slate-100">
-                    <div className="flex justify-between items-end mb-8">
-                      <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <span className="w-8 h-px bg-slate-200"></span>
+                  <section className="pb-divider">
+                    <div className="flex justify-between items-center mb-3">
+                      <h3 className="pb-section-title !mb-0">
                         Operational Fleet
                       </h3>
-                      <div className="flex gap-3">
-                        <div className="bg-indigo-50 border border-indigo-100 px-4 py-2 rounded-xl">
-                          <p className="text-[9px] font-black text-indigo-400 uppercase leading-none mb-1">Active Cap</p>
-                          <p className="text-sm font-black text-indigo-600 leading-none">{activeBusCapacity} PAX</p>
-                </div>
-                        <div className="bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
-                          <p className="text-[9px] font-black text-slate-500 uppercase leading-none mb-1">Total Cap</p>
-                          <p className="text-sm font-black text-white leading-none">{totalBusCapacity} PAX</p>
-                </div>
+                      <div className="flex gap-2">
+                        <span className="pb-counter">Active Cap: {activeBusCapacity} PAX</span>
+                        <span className="pb-counter">Total Cap: {totalBusCapacity} PAX</span>
               </div>
             </div>
 
-                    <div className="overflow-hidden rounded-2xl border border-slate-100 shadow-sm">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
+                    <div className="pb-table-wrap">
+                      <table className="pb-table">
+                        <thead className="">
                           <tr>
-                            <th className="px-6 py-4">Unit Identification</th>
-                            <th className="px-6 py-4">Payload (PAX)</th>
-                            <th className="px-6 py-4">Operational Status</th>
-                            <th className="px-6 py-4 text-center">Actions</th>
+                            <th className="">Unit Identification</th>
+                            <th className="">Payload (PAX)</th>
+                            <th className="">Operational Status</th>
+                            <th className="text-center">Actions</th>
                 </tr>
               </thead>
-                        <tbody className="divide-y divide-slate-50">
+                        <tbody className="">
                 {buses.length > 0 ? (
                   buses.map((bus, index) => {
                               const isActive = typeof bus.isActive === "boolean" ? bus.isActive : true;
                     return (
-                                <tr key={index} className="hover:bg-slate-50/50 transition-colors group">
-                                  <td className="px-6 py-4 font-black text-slate-900 text-base">{bus.number}</td>
-                                  <td className="px-6 py-4 font-bold text-slate-600">{bus.capacity} Students</td>
-                                  <td className="px-6 py-4">
+                                <tr key={index} className="">
+                                  <td className="font-semibold">{bus.number}</td>
+                                  <td className="">{bus.capacity} Students</td>
+                                  <td className="">
                                     <div className="flex items-center gap-3">
                           <Switch
                             checked={isActive}
                                         onChange={() => handleToggleBusStatus(bus.number, !isActive)}
-                            className={`${
-                                          isActive ? "bg-indigo-600" : "bg-slate-200"
-                                        } relative inline-flex h-6 w-11 items-center rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20`}
+                            className="pb-switch relative inline-flex h-6 w-11 items-center rounded-full"
                                       >
                                         <span className={`${isActive ? "translate-x-6" : "translate-x-1"} inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200`} />
                           </Switch>
-                                      <span className={`text-[10px] font-black uppercase tracking-widest ${isActive ? "text-indigo-600" : "text-slate-400"}`}>
+                                      <span className={`text-xs font-semibold ${isActive ? "pb-text-success" : "pb-muted"}`}>
                                         {isActive ? "Active" : "OOS"}
                           </span>
                                     </div>
                         </td>
-                                  <td className="px-6 py-4 text-center">
+                                  <td className="text-center">
                                     <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
                             onClick={() => handleDeleteBus(bus.number)}
-                                      className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+                                      className="pb-btn pb-btn-icon pb-btn-danger"
                           />
                         </td>
                       </tr>
@@ -1462,7 +1425,7 @@ const Settings = () => {
                   })
                 ) : (
                   <tr>
-                              <td colSpan="4" className="px-6 py-12 text-center text-slate-400 italic">No vehicles registered in fleet</td>
+                              <td colSpan="4" className="pb-muted !py-10 text-center">No vehicles registered in fleet</td>
                   </tr>
                 )}
               </tbody>
@@ -1567,21 +1530,21 @@ const Settings = () => {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                className="premium-card p-10 flex flex-col items-center justify-center text-center py-20 bg-white"
+                className=""
               >
-                <div className="w-24 h-24 bg-rose-50 text-rose-500 rounded-3xl flex items-center justify-center mb-8">
+                <div className="hidden">
                   <HiOutlineX size={48} />
                 </div>
-                <h1 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">System Maintenance</h1>
-                <p className="text-slate-500 max-w-md mx-auto mb-10 font-medium">
+                <h1 className="pb-title pb-page-header">System Maintenance</h1>
+                <p className="pb-muted mb-6 text-sm">
                   Warning: Performing a hard reset will permanently purge all route configurations, fleet data, and current assignments. This action is irreversible.
                 </p>
                 
-                <div className="p-8 bg-rose-50/50 rounded-3xl border border-rose-100 max-w-lg w-full">
-                  <h3 className="text-rose-600 font-black uppercase tracking-widest text-[10px] mb-6">Dangerous Operations</h3>
+                <div className="pb-flash pb-flash-danger p-4 flex items-center justify-between gap-4">
+                  <h3 className="pb-text-danger text-sm font-semibold">Dangerous Operations</h3>
                   <Button label="Nuke Entire Database" variant="destructive" size="md"
                     onClick={handleResetDatabase}
-                    className="w-full py-4 bg-rose-600 text-white rounded-2xl font-black text-sm hover:bg-rose-700 transition-all shadow-xl shadow-rose-100 active:scale-[0.98]"
+                    className="pb-btn pb-btn-danger"
                   >
                     Nuke Entire Database
                   </Button>

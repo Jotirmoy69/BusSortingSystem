@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import { Button } from "@astryxdesign/core/Button";
 import { HiOutlineTrash, HiPencil } from "./MedusaIcons";
 import DropdownMenuSelect from "./DropdownMenuSelect";
+import useTableStyle from "../hooks/useTableStyle";
 
 const AssignmentTable = ({
   assignedBuses = [],
@@ -18,6 +19,10 @@ const AssignmentTable = ({
     location.pathname
   );
   const showStats = !isNew;
+  const [tableStyle] = useTableStyle();
+  const tableClass = tableStyle === "primer"
+    ? "pb at-primer"
+    : "at-classic";
  
   const scrollRef = useRef(null);
   const [countdown, setCountdown] = useState(null);  
@@ -222,12 +227,16 @@ const AssignmentTable = ({
   };
 
   return (
-    <div className="w-full">
+    <div
+      className={`w-full ${tableClass}`}
+      data-color-mode={tableStyle === "primer" ? "light" : undefined}
+      data-astryx-theme={tableStyle === "classic" ? "neutral" : undefined}
+    >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         {isChecked && (
-          <div className="flex items-center gap-6 p-1.5 bg-slate-100 rounded-2xl">
+          <div className="at-toolbar flex items-center gap-6 p-1.5 bg-slate-100 rounded-2xl">
             <div className="flex items-center gap-3 px-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Bus ID Font:</label>
+              <label className="at-label text-xs font-bold uppercase tracking-wider text-slate-500">Bus ID Font:</label>
               <DropdownMenuSelect
                 label="Bus ID Font"
                 value={fontSize}
@@ -245,7 +254,7 @@ const AssignmentTable = ({
             <div className="w-px h-4 bg-slate-300"></div>
 
             <div className="flex items-center gap-3 px-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Stands Font:</label>
+              <label className="at-label text-xs font-bold uppercase tracking-wider text-slate-500">Stands Font:</label>
               <DropdownMenuSelect
                 label="Stands Font"
                 value={standFontSize}
@@ -266,7 +275,7 @@ const AssignmentTable = ({
                 <div className="w-px h-4 bg-slate-300"></div>
 
                 <div className="flex items-center gap-3 px-3">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Boys/Girls Font:</label>
+                  <label className="at-label text-xs font-bold uppercase tracking-wider text-slate-500">Boys/Girls Font:</label>
                   <DropdownMenuSelect
                     label="Boys/Girls Font"
                     value={genderFontSize}
@@ -289,12 +298,12 @@ const AssignmentTable = ({
  
       <div
         ref={scrollRef}
-        className={`relative overflow-x-auto rounded-2xl sm:rounded-3xl border border-slate-200/60 bg-white shadow-sm scroll-camo no-scrollbar ${
+        className={`at-box relative overflow-x-auto rounded-2xl sm:rounded-3xl border border-slate-200/60 bg-white shadow-sm scroll-camo no-scrollbar ${
           isNew ? (isChecked ? "h-[70vh] sm:h-[75vh] md:h-[85vh]" : "h-[75vh] sm:h-[80vh] md:h-[90vh]") : ""
         }`}
       >
         <motion.table
-          className={`w-full border-collapse ${
+          className={`at-table w-full border-collapse ${
             isNew ? "text-lg md:text-xl" : "text-sm"
           }`}
           initial="hidden"
@@ -347,11 +356,11 @@ const AssignmentTable = ({
                     > 
                       <td className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-5">
                         <div className="flex flex-col">
-                          <span className={`font-bold text-slate-900 ${fontSize}`}>
+                          <span className={`at-strong font-bold text-slate-900 ${fontSize}`}>
                             {bus.number || bus.id || "N/A"}
                           </span>
                           {bus.gender && (
-                            <span className={`font-bold uppercase tracking-wider text-indigo-500 mt-0.5 ${genderFontSize}`}>
+                            <span className={`at-gender font-bold uppercase tracking-wider text-indigo-500 mt-0.5 ${genderFontSize}`}>
                               {bus.gender}
                             </span>
                           )}
@@ -368,14 +377,14 @@ const AssignmentTable = ({
                           </td>
                           <td className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-5 min-w-[120px] sm:min-w-[140px] md:min-w-[160px]">
                             <div className="flex items-center gap-3">
-                              <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                              <div className="at-bar-track flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
                               <motion.div
                                   className={`h-full rounded-full ${
                                   isOverloaded
-                                      ? "bg-rose-500"
+                                      ? "bg-rose-500 at-bar-over"
                                     : utilization < 80
-                                      ? "bg-amber-400"
-                                      : "bg-emerald-500"
+                                      ? "bg-amber-400 at-bar-low"
+                                      : "bg-emerald-500 at-bar-ok"
                                 }`}
                                 initial="hidden"
                                 animate="visible"
@@ -403,7 +412,7 @@ const AssignmentTable = ({
                               <motion.span
                                 key={index}
                                 variants={standItemVariants}
-                                className={`inline-flex items-center px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium ${standFontSize} group-hover:border-slate-300 transition-colors shadow-sm`}
+                                className={`at-chip inline-flex items-center px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium ${standFontSize} group-hover:border-slate-300 transition-colors shadow-sm`}
                               >
                                 {getStandName(stand)}
                               </motion.span>
@@ -440,7 +449,7 @@ const AssignmentTable = ({
       </div>
 
       {isNew && countdown !== null && isOverflowing && (
-        <div className="fixed bottom-12 right-12 glass border border-slate-200 px-6 py-3 rounded-2xl shadow-xl z-50 flex items-center gap-3">
+        <div className="at-float fixed bottom-12 right-12 glass border border-slate-200 px-6 py-3 rounded-2xl shadow-xl z-50 flex items-center gap-3">
           <div className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></div>
           <span className="text-sm font-bold text-slate-700 uppercase tracking-wider">
             {atBottom ? "Resetting" : "Scrolling"} in {countdown}s

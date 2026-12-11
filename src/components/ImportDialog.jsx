@@ -10,20 +10,20 @@ const ImportDialog = ({ isOpen, onClose, label, onFile }) => (
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.15, ease: "easeOut" }}
-        className="p-4 fixed z-99 backdrop-blur-md top-0 right-0 flex justify-center items-center bottom-0 left-0"
+        className="pb-backdrop p-4 fixed z-99 inset-0 flex justify-center items-center"
       >
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15, ease: "easeOut" }}
-          className="h-64 rounded-2xl flex items-center relative justify-center w-1/3 bg-[#F5F5FF] shadow-2xl"
+          className="pb-dialog h-52 flex items-center relative justify-center w-full max-w-md"
         >
           <IoClose
-            className="absolute top-3 right-3 text-2xl cursor-pointer hover:text-slate-700 transition-colors duration-150"
+            className="pb-muted absolute top-3 right-3 text-xl cursor-pointer hover:text-[var(--pb-text)]"
             onClick={onClose}
           />
-          <label className="cursor-pointer bg-purple-500 transition-all duration-200 text-white px-4 py-2 rounded hover:bg-purple-600">
+          <label className="pb-btn pb-btn-primary">
             {label}
             <input type="file" accept=".xlsx" onChange={onFile} className="hidden" />
           </label>

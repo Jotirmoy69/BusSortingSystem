@@ -1,0 +1,281 @@
+/*
+ * Primer Brand (GitHub) theme.
+ *
+ * Opt in per page: put `pb` and data-color-mode="light" on the page root
+ * (and on any dialog portalled to <body>). Nothing here styles an element
+ * outside `.pb`, so pages that have not moved over keep the old theme.
+ *
+ * Only design tokens and fonts are imported from Primer Brand. Do not import its
+ * main.css: it resets body, headings and lists for the whole app.
+ */
+@import "@primer/react-brand/fonts/fonts.css";
+@import "@primer/react-brand/lib/design-tokens/css/tokens/base/colors/light.css";
+@import "@primer/react-brand/lib/design-tokens/css/tokens/functional/colors/global.css";
+
+.pb {
+  --pb-radius: 0.375rem;
+  --pb-border: var(--brand-color-border-default);
+  --pb-border-muted: var(--brand-color-border-muted);
+  --pb-text: var(--brand-color-text-default);
+  --pb-text-muted: var(--brand-color-text-muted);
+  --pb-canvas: var(--brand-color-canvas-default);
+  --pb-subtle: var(--brand-color-canvas-subtle);
+  --pb-link: var(--brand-color-text-link-rest);
+  --pb-primary: var(--base-color-scale-green-6);
+  --pb-danger: var(--brand-color-text-danger);
+
+  /* App variables from index.css */
+  --background: var(--pb-canvas);
+  --foreground: var(--pb-text);
+  --card: var(--pb-canvas);
+  --muted: var(--pb-subtle);
+  --muted-foreground: var(--pb-text-muted);
+  --border: var(--pb-border);
+  --input: var(--pb-border);
+  --ring: var(--brand-color-focus);
+  --primary-blue: var(--pb-link);
+
+  /* Astryx component variables */
+  --color-accent: var(--pb-link);
+  --color-text-accent: var(--pb-link);
+  --color-text-primary: var(--pb-text);
+  --color-text-secondary: var(--pb-text-muted);
+  --color-icon-primary: var(--pb-text);
+  --color-icon-secondary: var(--pb-text-muted);
+  --color-border: var(--pb-border-muted);
+  --color-border-emphasized: var(--pb-border);
+  --radius-element: var(--pb-radius);
+  --radius-container: var(--pb-radius);
+  --radius-inner: 0.25rem;
+  --font-family-body: "Mona Sans", MonaSansFallback, sans-serif;
+  --font-family-heading: "Mona Sans", MonaSansHeaderFallback, sans-serif;
+
+  color: var(--pb-text);
+  font-family: var(--font-family-body);
+}
+
+.pb ::selection { background: var(--base-color-scale-blue-1); color: var(--pb-text); }
+
+.pb.pb-page { background: var(--pb-canvas); }
+
+/* Motion: GitHub controls change colour only, they do not lift or shrink. */
+.pb button:not(:disabled):hover,
+.pb button:not(:disabled):active,
+.pb [role="button"]:not(:disabled):hover,
+.pb [role="button"]:not(:disabled):active { transform: none; }
+
+.pb button:focus-visible,
+.pb label:focus-within.pb-btn { outline: 2px solid var(--brand-color-focus); outline-offset: 1px; }
+
+/* ---------- Type ---------- */
+.pb .pb-title { font-size: 1.5rem; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--pb-text); }
+.pb .pb-subtitle { margin-top: 0.25rem; font-size: 0.875rem; color: var(--pb-text-muted); }
+.pb .pb-section-title { margin-bottom: 0.75rem; font-size: 1rem; font-weight: 600; color: var(--pb-text); }
+.pb .pb-label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--pb-text); }
+.pb .pb-muted { color: var(--pb-text-muted); }
+
+/* ---------- Layout ---------- */
+.pb .pb-page-header { padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--pb-border-muted); }
+.pb .pb-divider { border-top: 1px solid var(--pb-border-muted); padding-top: 1.5rem; }
+
+.pb .pb-sidebar { background: var(--pb-subtle); border-right: 1px solid var(--pb-border-muted); }
+.pb .pb-nav-heading { padding: 0 0.75rem; margin-bottom: 0.375rem; font-size: 0.75rem; font-weight: 600; color: var(--pb-text-muted); }
+.pb .pb-topbar { background: var(--pb-canvas); border-bottom: 1px solid var(--pb-border-muted); }
+
+.pb .pb-box { background: var(--pb-canvas); border: 1px solid var(--pb-border-muted); border-radius: var(--pb-radius); }
+.pb .pb-box-subtle { background: var(--pb-subtle); border: 1px solid var(--pb-border-muted); border-radius: var(--pb-radius); }
+.pb .pb-dialog { background: var(--pb-canvas); border: 1px solid var(--pb-border-muted); border-radius: 0.75rem; box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.2); }
+.pb.pb-backdrop,
+.pb .pb-backdrop { background: rgb(0 0 0 / 0.4); }
+
+/* ---------- Sidebar items ---------- */
+.pb .pb-nav-item {
+  position: relative;
+  width: 100%;
+  justify-content: flex-start;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--pb-radius);
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--pb-text);
+}
+.pb .pb-nav-item:hover { background: var(--pb-border-muted); }
+.pb .pb-nav-item--active { background: var(--pb-border-muted); font-weight: 600; }
+.pb .pb-nav-item--active::before {
+  content: "";
+  position: absolute;
+  left: -0.5rem;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  width: 0.25rem;
+  border-radius: var(--pb-radius);
+  background: var(--pb-link);
+}
+
+/* ---------- Buttons ---------- */
+.pb .pb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--pb-radius);
+  background: var(--pb-subtle);
+  box-shadow: none;
+  color: var(--pb-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pb .pb-btn:hover { background: var(--pb-border-muted); }
+.pb .pb-btn:disabled,
+.pb .pb-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+.pb .pb-btn-primary { border-color: transparent; background: var(--pb-primary); color: var(--base-color-scale-white-0); }
+.pb .pb-btn-primary:hover { background: var(--base-color-scale-green-7); }
+
+.pb .pb-btn-danger { color: var(--pb-danger); }
+.pb .pb-btn-danger:hover { border-color: var(--pb-danger); background: var(--pb-danger); color: var(--base-color-scale-white-0); }
+.pb .pb-btn-danger:disabled:hover,
+.pb .pb-btn-danger[aria-disabled="true"]:hover { border-color: var(--pb-border); background: var(--pb-subtle); color: var(--pb-danger); }
+
+.pb .pb-btn-icon {
+  min-width: 2rem;
+  width: 2rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--pb-text-muted);
+}
+.pb .pb-btn-icon:hover { background: var(--pb-border-muted); color: var(--pb-text); }
+.pb .pb-btn-icon.pb-btn-danger:hover { border-color: transparent; background: var(--base-color-scale-red-0); color: var(--pb-danger); }
+
+.pb .pb-btn-block { width: 100%; }
+
+/* ---------- Form controls ---------- */
+.pb .pb-input {
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--pb-radius);
+  background: var(--pb-canvas);
+  color: var(--pb-text);
+  font-size: 0.875rem;
+  outline: none;
+}
+.pb .pb-input:focus,
+.pb .pb-tokenbox:focus-within { border-color: var(--brand-color-focus); box-shadow: 0 0 0 1px var(--brand-color-focus); }
+.pb .pb-input::placeholder,
+.pb .pb-tokenbox input::placeholder { color: var(--brand-color-neutral-emphasis); }
+
+.pb .pb-select { justify-content: space-between; min-height: 2rem; border: 1px solid var(--pb-border); background: var(--pb-subtle); font-size: 0.875rem; }
+
+.pb .pb-tokenbox { border: 1px solid var(--pb-border); border-radius: var(--pb-radius); background: var(--pb-canvas); }
+.pb .pb-token { border: 1px solid var(--pb-border); border-radius: 2rem; background: var(--pb-subtle); }
+
+.pb input[type="range"] { accent-color: var(--pb-link); }
+
+/* ---------- Switch ---------- */
+.pb .pb-switch { background: var(--brand-color-neutral-emphasis); }
+.pb .pb-switch[data-checked] { background: var(--pb-primary); }
+
+/* ---------- Labels ---------- */
+.pb .pb-counter {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border: 1px solid var(--pb-border);
+  border-radius: 2rem;
+  background: var(--pb-canvas);
+  color: var(--pb-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+/* ---------- Tables ---------- */
+.pb .pb-table-wrap { overflow: hidden; border: 1px solid var(--pb-border-muted); border-radius: var(--pb-radius); }
+.pb .pb-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
+.pb .pb-table th { padding: 0.5rem 1rem; border-bottom: 1px solid var(--pb-border-muted); background: var(--pb-subtle); color: var(--pb-text-muted); font-size: 0.75rem; font-weight: 600; }
+.pb .pb-table td { padding: 0.625rem 1rem; border-top: 1px solid var(--pb-border-muted); }
+.pb .pb-table tbody tr:first-child td { border-top: 0; }
+.pb .pb-table tbody tr:hover { background: var(--pb-subtle); }
+.pb .pb-table tfoot td { background: var(--pb-subtle); font-weight: 600; }
+
+/* ---------- Flash messages ---------- */
+.pb .pb-flash { border: 1px solid var(--pb-border); border-radius: var(--pb-radius); }
+.pb .pb-flash-info { border-color: var(--base-color-scale-blue-2); background: var(--base-color-scale-blue-0); color: var(--base-color-scale-blue-8); }
+.pb .pb-flash-success { border-color: var(--base-color-scale-green-2); background: var(--base-color-scale-green-0); color: var(--base-color-scale-green-8); }
+.pb .pb-flash-danger { border-color: var(--base-color-scale-red-1); background: var(--base-color-scale-red-0); }
+.pb .pb-text-danger { color: var(--pb-danger); }
+.pb .pb-text-success { color: var(--pb-primary); }
+
+/* ---------- Shared page pieces ---------- */
+.pb .pb-segment { display: inline-flex; gap: 0.125rem; padding: 0.125rem; border: 1px solid var(--pb-border-muted); border-radius: var(--pb-radius); background: var(--pb-subtle); }
+.pb .pb-segment-item { min-height: 1.75rem; height: auto; padding: 0.125rem 0.75rem; border: 1px solid transparent; border-radius: 0.25rem; background: transparent; box-shadow: none; color: var(--pb-text); font-size: 0.875rem; font-weight: 400; }
+.pb .pb-segment-item:hover { background: var(--pb-border-muted); }
+.pb .pb-segment-item--active,
+.pb .pb-segment-item--active:hover { border-color: var(--pb-border); background: var(--pb-canvas); font-weight: 600; }
+
+.pb .pb-card-title { font-size: 1rem; font-weight: 600; color: var(--pb-text); }
+.pb .pb-stat { font-size: 1.5rem; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pb .pb-tile { border: 1px solid var(--pb-border-muted); border-radius: var(--pb-radius); background: var(--pb-canvas); cursor: pointer; }
+.pb .pb-tile:hover { border-color: var(--pb-link); background: var(--pb-subtle); }
+.pb .pb-tile-hover { background: var(--pb-link); color: var(--base-color-scale-white-0); }
+.pb .pb-row-button { width: 100%; height: auto; justify-content: space-between; padding: 0.5rem 0.75rem; }
+.pb .pb-progress { height: 0.5rem; width: 100%; overflow: hidden; border-radius: 2rem; background: var(--pb-border-muted); }
+.pb .pb-bar { height: 100%; border-radius: 2rem; background: var(--pb-primary); }
+.pb .pb-bar-warn { background: var(--base-color-scale-yellow-5); }
+.pb .pb-bar-over { background: var(--base-color-scale-red-5); }
+.pb .pb-flash-warn { border: 1px solid var(--base-color-scale-yellow-2); border-radius: var(--pb-radius); background: var(--base-color-scale-yellow-0); color: var(--base-color-scale-yellow-8); }
+
+/* ---------- Assignment table, classic look ---------- */
+/* Restates the app's original variables so a themed page does not leak into the table. */
+.at-classic {
+  --background: #f6f7f9;
+  --foreground: #17181c;
+  --card: #ffffff;
+  --muted: #f1f2f5;
+  --muted-foreground: #737781;
+  --border: #e3e5e9;
+  --input: #dfe2e8;
+  --ring: #7b8ce2;
+  --primary-blue: #5969d9;
+  color: var(--foreground);
+  font-family: "Saans", sans-serif;
+}
+.pb .at-classic ::selection { background: #dfe4ff; color: #28336e; }
+.pb .at-classic button:not(:disabled):hover { transform: translateY(-1px); }
+.pb .at-classic button:not(:disabled):active { transform: scale(0.965) translateY(0); }
+
+/* ---------- Assignment table, Primer look ---------- */
+.at-primer .at-toolbar { border: 1px solid var(--pb-border-muted); border-radius: var(--pb-radius); background: var(--pb-subtle) !important; }
+.at-primer .at-label { font-size: 0.75rem; font-weight: 600; letter-spacing: normal; text-transform: none; color: var(--pb-text-muted); }
+.at-primer .at-box { border: 1px solid var(--pb-border-muted) !important; border-radius: var(--pb-radius); box-shadow: none; }
+.at-primer .at-table th { border-bottom: 1px solid var(--pb-border-muted); background: var(--pb-subtle); color: var(--pb-text-muted); font-weight: 600; letter-spacing: normal; text-transform: none; }
+.at-primer .at-table tbody tr:hover td { background: var(--pb-subtle); }
+.at-primer .at-table td { color: var(--pb-text); }
+.at-primer .at-strong { font-weight: 600; }
+.at-primer .at-gender { color: var(--pb-text-muted); font-weight: 600; letter-spacing: normal; }
+.at-primer .at-chip { border: 1px solid var(--pb-border) !important; border-radius: 2rem; box-shadow: none; font-weight: 500; }
+.at-primer .at-bar-track { background: var(--pb-border-muted) !important; }
+.at-primer .at-bar-ok { background: var(--pb-primary); }
+.at-primer .at-bar-low { background: var(--base-color-scale-yellow-5); }
+.at-primer .at-bar-over { background: var(--base-color-scale-red-5); }
+.at-primer .at-float { border: 1px solid var(--pb-border); border-radius: var(--pb-radius); }
+
+/* Icon and text passed together as button children stay on one line. */
+.pb .pb-btn svg { display: inline-block; vertical-align: -0.125em; }
+.pb .pb-btn svg + span { margin-left: 0.375rem; }
+
+/* Remove button inside a pill: a small circle that follows the pill's curve. */
+.pb .pb-token { min-height: 2rem; }
+.pb .pb-token .pb-btn.pb-btn-icon { width: 1.5rem; height: 1.5rem; min-width: 1.5rem; min-height: 1.5rem; padding: 0; flex-shrink: 0; border-radius: 50%; }

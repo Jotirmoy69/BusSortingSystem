@@ -11,6 +11,7 @@ import { listAudioClips, saveAudioClip, saveAudioClips, deleteAudioClip, clearAu
 
 const normalizeClipName = (value) => String(value || "").normalize("NFKC").trim().toLowerCase();
 const audioBackupFormat = "bus-sorting-audio-backup";
+const audioAssignmentTypes = new Set(["greeting", "stand", "digit", "bus", "number", "girls", "boys", "word"]);
 
 const blobToBase64 = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -160,6 +161,7 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
   };
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
+  const unassignedClipCount = clips.filter((clip) => !String(clip.name || "").trim() || !audioAssignmentTypes.has(clip.assignmentType)).length;
   const filteredClips = clips.filter((clip) =>
     `${clip.name} ${clip.assignmentType || ""}`.toLowerCase().includes(normalizedSearch)
   ).sort((first, second) => sortMode === "name"
@@ -176,9 +178,9 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
     const ws = WaveSurfer.create({
       container: waveform.current,
       height: 100,
-      waveColor: "#a5b4fc",
-      progressColor: "#5969d9",
-      cursorColor: "#3730a3",
+      waveColor: "#8dd6ff",
+      progressColor: "#0055d5",
+      cursorColor: "#002f7a",
       barWidth: 2,
       barGap: 2,
       plugins: [regionsPlugin],
@@ -192,7 +194,7 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
       const start = Math.min(selected.start, end);
       const selectedEnd = Math.min(selected.end > start ? selected.end : end, end);
       setTrim({ start, end: selectedEnd });
-      regionsPlugin.addRegion({ start, end: selectedEnd, color: "rgba(89,105,217,.18)", drag: true, resize: true });
+      regionsPlugin.addRegion({ start, end: selectedEnd, color: "rgba(0,85,213,.15)", drag: true, resize: true });
       pendingTrim.current = null;
     });
     regionsPlugin.on("region-updated", (region) => setTrim({ start: region.start, end: region.end }));
@@ -507,7 +509,7 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
   };
 
   return (
-    <section className="premium-card space-y-6 p-6 sm:p-8">
+    <section className="space-y-5">
       <ConfirmDeleteDialog
         request={pendingAudioNuke
           ? { title: "Erase audio library", name: "all saved audio clips and assignments" }
@@ -515,87 +517,87 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
         onCancel={() => { setPendingDelete(null); setPendingAudioNuke(false); }}
         onConfirm={pendingAudioNuke ? confirmAudioNuke : confirmClipDelete}
       />
-      <header>
-        <h1 className="text-2xl font-black text-slate-900">Audio library</h1>
-        <p className="mt-1 text-sm text-slate-500">Record or upload a reusable word, stand name, number, or greeting. Clips stay on this device.</p>
+      <header className="pb-page-header">
+        <h1 className="pb-title">Audio library</h1>
+        <p className="pb-subtitle">Record or upload a reusable word, stand name, number, or greeting. Clips stay on this device.</p>
       </header>
-      <div className="flex flex-wrap gap-3">
-        <Button label={recording ? "Stop recording" : "Record voice"} icon={recording ? <MediaStopSolid /> : <MediaPlay />} variant={recording ? "destructive" : "primary"} size="md" isDisabled={bulkFiles.length > 0} onClick={recording ? stopRecording : startRecording} />
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-          <ArrowUpTray className="h-5 w-5" /> Upload audio<input type="file" accept="audio/*" className="sr-only" disabled={bulkFiles.length > 0} onChange={(event) => chooseFile(event.target.files?.[0])} />
+      <div className="flex flex-wrap gap-2">
+        <Button label={recording ? "Stop recording" : "Record voice"} icon={recording ? <MediaStopSolid /> : <MediaPlay />} variant={recording ? "destructive" : "primary"} size="md" className={`pb-btn ${recording ? "pb-btn-danger" : "pb-btn-primary"}`} isDisabled={bulkFiles.length > 0} onClick={recording ? stopRecording : startRecording} />
+        <label className="pb-btn">
+          <ArrowUpTray className="h-4 w-4" /> Upload audio<input type="file" accept="audio/*" className="sr-only" disabled={bulkFiles.length > 0} onChange={(event) => chooseFile(event.target.files?.[0])} />
         </label>
-        <Button label="Bulk import folder" icon={<ArrowUpTray className="h-5 w-5" />} variant="secondary" size="md" isDisabled={bulkFiles.length > 0 || recording} onClick={() => bulkInput.current?.click()} />
+        <Button label="Bulk import folder" className="pb-btn" icon={<ArrowUpTray className="h-4 w-4" />} variant="secondary" size="md" isDisabled={bulkFiles.length > 0 || recording} onClick={() => bulkInput.current?.click()} />
         <input ref={bulkInput} type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.webm,.opus" multiple webkitdirectory="" directory="" className="sr-only" onChange={(event) => { startBulkImport(event.target.files); event.target.value = ""; }} />
-        <Button label="Paste to New All Data from Audio Tab" variant="secondary" size="md" isDisabled={bulkFiles.length > 0 || bulkSaveAllRunning} onClick={() => { setBackupText(""); setBackupError(""); setBackupStatus(""); setBackupDialogOpen(true); }} />
-        <Button label="Nuke Audio" variant="destructive" size="md" isDisabled={bulkFiles.length > 0 || recording || backupBusy} onClick={() => setPendingAudioNuke(true)} />
+        <Button label="Paste to New All Data from Audio Tab" className="pb-btn" variant="secondary" size="md" isDisabled={bulkFiles.length > 0 || bulkSaveAllRunning} onClick={() => { setBackupText(""); setBackupError(""); setBackupStatus(""); setBackupDialogOpen(true); }} />
+        <Button label="Nuke Audio" className="pb-btn pb-btn-danger" variant="destructive" size="md" isDisabled={bulkFiles.length > 0 || recording || backupBusy} onClick={() => setPendingAudioNuke(true)} />
       </div>
       {backupDialogOpen && typeof document !== "undefined" && createPortal(
-        <section role="dialog" aria-modal="true" aria-labelledby="audio-backup-title" className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 sm:p-8" onClick={() => { if (!backupBusy) setBackupDialogOpen(false); }}>
-          <article className="premium-card max-h-[90vh] w-full max-w-2xl space-y-5 overflow-y-auto p-6 sm:p-8" onClick={(event) => event.stopPropagation()}>
+        <section role="dialog" aria-modal="true" aria-labelledby="audio-backup-title" data-color-mode="light" className="pb pb-backdrop fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto p-4 sm:p-8" onClick={() => { if (!backupBusy) setBackupDialogOpen(false); }}>
+          <article className="pb-dialog max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto p-5" onClick={(event) => event.stopPropagation()}>
             <header>
-              <h2 id="audio-backup-title" className="text-xl font-black text-slate-900">Audio data backup</h2>
-              <p className="mt-2 text-sm text-slate-600">Backups include audio, clip names, assignments, annotations, and trim settings. The database reset leaves this audio store untouched. Restore adds missing clips and updates clips with matching names.</p>
+              <h2 id="audio-backup-title" className="text-base font-semibold">Audio data backup</h2>
+              <p className="pb-muted mt-2 text-sm">Backups include audio, clip names, assignments, annotations, and trim settings. The database reset leaves this audio store untouched. Restore adds missing clips and updates clips with matching names.</p>
             </header>
-            <Button label={backupBusy ? "Preparing backup…" : "Download audio backup"} variant="secondary" size="md" isDisabled={backupBusy} onClick={downloadAudioBackup} />
-            <label className="block space-y-2 text-sm font-semibold text-slate-700">Paste backup JSON
-              <textarea value={backupText} onChange={(event) => setBackupText(event.target.value)} placeholder="Paste a Bus Sorting audio backup here…" className="premium-input min-h-48 w-full resize-y font-mono text-xs" />
+            <Button label={backupBusy ? "Preparing backup…" : "Download audio backup"} className="pb-btn" variant="secondary" size="md" isDisabled={backupBusy} onClick={downloadAudioBackup} />
+            <label className="pb-label space-y-1.5">Paste backup JSON
+              <textarea value={backupText} onChange={(event) => setBackupText(event.target.value)} placeholder="Paste a Bus Sorting audio backup here…" className="pb-input min-h-48 resize-y !font-mono !text-xs" />
             </label>
-            <label className="inline-flex cursor-pointer items-center rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <label className="pb-btn">
               Choose downloaded backup file<input type="file" accept="application/json,.json" className="sr-only" disabled={backupBusy} onChange={async (event) => { const selected = event.target.files?.[0]; if (selected) { try { setBackupText(await selected.text()); setBackupError(""); setBackupStatus("Backup file loaded. Select Restore audio data to continue."); } catch (cause) { setBackupError(cause.message || "Could not read that backup file."); } } event.target.value = ""; }} />
             </label>
-            {backupError && <p role="alert" className="text-sm font-semibold text-rose-600">{backupError}</p>}
-            {backupStatus && <p role="status" className="text-sm font-semibold text-emerald-700">{backupStatus}</p>}
+            {backupError && <p role="alert" className="pb-text-danger text-sm font-semibold">{backupError}</p>}
+            {backupStatus && <p role="status" className="pb-text-success text-sm font-semibold">{backupStatus}</p>}
             <footer className="flex flex-wrap justify-end gap-3">
-              <Button label="Close" variant="ghost" size="md" isDisabled={backupBusy} onClick={() => setBackupDialogOpen(false)} />
-              <Button label={backupBusy ? "Restoring…" : "Restore audio data"} variant="primary" size="md" isDisabled={backupBusy || !backupText.trim()} onClick={restoreAudioBackup} />
+              <Button label="Close" className="pb-btn" variant="ghost" size="md" isDisabled={backupBusy} onClick={() => setBackupDialogOpen(false)} />
+              <Button label={backupBusy ? "Restoring…" : "Restore audio data"} className="pb-btn pb-btn-primary" variant="primary" size="md" isDisabled={backupBusy || !backupText.trim()} onClick={restoreAudioBackup} />
             </footer>
           </article>
         </section>,
         document.body
       )}
-      {bulkFiles.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
-        <div><p className="text-sm font-bold text-indigo-900">Reviewing file {bulkIndex + 1} of {bulkFiles.length}</p><p className="mt-1 text-sm text-indigo-700">{bulkFiles[bulkIndex]?.name}</p><p className="mt-1 text-xs text-indigo-600">Choose the clip type and label, then save to continue. Numbered files matching a configured bus are assigned to that bus automatically. “Save all without trimming” keeps the full clip. Duplicate names are skipped automatically.</p>{bulkDuplicates > 0 && <p className="mt-1 text-xs font-bold text-rose-700">{bulkDuplicates} duplicate{bulkDuplicates === 1 ? "" : "s"} skipped by name so far.</p>}</div>
-        <div className="flex flex-wrap gap-2"><Button label={bulkSaveAllRunning ? "Saving all…" : "Save all without trimming"} variant="primary" size="sm" isDisabled={bulkSaveAllRunning} onClick={() => saveAllWithoutTrimming()} /><Button label="Skip this file" variant="secondary" size="sm" isDisabled={bulkSaveAllRunning} onClick={() => bulkSaveAllMode ? saveAllWithoutTrimming(bulkIndex + 1, bulkSaved, bulkSkipped + 1) : advanceBulkImport({ skipped: true })} /><Button label="Cancel import" variant="ghost" size="sm" isDisabled={bulkSaveAllRunning} onClick={cancelBulkImport} /></div>
+      {bulkFiles.length > 0 && <div className="pb-flash pb-flash-info flex flex-wrap items-center justify-between gap-3 p-4">
+        <div><p className="text-sm font-semibold">Reviewing file {bulkIndex + 1} of {bulkFiles.length}</p><p className="mt-1 text-sm">{bulkFiles[bulkIndex]?.name}</p><p className="mt-1 text-xs">Choose the clip type and label, then save to continue. Numbered files matching a configured bus are assigned to that bus automatically. “Save all without trimming” keeps the full clip. Duplicate names are skipped automatically.</p>{bulkDuplicates > 0 && <p className="pb-text-danger mt-1 text-xs font-semibold">{bulkDuplicates} duplicate{bulkDuplicates === 1 ? "" : "s"} skipped by name so far.</p>}</div>
+        <div className="flex flex-wrap gap-2"><Button label={bulkSaveAllRunning ? "Saving all…" : "Save all without trimming"} className="pb-btn pb-btn-primary" variant="primary" size="sm" isDisabled={bulkSaveAllRunning} onClick={() => saveAllWithoutTrimming()} /><Button label="Skip this file" className="pb-btn" variant="secondary" size="sm" isDisabled={bulkSaveAllRunning} onClick={() => bulkSaveAllMode ? saveAllWithoutTrimming(bulkIndex + 1, bulkSaved, bulkSkipped + 1) : advanceBulkImport({ skipped: true })} /><Button label="Cancel import" className="pb-btn" variant="ghost" size="sm" isDisabled={bulkSaveAllRunning} onClick={cancelBulkImport} /></div>
       </div>}
-      {bulkSummary && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">Bulk import finished: {bulkSummary.saved} saved{bulkSummary.skipped ? `, ${bulkSummary.skipped} skipped` : ""}{bulkSummary.duplicates ? ` (${bulkSummary.duplicates} duplicate${bulkSummary.duplicates === 1 ? "" : "s"} by name)` : ""}.</p>}
-      {file && <div ref={editorPanel} className="scroll-mt-6 space-y-5 rounded-2xl border border-slate-200 p-4">
+      {bulkSummary && <p className="pb-flash pb-flash-success px-4 py-3 text-sm font-semibold">Bulk import finished: {bulkSummary.saved} saved{bulkSummary.skipped ? `, ${bulkSummary.skipped} skipped` : ""}{bulkSummary.duplicates ? ` (${bulkSummary.duplicates} duplicate${bulkSummary.duplicates === 1 ? "" : "s"} by name)` : ""}.</p>}
+      {file && <div ref={editorPanel} className="pb-box scroll-mt-20 space-y-4 p-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs font-bold text-slate-600">Assign this recording to
-            <DropdownMenuSelect label="Audio assignment type" value={assignmentType} onChange={(type) => { setAssignmentType(type); setName(type === "greeting" ? "Greeting" : type === "bus" ? "Bus" : type === "number" ? "Number" : type === "girls" ? "For girls" : type === "boys" ? "For boys" : ""); }} placeholder="Choose assignment type" buttonClassName="w-full justify-between" options={[
+          <label className="pb-label space-y-1.5">Assign this recording to
+            <DropdownMenuSelect label="Audio assignment type" value={assignmentType} onChange={(type) => { setAssignmentType(type); setName(type === "greeting" ? "Greeting" : type === "bus" ? "Bus" : type === "number" ? "Number" : type === "girls" ? "For girls" : type === "boys" ? "For boys" : ""); }} placeholder="Choose assignment type" buttonClassName="pb-select w-full" options={[
               { value: "greeting", label: "Greeting" }, { value: "stand", label: "A configured stand" }, { value: "digit", label: "A bus number" }, { value: "bus", label: "The word ‘Bus’" }, { value: "number", label: "The word ‘Number’" }, { value: "girls", label: "The phrase ‘For girls’" }, { value: "boys", label: "The phrase ‘For boys’" }, { value: "word", label: "A custom word or phrase" },
             ]} />
           </label>
-          {assignmentType === "stand" ? <label className="space-y-1 text-xs font-bold text-slate-600">Choose a stand
-            <DropdownMenuSelect label="Stand" value={name} onChange={setName} placeholder="Select stand…" searchable searchPlaceholder="Search stands…" buttonClassName="w-full justify-between" options={availableStands.map((stand) => ({ value: stand, label: stand }))} />
-          </label> : assignmentType === "digit" ? <label className="space-y-1 text-xs font-bold text-slate-600">Choose bus number
-            <DropdownMenuSelect label="Bus number" value={name} onChange={setName} placeholder={availableBusNumbers.length ? "Select bus number…" : "No buses configured"} isDisabled={!availableBusNumbers.length} buttonClassName="w-full justify-between" options={availableBusNumbers.map((busNumber) => ({ value: busNumber, label: busNumber }))} />
-          </label> : assignmentType === "word" ? <label className="space-y-1 text-xs font-bold text-slate-600">Enter the spoken word or phrase
-            <input value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Attention, please" className="premium-input w-full" />
-          </label> : <p className="self-end pb-3 text-sm text-slate-500">This clip will be assigned to <strong>{name}</strong>.</p>}
+          {assignmentType === "stand" ? <label className="pb-label space-y-1.5">Choose a stand
+            <DropdownMenuSelect label="Stand" value={name} onChange={setName} placeholder="Select stand…" searchable searchPlaceholder="Search stands…" buttonClassName="pb-select w-full" options={availableStands.map((stand) => ({ value: stand, label: stand }))} />
+          </label> : assignmentType === "digit" ? <label className="pb-label space-y-1.5">Choose bus number
+            <DropdownMenuSelect label="Bus number" value={name} onChange={setName} placeholder={availableBusNumbers.length ? "Select bus number…" : "No buses configured"} isDisabled={!availableBusNumbers.length} buttonClassName="pb-select w-full" options={availableBusNumbers.map((busNumber) => ({ value: busNumber, label: busNumber }))} />
+          </label> : assignmentType === "word" ? <label className="pb-label space-y-1.5">Enter the spoken word or phrase
+            <input value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Attention, please" className="pb-input" />
+          </label> : <p className="pb-muted self-end pb-1.5 text-sm">This clip will be assigned to <strong>{name}</strong>.</p>}
         </div>
-        <div ref={waveform} className="w-full overflow-hidden rounded-xl bg-slate-50" />
-        <p className="text-xs text-slate-500">Drag the waveform selection edges to trim. {duration.toFixed(1)} seconds total · selected {trim.start.toFixed(1)}–{trim.end.toFixed(1)}s</p>
+        <div ref={waveform} className="pb-box-subtle w-full overflow-hidden" />
+        <p className="pb-muted text-xs">Drag the waveform selection edges to trim. {duration.toFixed(1)} seconds total · selected {trim.start.toFixed(1)}–{trim.end.toFixed(1)}s</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="text-xs font-semibold text-slate-600">Volume {Math.round(volume * 100)}%<input className="mt-2 w-full" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => setVolume(event.target.value)} /></label>
-          <label className="text-xs font-semibold text-slate-600">Speed {Number(speed).toFixed(2)}×<input className="mt-2 w-full" type="range" min="0.5" max="2" step="0.05" value={speed} onChange={(event) => setSpeed(event.target.value)} /></label>
-          <label className="text-xs font-semibold text-slate-600">Pitch {pitch} cents<input className="mt-2 w-full" type="range" min="-600" max="600" step="10" value={pitch} onChange={(event) => setPitch(event.target.value)} /></label>
-          <label className="text-xs font-semibold text-slate-600">Trim start {trim.start.toFixed(1)}s<input className="mt-2 w-full" type="range" min="0" max={duration || 1} step="0.05" value={trim.start} onChange={(event) => { const start = Number(event.target.value); setTrim((old) => ({ start, end: Math.max(old.end, start + 0.05) })); }} /></label>
+          <label className="text-xs font-semibold">Volume {Math.round(volume * 100)}%<input className="mt-2 w-full" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => setVolume(event.target.value)} /></label>
+          <label className="text-xs font-semibold">Speed {Number(speed).toFixed(2)}×<input className="mt-2 w-full" type="range" min="0.5" max="2" step="0.05" value={speed} onChange={(event) => setSpeed(event.target.value)} /></label>
+          <label className="text-xs font-semibold">Pitch {pitch} cents<input className="mt-2 w-full" type="range" min="-600" max="600" step="10" value={pitch} onChange={(event) => setPitch(event.target.value)} /></label>
+          <label className="text-xs font-semibold">Trim start {trim.start.toFixed(1)}s<input className="mt-2 w-full" type="range" min="0" max={duration || 1} step="0.05" value={trim.start} onChange={(event) => { const start = Number(event.target.value); setTrim((old) => ({ start, end: Math.max(old.end, start + 0.05) })); }} /></label>
         </div>
-        <div className="flex flex-wrap gap-3"><Button label="Preview selection" icon={<PlayMiniSolid />} variant="secondary" size="md" onClick={preview} /><Button label={editingId.current ? "Save audio edits" : bulkFiles.length > 0 ? "Save and continue" : "Save voice clip"} variant="primary" size="md" onClick={save} /></div>
+        <div className="flex flex-wrap gap-2"><Button label="Preview selection" className="pb-btn" icon={<PlayMiniSolid />} variant="secondary" size="md" onClick={preview} /><Button label={editingId.current ? "Save audio edits" : bulkFiles.length > 0 ? "Save and continue" : "Save voice clip"} variant="primary" size="md" className="pb-btn pb-btn-primary" onClick={save} /></div>
       </div>}
-      {error && <p role="alert" className="text-sm font-semibold text-rose-600">{error}</p>}
-      <div className="space-y-3">
+      {error && <p role="alert" className="pb-text-danger text-sm font-semibold">{error}</p>}
+      <div className="space-y-2">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2"><h2 className="font-bold text-slate-800">Saved clips</h2><p className="text-sm font-bold text-rose-600">need to assign: {clips.length}</p></div>
-          {clips.length > 0 && <Button label={sortMode === "name" ? "Sort by time" : "Sort by name"} title={`Current order: ${sortMode === "name" ? "name, A to Z" : "time, newest first"}`} variant="secondary" size="sm" onClick={() => setSortMode((current) => current === "name" ? "time" : "name")} />}
+          <div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-semibold">Saved clips</h2><p className="pb-counter pb-text-danger">need to assign: {unassignedClipCount}</p></div>
+          {clips.length > 0 && <Button label={sortMode === "name" ? "Sort by time" : "Sort by name"} title={`Current order: ${sortMode === "name" ? "name, A to Z" : "time, newest first"}`} variant="secondary" size="sm" className="pb-btn" onClick={() => setSortMode((current) => current === "name" ? "time" : "name")} />}
         </header>
         {clips.length > 0 && <TextInput type="search" label="Search saved audio clips" isLabelHidden placeholder="Search by word or stand name (e.g. Aryabhat)" value={searchQuery} onChange={setSearchQuery} width="100%" />}
-        {clips.length ? filteredClips.length ? filteredClips.map((clip) => <div key={clip.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3">
-          <div className="min-w-0"><p className="truncate font-semibold text-slate-800">{clip.name}</p><p className="text-xs text-slate-500">Assigned to {({ greeting: "greeting", stand: "configured stand", digit: "bus number", bus: "the word Bus", number: "the word Number", girls: "girls", boys: "boys", word: "custom phrase" })[clip.assignmentType] || "word"}</p></div>
-          <div className="flex gap-2"><Button label={playingClip === clip.id ? `Stop ${clip.name} preview` : `Play ${clip.name} preview`} icon={playingClip === clip.id ? <PauseSolid /> : <PlayMiniSolid />} isIconOnly title={playingClip === clip.id ? "Stop preview" : "Play preview"} variant="secondary" size="sm" className="h-10 w-10 rounded-xl" onClick={() => toggleSavedPreview(clip)} />
-            <Button label={`Edit ${clip.name}`} icon={<PencilSquare />} isIconOnly isDisabled={bulkFiles.length > 0} title="Edit audio clip" variant="secondary" size="sm" className="h-10 w-10 rounded-xl" onClick={() => editClip(clip)} />
-            <Button label={`Delete ${clip.name}`} icon={<Trash />} isIconOnly isDisabled={bulkFiles.length > 0} title="Delete audio clip" variant="destructive" size="sm" className="h-10 w-10 rounded-xl text-white" onClick={() => setPendingDelete(clip)} /></div>
-        </div>) : <p className="text-sm text-slate-500">No clips match “{searchQuery.trim()}”.</p> : <p className="text-sm text-slate-500">No clips saved yet. Add Greeting, Bus, number, gender, and stand-name clips to build announcements.</p>}
+        {clips.length ? filteredClips.length ? filteredClips.map((clip) => <div key={clip.id} className="pb-box flex flex-wrap items-center justify-between gap-3 px-4 py-2">
+          <div className="min-w-0"><p className="truncate text-sm font-semibold">{clip.name}</p><p className="pb-muted text-xs">Assigned to {({ greeting: "greeting", stand: "configured stand", digit: "bus number", bus: "the word Bus", number: "the word Number", girls: "girls", boys: "boys", word: "custom phrase" })[clip.assignmentType] || "word"}</p></div>
+          <div className="flex gap-2"><Button label={playingClip === clip.id ? `Stop ${clip.name} preview` : `Play ${clip.name} preview`} icon={playingClip === clip.id ? <PauseSolid /> : <PlayMiniSolid />} isIconOnly title={playingClip === clip.id ? "Stop preview" : "Play preview"} variant="secondary" size="sm" className="pb-btn pb-btn-icon" onClick={() => toggleSavedPreview(clip)} />
+            <Button label={`Edit ${clip.name}`} icon={<PencilSquare />} isIconOnly isDisabled={bulkFiles.length > 0} title="Edit audio clip" variant="secondary" size="sm" className="pb-btn pb-btn-icon" onClick={() => editClip(clip)} />
+            <Button label={`Delete ${clip.name}`} icon={<Trash />} isIconOnly isDisabled={bulkFiles.length > 0} title="Delete audio clip" variant="destructive" size="sm" className="pb-btn pb-btn-icon pb-btn-danger" onClick={() => setPendingDelete(clip)} /></div>
+        </div>) : <p className="pb-muted text-sm">No clips match “{searchQuery.trim()}”.</p> : <p className="pb-muted text-sm">No clips saved yet. Add Greeting, Bus, number, gender, and stand-name clips to build announcements.</p>}
       </div>
     </section>
   );

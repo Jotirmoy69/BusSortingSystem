@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 const { ipcRenderer } = window.require("electron");
 import AssignmentTable from "../components/AssignmentTable";
+import "../styles/primer.css";
 
 function Print() {
   const [assignedBuses, setAssignedBuses] = useState([]);
@@ -18,7 +19,7 @@ function Print() {
   }, []);
 
   return (
-    <main className="min-h-screen px-4 py-6 sm:px-10 print:px-0 print:py-0">
+    <main className="pb pb-page min-h-screen px-4 py-6 sm:px-10 print:px-0 print:py-0" data-color-mode="light">
       <AssignmentTable assignedBuses={assignedBuses} mode="manual" />
     </main>
   );

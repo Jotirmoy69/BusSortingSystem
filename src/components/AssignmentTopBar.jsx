@@ -16,17 +16,17 @@ const AssignmentTopBar = ({
   onSave,
   onReset,
 }) => (
-  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+  <div className="pb-page-header flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pr-16">
     <div>
-      <h1 className="text-2xl md:text-3xl font-bold text-gray-800">{title}</h1>
-      <p className="text-gray-500 text-sm">{subtitle}</p>
+      <h1 className="pb-title">{title}</h1>
+      <p className="pb-subtitle">{subtitle}</p>
     </div>
 
-    <div className="flex flex-wrap gap-3 items-center">
+    <div className="flex flex-wrap gap-2 items-center">
       {showOverload && (
-        <div className="bg-gray-100 px-4 py-3 items-center rounded-lg flex gap-4 max-w-md">
-          <label className="text-sm font-medium w-40 text-gray-700">
-            Overload Allowed: <span className="font-bold">{overload}</span>
+        <div className="pb-box-subtle px-3 py-1 items-center flex gap-3 max-w-md">
+          <label className="text-sm w-44">
+            Overload Allowed: <span className="font-semibold">{overload}</span>
           </label>
           <input
             type="range"
@@ -35,7 +35,7 @@ const AssignmentTopBar = ({
             step="1"
             value={overload}
             onChange={(e) => onOverloadChange(Number(e.target.value))}
-            className="w-32 accent-purple-500"
+            className="w-32"
           />
         </div>
       )}
@@ -44,14 +44,9 @@ const AssignmentTopBar = ({
         label={saving ? "Saving..." : "Save Assignment"}
         variant="ghost"
         size="md"
-        whileTap={{ scale: 0.97 }}
         onClick={onSave}
         isDisabled={saving || isSaveDisabled}
-        className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 ${
-          saving
-            ? "bg-purple-400 cursor-not-allowed"
-            : "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md hover:shadow-lg"
-        }`}
+        className="pb-btn pb-btn-primary"
       >
         {saving ? "Saving..." : "Save Assignment"}
       </MotionButton>
@@ -60,9 +55,8 @@ const AssignmentTopBar = ({
         label="Reset All"
         variant="secondary"
         size="md"
-        whileTap={{ scale: 0.97 }}
         onClick={onReset}
-        className="px-5 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 bg-white text-red-600 border border-red-200 hover:bg-red-50 shadow hover:shadow-md"
+        className="pb-btn pb-btn-danger"
       >
         <HiOutlineTrash className="text-lg" />
         <span>Reset All</span>

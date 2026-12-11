@@ -24,7 +24,8 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15, ease: "easeOut" }}
-          className="fixed inset-0 z-[100] backdrop-blur-md bg-black/20 flex items-center justify-center p-6"
+          data-color-mode="light"
+          className="pb pb-backdrop fixed inset-0 z-[100] flex items-center justify-center p-6"
           onClick={onCancel}
         >
           <motion.div
@@ -32,7 +33,7 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
-            className="premium-card max-w-md w-full p-8 relative"
+            className="pb-dialog max-w-md w-full p-5 relative"
             onClick={(e) => e.stopPropagation()}
           >
             <Button
@@ -42,25 +43,25 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
               icon={<HiOutlineX size={20} />}
               isIconOnly
               onClick={onCancel}
-              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
+              className="pb-btn pb-btn-icon !absolute top-3 right-3"
             />
 
-            <div className="mb-6">
-              <h3 className="text-2xl font-black text-slate-900 mb-2">{shown?.title}</h3>
-              <p className="text-slate-500 font-medium">
+            <div className="mb-5">
+              <h3 className="text-base font-semibold mb-2 pr-8">{shown?.title}</h3>
+              <p className="pb-muted text-sm">
                 Are you sure you want to delete{" "}
-                <span className="font-bold text-slate-900">"{shown?.name}"</span>? This action
+                <span className="font-semibold text-[var(--pb-text)]">"{shown?.name}"</span>? This action
                 cannot be undone.
               </p>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex justify-end gap-2">
               <Button
                 label="Cancel"
                 variant="secondary"
                 size="md"
                 onClick={onCancel}
-                className="premium-button-secondary flex-1"
+                className="pb-btn"
               >
                 Cancel
               </Button>
@@ -69,7 +70,7 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
                 variant="destructive"
                 size="md"
                 onClick={onConfirm}
-                className="flex-1 py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-100"
+                className="pb-btn pb-btn-danger"
               >
                 Delete
               </Button>

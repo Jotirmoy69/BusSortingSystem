@@ -4,11 +4,9 @@ import { ImCross } from "./MedusaIcons";
 import DropdownMenuSelect from "./DropdownMenuSelect";
 import { panelVariants } from "./panelMotion";
 
-const LABEL = "text-xs font-bold text-slate-500 uppercase tracking-wider ml-1";
-const FIELD =
-  "w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none";
-const COUNT_FIELD =
-  "bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 outline-none";
+const LABEL = "pb-label";
+const FIELD = "pb-input";
+const COUNT_FIELD = "pb-input";
 
 /**
  * One panel for editing an existing route of a shift (Day / Morning / College).
@@ -41,22 +39,22 @@ const ShiftUpdatePanel = ({
     initial="enter"
     animate="center"
     exit="exit"
-    className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
+    className=""
   >
-    <div className="mb-10 pb-6 border-b border-slate-100">
-      <h1 className="text-3xl font-black text-slate-900">{shiftName} Route Sync</h1>
-      <p className="text-slate-500 font-medium mt-1 text-sm italic">{subtitle}</p>
+    <div className="pb-page-header">
+      <h1 className="pb-title">{shiftName} Route Sync</h1>
+      <p className="pb-subtitle">{subtitle}</p>
     </div>
 
-    <div className="space-y-10">
+    <div className="space-y-5">
       <section className="max-w-xl">
-        <label className={`${LABEL} mb-2 block`}>Active Route</label>
+        <label className={`${LABEL} mb-1.5`}>Active Route</label>
         <DropdownMenuSelect
           label="Active Route"
           value={selectedRoute}
           onChange={onSelectRoute}
           placeholder="Choose route to update..."
-          buttonClassName="premium-input text-lg font-bold"
+          buttonClassName="pb-select"
           options={[
             { value: "", label: "Choose route to update..." },
             ...routes.map((route) => ({ value: route.name, label: route.name })),
@@ -65,24 +63,23 @@ const ShiftUpdatePanel = ({
       </section>
 
       {selectedRoute && (
-        <div className="space-y-8 animate-in fade-in duration-200">
+        <div className="space-y-5 animate-in fade-in duration-200">
           <section>
-            <h3 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
-              <span className="w-8 h-px bg-slate-200"></span>
+            <h3 className="pb-section-title">
               Configured Locations
             </h3>
-            <div className="grid grid-cols-1 gap-3">
+            <div className="pb-box grid grid-cols-1 divide-y divide-[var(--pb-border-muted)]">
               {stands.map((stand, index) => (
                 <motion.div
                   key={index}
                   layout
                   transition={{ layout: { type: "spring", bounce: 0, duration: 0.2 } }}
-                  className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl hover:border-indigo-200 transition-colors"
+                  className="flex items-center justify-between gap-4 px-4 py-2"
                 >
-                  <div className="font-bold text-slate-900">{stand.name}</div>
-                  <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-3">
-                      <span className="text-[10px] font-black uppercase text-slate-400">
+                  <div className="text-sm font-semibold">{stand.name}</div>
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <span className="pb-muted text-xs font-semibold">
                         {hasGirls ? "B" : "Total PAX"}
                       </span>
                       <input
@@ -94,8 +91,8 @@ const ShiftUpdatePanel = ({
                       />
                     </div>
                     {hasGirls && (
-                      <div className="flex items-center gap-3">
-                        <span className="text-[10px] font-black uppercase text-slate-400">G</span>
+                      <div className="flex items-center gap-2">
+                        <span className="pb-muted text-xs font-semibold">G</span>
                         <input
                           type="number"
                           min="0"
@@ -112,7 +109,7 @@ const ShiftUpdatePanel = ({
                       icon={<ImCross size={12} />}
                       isIconOnly
                       onClick={() => onRemoveStand(index)}
-                      className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+                      className="pb-btn pb-btn-icon pb-btn-danger"
                     />
                   </div>
                 </motion.div>
@@ -120,11 +117,11 @@ const ShiftUpdatePanel = ({
             </div>
           </section>
 
-          <section className="bg-slate-50 p-8 rounded-3xl border border-slate-200/60">
-            <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 mb-6">
+          <section className="pb-box-subtle p-4">
+            <h3 className="pb-section-title">
               Register New Stand
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
               <div className={hasGirls ? "md:col-span-5" : "md:col-span-6"}>
                 <input
                   type="text"
@@ -160,7 +157,7 @@ const ShiftUpdatePanel = ({
                   variant="primary"
                   size="md"
                   onClick={onAddStand}
-                  className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
+                  className="pb-btn pb-btn-block"
                 >
                   Add Stand
                 </Button>
@@ -168,13 +165,13 @@ const ShiftUpdatePanel = ({
             </div>
           </section>
 
-          <div className="flex gap-4 pt-6 border-t border-slate-100">
+          <div className="pb-divider flex gap-2">
             <Button
               label="Push Synchronized Data"
               variant="primary"
               size="md"
               onClick={onSave}
-              className="premium-button-primary flex-1 py-4"
+              className="pb-btn pb-btn-primary"
             >
               Push Synchronized Data
             </Button>
@@ -183,7 +180,7 @@ const ShiftUpdatePanel = ({
               variant="secondary"
               size="md"
               onClick={onDiscard}
-              className="premium-button-secondary px-10"
+              className="pb-btn"
             >
               Discard
             </Button>

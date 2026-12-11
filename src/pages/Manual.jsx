@@ -14,6 +14,7 @@ import {
   calculateOccupancy,
   getStudentCount,
 } from "../utils/busUtils";
+import "../styles/primer.css";
 const MotionButton = motion.create(Button);
 
 
@@ -529,32 +530,28 @@ const Manual = () => {
     : 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 font-[gilroy] text-slate-900 selection:bg-indigo-100">
+    <div className="pb pb-page min-h-screen" data-color-mode="light">
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-slate-200/50 px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 flex justify-between items-center">
+      <nav className="pb-topbar fixed top-0 left-0 right-0 z-50 h-14 px-4 md:px-6 flex justify-between items-center">
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
           <Button label="Back" variant="ghost" size="md" icon={<FaArrowLeftLong size={18} className="sm:w-5 sm:h-5" />} isIconOnly
             onClick={() => navigate("/")}
-            className="p-1.5 sm:p-2 hover:bg-slate-100 rounded-lg sm:rounded-xl transition-colors text-slate-500"
+            className="pb-btn pb-btn-icon"
           />
           <div>
-            <h1 className="text-base sm:text-lg md:text-xl font-bold tracking-tight text-slate-900">
-              Manual <span className="text-indigo-600">Assignment</span>
+            <h1 className="text-base font-semibold">
+              Manual <span className="">Assignment</span>
             </h1>
           </div>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="flex gap-1 sm:gap-2 bg-slate-100 p-0.5 sm:p-1 rounded-lg sm:rounded-xl border border-slate-200">
+          <div className="pb-segment">
             {shiftOptions.map((opt) => (
               <Button label={opt.label.split(' ')[0]} variant="ghost" size="md"
                 key={opt.value}
                 onClick={() => setShift(opt.value)}
-                className={`px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all duration-300 ${
-                  shift === opt.value
-                    ? "bg-white text-indigo-600 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
-                }`}
+                className={`pb-segment-item ${shift === opt.value ? "pb-segment-item--active" : ""}`}
               >
                 {opt.label.split(' ')[0]}
               </Button>
@@ -563,14 +560,14 @@ const Manual = () => {
         </div>
       </nav>
 
-      <main className="pt-20 sm:pt-24 md:pt-28 pb-6 sm:pb-8 md:pb-12 px-3 sm:px-4 md:px-6 max-w-[1600px] mx-auto">
+      <main className="pt-20 pb-10 px-3 sm:px-4 md:px-6 max-w-[1600px] mx-auto">
         {/* Configuration Toolbar */}
-        <div className="premium-card p-3 sm:p-4 mb-4 sm:mb-6 md:mb-8 flex flex-wrap items-center gap-3 sm:gap-4 md:gap-6">
+        <div className="pb-box p-4 mb-4 flex flex-wrap items-center gap-4">
           {shift !== "morning" && (
             <>
               <div className="flex-1 min-w-[200px] sm:min-w-[240px]">
-                <label className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1 sm:mb-1.5 block">Gender Mode</label>
-                <div className="flex gap-2 bg-slate-50 p-1 rounded-xl border border-slate-200">
+                <label className="pb-label mb-1.5">Gender Mode</label>
+                <div className="pb-segment w-full">
                   {separationOptions.map((opt) => (
                     <Button label={opt.label} variant="ghost" size="md"
                       key={String(opt.value)}
@@ -578,11 +575,7 @@ const Manual = () => {
                         isManualGenderChangeRef.current = true;
                         setSeparateGender(opt.value);
                       }}
-                      className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
-                        separateGender === opt.value
-                          ? "bg-white text-indigo-600 shadow-sm"
-                          : "text-slate-500 hover:text-slate-700"
-                      }`}
+                      className={`pb-segment-item flex-1 ${separateGender === opt.value ? "pb-segment-item--active" : ""}`}
                     >
                       {opt.label}
                     </Button>
@@ -590,41 +583,37 @@ const Manual = () => {
                 </div>
               </div>
 
-              <div className="w-px h-10 bg-slate-200 hidden md:block"></div>
+              <div className="hidden"></div>
             </>
           )}
 
           <div className="w-48">
-            <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5 block">Overload Limit</label>
+            <label className="pb-label mb-1.5">Overload Limit</label>
             <div className="relative">
               <input
                 type="number"
-                className="premium-input py-2 pl-4 pr-10 text-sm font-bold"
+                className="pb-input !pr-10"
                 value={overloadSize}
                 min={0}
                 onChange={(e) => setOverloadSize(Number(e.target.value || 0))}
               />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">Pax</span>
+              <span className="pb-muted absolute right-3 top-1/2 -translate-y-1/2 text-xs">Pax</span>
             </div>
           </div>
 
           <div className="flex-1"></div>
 
           {separateGender && (
-            <div className="flex bg-indigo-50 p-1 rounded-xl border border-indigo-100">
+            <div className="pb-segment">
               <Button label="Boys" variant="ghost" size="md"
                 onClick={() => setActiveGender("boys")}
-                className={`px-6 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${
-                  activeGender === "boys" ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-indigo-400 hover:text-indigo-600"
-                }`}
+                className={`pb-segment-item ${activeGender === "boys" ? "pb-segment-item--active" : ""}`}
               >
                 Boys
               </Button>
               <Button label="Girls" variant="ghost" size="md"
                 onClick={() => setActiveGender("girls")}
-                className={`px-6 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${
-                  activeGender === "girls" ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-indigo-400 hover:text-indigo-600"
-                }`}
+                className={`pb-segment-item ${activeGender === "girls" ? "pb-segment-item--active" : ""}`}
               >
                 Girls
               </Button>
@@ -632,16 +621,16 @@ const Manual = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 md:gap-8">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
           {/* Left Column: Available Stands */}
-          <div className="xl:col-span-4 space-y-4 sm:space-y-6">
-            <div className="premium-card overflow-hidden flex flex-col h-[400px] sm:h-[500px] md:h-[600px] lg:h-[700px]">
-              <div className="p-3 sm:p-4 md:p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+          <div className="xl:col-span-4 space-y-4">
+            <div className="pb-box overflow-hidden flex flex-col h-[400px] sm:h-[500px] md:h-[600px] lg:h-[700px]">
+              <div className="p-4 border-b border-[var(--pb-border-muted)] bg-[var(--pb-subtle)] flex justify-between items-center">
                 <div>
-                  <h3 className="text-sm sm:text-base md:text-lg font-bold text-slate-900">Available Stands</h3>
-                  <p className="text-[10px] sm:text-xs font-medium text-slate-500 mt-0.5">Click to assign to selected bus</p>
+                  <h3 className="pb-card-title">Available Stands</h3>
+                  <p className="pb-muted text-xs mt-0.5">Click to assign to selected bus</p>
                 </div>
-                <div className="px-3 py-1 bg-white rounded-full border border-slate-200 text-[10px] font-bold text-indigo-600 uppercase tracking-wider">
+                <div className="pb-counter">
                   {filteredRoutes.reduce((acc, r) => acc + r.stands.length, 0)} Total
                 </div>
               </div>
@@ -650,9 +639,9 @@ const Manual = () => {
                 {filteredRoutes.map((route, idx) => (
                   <div key={route.name || idx} className="space-y-2">
                     <div className="flex items-center gap-3 px-2">
-                      <div className="h-px flex-1 bg-slate-100"></div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{route.name}</span>
-                      <div className="h-px flex-1 bg-slate-100"></div>
+                      <div className="h-px flex-1 bg-[var(--pb-border-muted)]"></div>
+                      <span className="pb-muted text-xs font-semibold">{route.name}</span>
+                      <div className="h-px flex-1 bg-[var(--pb-border-muted)]"></div>
                     </div>
                     
                     <div className="grid grid-cols-1 gap-2">
@@ -660,8 +649,6 @@ const Manual = () => {
                         <MotionButton label={stand.name} variant="secondary" size="md"
                           key={`${stand.name}-${sIdx}`}
                           onClick={() => handleStandSelect(stand)}
-                          whileHover={{ scale: 1.02, y: -2 }}
-                          whileTap={{ scale: 0.98 }}
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ 
@@ -670,10 +657,10 @@ const Manual = () => {
                             stiffness: 300, 
                             damping: 25
                           }}
-                          className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-white hover:border-indigo-200 hover:bg-indigo-50/30 transition-all duration-200 group"
+                          className="pb-btn pb-row-button group"
                         >
-                          <span className="text-sm font-bold text-slate-700 group-hover:text-indigo-700 transition-colors">{stand.name}</span>
-                          <span className="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-extrabold text-slate-500 group-hover:bg-indigo-100 group-hover:text-indigo-600 transition-all">
+                          <span className="text-sm font-semibold">{stand.name}</span>
+                          <span className="pb-counter">
                             {separateGender ? (activeGender === "boys" ? stand.boys : stand.girls) : (Number(stand.boys || 0) + Number(stand.girls || 0))}
                           </span>
                         </MotionButton>
@@ -684,10 +671,10 @@ const Manual = () => {
                 
                 {filteredRoutes.length === 0 && (
                   <div className="h-full flex flex-col items-center justify-center text-center p-8">
-                    <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-                      <HiOutlineX className="text-slate-300" size={32} />
+                    <div className="mb-2">
+                      <HiOutlineX className="pb-muted" size={32} />
                     </div>
-                    <p className="text-sm font-bold text-slate-400 uppercase tracking-wider">No stands available</p>
+                    <p className="pb-muted text-sm">No stands available</p>
                   </div>
                 )}
               </div>
@@ -695,9 +682,9 @@ const Manual = () => {
           </div>
 
           {/* Middle Column: Current Assignment */}
-          <div className="xl:col-span-5 space-y-6">
-            <div className="premium-card p-8 bg-indigo-600 text-white relative overflow-hidden shadow-indigo-200">
-              <div className="absolute top-0 right-0 p-8 opacity-10">
+          <div className="xl:col-span-5 space-y-4">
+            <div className="pb-box p-4 relative">
+              <div className="hidden">
                 <FaPlus size={120} />
               </div>
               
@@ -712,14 +699,14 @@ const Manual = () => {
                   </div>
                 </div> */}
 
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <label className="text-sm font-black uppercase tracking-widest text-white">Select Bus Vehicle</label>
+                      <label className="pb-label">Select Bus Vehicle</label>
                     </div>
                     <div className="relative">
                       {!isBusSelected && (
-                        <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 rounded-2xl animate-pulse pointer-events-none"></div>
+                        <div className="hidden"></div>
                       )}
                       <DropdownMenuSelect
                         label="Select Bus Vehicle"
@@ -734,11 +721,7 @@ const Manual = () => {
                         }}
                         placeholder={!isBusSelected ? "Click here to select a bus..." : "Choose a different bus..."}
                         buttonSize="lg"
-                        buttonClassName={`w-full rounded-2xl p-5 text-lg font-bold border-2 transition-all duration-300 shadow-xl relative z-10 ${
-                          isBusSelected
-                            ? "bg-white text-slate-900 border-white/50 focus:ring-4 focus:ring-white/30 hover:shadow-2xl"
-                            : "bg-white/95 text-slate-600 border-indigo-300/50 focus:ring-4 focus:ring-indigo-300/30 hover:border-indigo-400 hover:bg-white"
-                        }`}
+                        buttonClassName="pb-select w-full relative z-10"
                         searchable
                         searchPlaceholder="Search buses..."
                         options={[
@@ -756,36 +739,34 @@ const Manual = () => {
                     <motion.div 
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="space-y-4 pt-4 border-t border-white/10"
+                      className="space-y-4 pt-4 border-t border-[var(--pb-border-muted)]"
                     >
                       <div className="space-y-3">
                         <div className="flex justify-between items-center">
-                          <p className="text-xs font-bold text-indigo-200 uppercase tracking-widest">Occupancy Load</p>
-                          <div className={`px-3 py-1 rounded-lg text-xs font-black uppercase ${
-                            totalSelectedStudents > Number(selectedBus.capacity || 0) ? "bg-rose-500 text-white" : "bg-emerald-500 text-white"
-                          }`}>
+                          <p className="pb-muted text-xs font-semibold">Occupancy Load</p>
+                          <div className={`pb-counter ${totalSelectedStudents > Number(selectedBus.capacity || 0) ? "pb-text-danger" : "pb-text-success"}`}>
                             {occupancyPercentage}%
                           </div>
                         </div>
                         
                         <div className="space-y-2">
                           <div className="flex justify-between items-center">
-                            <p className="text-lg font-black text-white tabular-nums">
-                              {selectedBus.capacity || 0}<span className="text-indigo-200">+{overloadSize}</span>
+                            <p className="pb-stat">
+                              {selectedBus.capacity || 0}<span className="pb-muted">+{overloadSize}</span>
                             </p>
-                            <p className="text-sm font-bold text-indigo-100 tabular-nums">
+                            <p className="text-sm font-semibold tabular-nums">
                               {totalSelectedStudents} assigned
                             </p>
                           </div>
                           
-                          <div className="h-4 w-full bg-white/30 rounded-full overflow-hidden border-2 border-white/50 p-0.5 shadow-inner">
+                          <div className="pb-progress">
                             <motion.div
-                              className={`h-full rounded-full ${
+                              className={`pb-bar ${
                                 totalSelectedStudents > Number(selectedBus.capacity || 0)
-                                  ? "bg-rose-400"
+                                  ? "pb-bar-over"
                                   : totalSelectedStudents > (Number(selectedBus.capacity || 0) * 0.8)
-                                  ? "bg-amber-400"
-                                  : "bg-emerald-400"
+                                  ? "pb-bar-warn"
+                                  : ""
                               }`}
                               initial={{ width: "0%", opacity: 0 }}
                               animate={{ 
@@ -803,22 +784,18 @@ const Manual = () => {
                     </motion.div>
                   )}
 
-                  <div className="flex gap-3 pt-4">
+                  <div className="flex gap-2 pt-2">
                     <MotionButton label="Commit Assignment" variant="primary" size="md"
-                      whileHover={{ scale: 1.02, y: -1 }}
-                      whileTap={{ scale: 0.98 }}
                       transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                      className="flex-1 premium-button-primary bg-white text-indigo-600 hover:bg-indigo-50 shadow-none py-4 text-base"
+                      className="pb-btn pb-btn-primary flex-1"
                       onClick={handleSave}
                       isDisabled={saving || !isBusSelected}
                     >
                       Commit Assignment
                     </MotionButton>
                     <MotionButton label="Clear" variant="primary" size="md"
-                      whileHover={{ scale: 1.02, y: -1 }}
-                      whileTap={{ scale: 0.98 }}
                       transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                      className="px-6 py-4 rounded-2xl bg-indigo-700/50 text-indigo-100 font-bold hover:bg-indigo-700 transition-colors border border-white/5"
+                      className="pb-btn"
                       onClick={handleReassign}
                     >
                       Clear
@@ -828,10 +805,10 @@ const Manual = () => {
               </div>
             </div>
 
-            <div className="premium-card flex flex-col h-[250px] sm:h-[280px] md:h-[320px]">
-              <div className="p-5 border-b border-slate-50 flex justify-between items-center">
-                <h3 className="text-sm font-black uppercase tracking-widest text-slate-400">Selected List</h3>
-                <span className="text-xs font-bold text-indigo-600">{selectedCount} Items</span>
+            <div className="pb-box flex flex-col h-[250px] sm:h-[280px] md:h-[320px]">
+              <div className="p-4 border-b border-[var(--pb-border-muted)] flex justify-between items-center">
+                <h3 className="pb-card-title">Selected List</h3>
+                <span className="pb-counter">{selectedCount} Items</span>
               </div>
               <div className="flex-1 overflow-y-auto p-4 no-scrollbar">
                 <div className="flex flex-wrap gap-2">
@@ -841,13 +818,13 @@ const Manual = () => {
                         key={`${stand.name}-${idx}`}
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        className="inline-flex items-center pl-3 pr-1 py-1.5 bg-slate-50 border border-slate-200 rounded-xl group"
+                        className="pb-token inline-flex items-center pl-3 pr-1 group"
                       >
-                        <span className="text-sm font-bold text-slate-700 mr-2">{stand.name}</span>
-                        <span className="text-xs font-medium text-slate-400 mr-2">({stand.students})</span>
+                        <span className="text-sm font-medium mr-2">{stand.name}</span>
+                        <span className="pb-muted text-xs mr-1">({stand.students})</span>
                         <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={14} />} isIconOnly
                           onClick={() => handleRemoveSelected(stand.name, activeGender)}
-                          className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+                          className="pb-btn pb-btn-icon pb-btn-danger"
                         />
                       </motion.div>
                     ))
@@ -857,19 +834,19 @@ const Manual = () => {
                         key={`${stand.name}-${idx}`}
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        className="inline-flex items-center pl-3 pr-1 py-1.5 bg-slate-50 border border-slate-200 rounded-xl group"
+                        className="pb-token inline-flex items-center pl-3 pr-1 group"
                       >
-                        <span className="text-sm font-bold text-slate-700 mr-2">{stand.name}</span>
-                        <span className="text-xs font-medium text-slate-400 mr-2">({stand.students})</span>
+                        <span className="text-sm font-medium mr-2">{stand.name}</span>
+                        <span className="pb-muted text-xs mr-1">({stand.students})</span>
                         <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={14} />} isIconOnly
                           onClick={() => handleRemoveSelected(stand.name)}
-                          className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+                          className="pb-btn pb-btn-icon pb-btn-danger"
                         />
                       </motion.div>
                     ))
                   )}
                   {selectedCount === 0 && (
-                    <div className="w-full h-full flex items-center justify-center text-slate-300 italic text-sm">
+                    <div className="pb-muted w-full h-full flex items-center justify-center text-sm">
                       Select stands from the left panel
                     </div>
                   )}
@@ -879,45 +856,45 @@ const Manual = () => {
           </div>
 
           {/* Right Column: Assigned Buses Summary */}
-          <div className="xl:col-span-3 space-y-6">
-            <div className="premium-card overflow-hidden flex flex-col h-[400px] sm:h-[500px] md:h-[600px] lg:h-[700px]">
-              <div className="p-6 border-b border-slate-100 bg-slate-50/50">
-                <h3 className="text-lg font-bold text-slate-900">Current Fleet</h3>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">Quick overview of assignments</p>
+          <div className="xl:col-span-3 space-y-4">
+            <div className="pb-box overflow-hidden flex flex-col h-[400px] sm:h-[500px] md:h-[600px] lg:h-[700px]">
+              <div className="p-4 border-b border-[var(--pb-border-muted)] bg-[var(--pb-subtle)]">
+                <h3 className="pb-card-title">Current Fleet</h3>
+                <p className="pb-muted text-xs mt-0.5">Quick overview of assignments</p>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
                 {(shiftConfig.assigned || []).map((bus) => (
                   <motion.div
                     key={getBusId(bus)}
                     layout
-                    className="p-4 rounded-2xl border border-slate-100 bg-white shadow-sm hover:border-indigo-100 transition-all group"
+                    className="pb-box p-3 group"
                   >
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-900 font-black group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                        <div className="pb-box-subtle w-9 h-9 flex items-center justify-center font-semibold">
                           {bus.number || bus.id}
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-slate-900">Bus Unit</p>
-                          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{bus.gender || 'Mixed'}</p>
+                          <p className="text-sm font-semibold">Bus Unit</p>
+                          <p className="pb-muted text-xs capitalize">{bus.gender || 'Mixed'}</p>
                         </div>
                       </div>
                       <div className="flex gap-1">
                         <Button label="Edit" variant="ghost" size="md" icon={<HiPencil size={16} />} isIconOnly
                           onClick={() => handleEditBus(bus)}
-                          className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                          className="pb-btn pb-btn-icon"
                         />
                         <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={16} />} isIconOnly
                           onClick={() => handleRemoveBus(getBusId(bus))}
-                          className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+                          className="pb-btn pb-btn-icon pb-btn-danger"
                         />
                       </div>
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-700">{bus.assigned} / {bus.capacity}</span>
-                        <span className="text-slate-300">|</span>
-                        <span className="text-slate-500 font-medium">{bus.stands.length} stands</span>
+                        <span className="font-semibold">{bus.assigned} / {bus.capacity}</span>
+                        <span className="pb-muted">|</span>
+                        <span className="pb-muted">{bus.stands.length} stands</span>
                       </div>
                       <div className={`w-2 h-2 rounded-full ${bus.assigned > bus.capacity ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'}`}></div>
                     </div>
@@ -925,7 +902,7 @@ const Manual = () => {
                 ))}
                 {(shiftConfig.assigned || []).length === 0 && (
                   <div className="h-full flex flex-col items-center justify-center text-center p-8 opacity-40">
-                    <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">Fleet is empty</p>
+                    <p className="pb-muted text-sm">Fleet is empty</p>
                   </div>
                 )}
               </div>
@@ -934,10 +911,10 @@ const Manual = () => {
         </div>
 
         {/* Detailed Table Section */}
-        <div className="mt-12 space-y-6">
-          <div className="flex items-center gap-4 px-2">
-            <h2 className="text-2xl font-black text-slate-900">Assignment Inventory</h2>
-            <div className="h-px flex-1 bg-slate-200"></div>
+        <div className="mt-6 space-y-3">
+          <div className="">
+            <h2 className="pb-card-title">Assignment Inventory</h2>
+            <div className="hidden"></div>
           </div>
           <AssignmentTable
             assignedBuses={shiftConfig.assigned}

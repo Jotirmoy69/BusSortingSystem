@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { motion } from "framer-motion";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import "../styles/primer.css";
 
 const Selection = () => {
   const navigate = useNavigate();
@@ -31,22 +32,21 @@ const Selection = () => {
   }, []);
 
   return (
-    <div className=" flex font-[gilroy] px-20 py-0 flex-col overflow-hidden">
-      <h1 className="text-start fixed top-10 text-4xl font-bold">Select</h1>
-      <p className="text-start fixed top-20 font-bold">
+    <div className="pb pb-page min-h-screen flex px-20 py-0 flex-col overflow-hidden" data-color-mode="light">
+      <h1 className="pb-title text-start fixed top-10">Select</h1>
+      <p className="pb-subtitle text-start fixed top-20">
         The shift you want to assign
       </p>
       <div className="flex flex-row items-center">
-        <div className="w-1/3 h-screen gap-10 flex flex-col justify-center items-center">
+        <div className="w-1/3 h-screen gap-3 flex flex-col justify-center items-center">
           <motion.div
             initial={{ opacity: 0, scale: 1 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            whileTap={{ scale: 0.97 }}
           >
             <Link
               to="/morning"
-              className="h-32 w-96 flex items-center rounded-2xl justify-center font-bold text-2xl   transition-all duration-150 hover:translate-x-3 hover:bg-purple-50 hover:text-purple-900 hover:border-2 hover:border-purple-900 bg-purple-600 text-white"
+              className="pb-btn !w-72 !min-h-14 !text-base"
             >
               Morning Shift
             </Link>
@@ -56,11 +56,10 @@ const Selection = () => {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.4, delay: 0.2 }}
-            whileTap={{ scale: 0.97 }}
           >
             <Link
               to="/day"
-              className="h-32 w-96 flex items-center rounded-2xl justify-center font-semibold text-2xl   transition-all duration-150 hover:translate-x-3 hover:bg-purple-50 hover:text-purple-900 hover:border-2 hover:border-purple-900 bg-purple-600 text-white"
+              className="pb-btn !w-72 !min-h-14 !text-base"
             >
               Day Shift
             </Link>
@@ -69,24 +68,23 @@ const Selection = () => {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.4, delay: 0.2 }}
-            whileTap={{ scale: 0.97 }}
           >
             <Link
               to="/college"
-              className="h-32 w-96 flex items-center rounded-2xl justify-center font-semibold text-2xl   transition-all duration-150 hover:translate-x-3 hover:bg-purple-50 hover:text-purple-900 hover:border-2 hover:border-purple-900 bg-purple-600 text-white"
+              className="pb-btn !w-72 !min-h-14 !text-base"
             >
               College Shift
             </Link>
           </motion.div>
         </div>
-        <div className="w-2/3 h-[70vh]  flex justify-center items-ceter pl-20 border-l-2 border-gray-200  flex-col ">
-          <h1 className="font-bold text-8xl selection-headers text-start">
+        <div className="w-2/3 h-[70vh] flex justify-center pl-20 border-l border-[var(--pb-border-muted)] flex-col">
+          <h1 className="font-semibold text-6xl selection-headers text-start">
             Innovation on
           </h1>
-          <h1 className="font-bold text-8xl selection-headers text-start">
+          <h1 className="font-semibold text-6xl selection-headers text-start">
             wheels for every
           </h1>
-          <h1 className="font-bold text-8xl selection-headers text-start">
+          <h1 className="font-semibold text-6xl selection-headers text-start">
             student’s journey.
           </h1>
         </div>
@@ -94,9 +92,7 @@ const Selection = () => {
 
       <Link to="/" className="fixed top-6 right-6 z-50">
         <motion.div
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg"
+          className="pb-btn pb-btn-icon !w-9 !min-h-9 !border-[var(--pb-border)]"
         >
           <FaArrowLeftLong className="text-xl" />
         </motion.div>

@@ -3,11 +3,8 @@ import { motion } from "framer-motion";
 import { ImCross, HiOutlineTrash } from "./MedusaIcons";
 import { panelVariants } from "./panelMotion";
 
-const MotionButton = motion.create(Button);
-
-const LABEL = "text-xs font-bold text-slate-500 uppercase tracking-wider ml-1";
-const SECTION_TITLE =
-  "text-sm font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2";
+const LABEL = "pb-label";
+const SECTION_TITLE = "pb-section-title";
 
 /**
  * One panel for creating and listing routes of a shift (Day / Morning / College).
@@ -45,47 +42,45 @@ const ShiftRoutePanel = ({
       initial="enter"
       animate="center"
       exit="exit"
-      className="premium-card p-4 sm:p-6 md:p-8 lg:p-10"
+      className=""
     >
-      <div className="flex justify-between items-center mb-10 pb-6 border-b border-slate-100">
+      <div className="pb-page-header flex justify-between items-center gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900">{shiftName} Shift</h1>
-          <p className="text-slate-500 font-medium mt-1 text-sm italic">{subtitle}</p>
+          <h1 className="pb-title">{shiftName} Shift</h1>
+          <p className="pb-subtitle">{subtitle}</p>
         </div>
-        <MotionButton
+        <Button
           label={`Import ${shiftName} Data (.xlsx)`}
           variant="secondary"
           size="md"
-          whileTap={{ scale: 0.97 }}
           onClick={onImport}
-          className="premium-button-secondary border-indigo-100 text-indigo-600 hover:bg-indigo-50"
+          className="pb-btn"
         >
           {`Import ${shiftName} Data (.xlsx)`}
-        </MotionButton>
+        </Button>
       </div>
 
-      <div className="space-y-8">
+      <div className="space-y-5">
         <section>
           <h3 className={SECTION_TITLE}>
-            <span className="w-8 h-px bg-slate-200"></span>
             Route Entry
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className={LABEL}>Route Designation</label>
             <input
               value={routeName}
               onChange={(e) => onRouteNameChange(e.target.value)}
               type="text"
-              className="premium-input text-lg font-bold"
+              className="pb-input"
               placeholder={routePlaceholder}
             />
           </div>
         </section>
 
         <section
-          className={`grid grid-cols-1 gap-6 ${hasGirls ? "md:grid-cols-2" : ""}`}
+          className={`grid grid-cols-1 gap-4 ${hasGirls ? "md:grid-cols-2" : ""}`}
         >
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className={LABEL}>
               {hasGirls ? "Boys Capacity" : "Total Students"}
             </label>
@@ -94,19 +89,19 @@ const ShiftRoutePanel = ({
               min="0"
               value={boysCount}
               onChange={(e) => onBoysCountChange(e.target.value)}
-              className="premium-input font-bold"
+              className="pb-input"
               placeholder="0"
             />
           </div>
           {hasGirls && (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className={LABEL}>Girls Capacity</label>
               <input
                 type="number"
                 min="0"
                 value={girlsCount}
                 onChange={(e) => onGirlsCountChange(e.target.value)}
-                className="premium-input font-bold"
+                className="pb-input"
                 placeholder="0"
               />
             </div>
@@ -114,18 +109,18 @@ const ShiftRoutePanel = ({
         </section>
 
         <section>
-          <label className={`${LABEL} mb-2 block`}>Stands (Press Enter to add)</label>
-          <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-2xl min-h-[60px] items-center focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500 transition-all">
+          <label className={`${LABEL} mb-1.5`}>Stands (Press Enter to add)</label>
+          <div className="pb-tokenbox flex flex-wrap items-center gap-1.5 min-h-11 p-1.5">
             {stands.map((stand, index) => (
               <motion.div
                 key={`${stand.name}-${index}`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.15, ease: "easeOut" }}
-                className="flex items-center bg-white text-slate-700 gap-3 border border-slate-200 rounded-xl py-2 px-4 shadow-sm"
+                className="pb-token flex items-center gap-2 pl-3 pr-1"
               >
-                <span className="text-sm font-bold">{stand.name}</span>
-                <span className="text-[10px] font-black text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">
+                <span className="text-sm font-medium">{stand.name}</span>
+                <span className="pb-counter">
                   {hasGirls ? `${stand.boys}B / ${stand.girls}G` : `${stand.boys} Pax`}
                 </span>
                 <Button
@@ -135,7 +130,7 @@ const ShiftRoutePanel = ({
                   icon={<ImCross size={10} />}
                   isIconOnly
                   onClick={() => onRemoveStand(index)}
-                  className="text-slate-300 hover:text-rose-500 transition-colors"
+                  className="pb-btn pb-btn-icon pb-btn-danger"
                 />
               </motion.div>
             ))}
@@ -144,74 +139,72 @@ const ShiftRoutePanel = ({
               value={standInput}
               onChange={(e) => onStandInputChange(e.target.value)}
               onKeyDown={onStandInputKeyDown}
-              className="flex-1 min-w-[180px] bg-transparent border-none outline-none text-sm font-bold placeholder:text-slate-300"
+              className="flex-1 min-w-[180px] px-1.5 bg-transparent border-none outline-none text-sm"
               placeholder="Add stand..."
             />
           </div>
         </section>
 
-        <div className="pt-4">
-          <MotionButton
+        <div className="">
+          <Button
             label={`Establish ${shiftName} Route`}
             variant="primary"
             size="md"
-            whileTap={{ scale: 0.98 }}
             onClick={onCreateRoute}
-            className="premium-button-primary w-full py-4 text-base"
+            className="pb-btn pb-btn-primary"
           >
             {`Establish ${shiftName} Route`}
-          </MotionButton>
+          </Button>
         </div>
 
-        <section className="pt-10 border-t border-slate-100">
+        <section className="pb-divider">
           <h3 className={SECTION_TITLE}>
-            <span className="w-8 h-px bg-slate-200"></span>
             Route Registry
           </h3>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-100">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
+          <div className="pb-table-wrap">
+            <table className="pb-table">
+              <thead className="">
                 <tr>
-                  <th className="px-6 py-4">Designation</th>
-                  <th className="px-6 py-4">Stands Coverage</th>
+                  <th className="">Designation</th>
+                  <th className="">Stands Coverage</th>
                   {hasGirls ? (
                     <>
-                      <th className="px-6 py-4 text-center">B</th>
-                      <th className="px-6 py-4 text-center">G</th>
+                      <th className="text-center">B</th>
+                      <th className="text-center">G</th>
                     </>
                   ) : (
-                    <th className="px-6 py-4 text-center">Total Students</th>
+                    <th className="text-center">Total Students</th>
                   )}
-                  <th className="px-6 py-4 text-center">Actions</th>
+                  <th className="text-center">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="">
                 {routes.length > 0 ? (
                   routes.map((route, index) => (
-                    <tr key={route.name ?? index} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-6 py-4 font-bold text-slate-900">{route.name}</td>
-                      <td className="px-6 py-4">
+                    <tr key={route.name ?? index} className="">
+                      <td className="font-semibold">{route.name}</td>
+                      <td className="">
                         <div className="flex flex-wrap gap-1">
                           {route.stands.map((s, si) => (
                             <span
                               key={si}
-                              className="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 font-medium whitespace-nowrap"
+                              className="pb-counter"
                             >
                               {s.name}
                             </span>
                           ))}
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-center font-bold text-slate-600">
+                      <td className="text-center">
                         {route.totalBoys}
                       </td>
                       {hasGirls && (
-                        <td className="px-6 py-4 text-center font-bold text-slate-600">
+                        <td className="text-center">
                           {route.totalGirls}
                         </td>
                       )}
-                      <td className="px-6 py-4 text-center">
+                      <td className="text-center">
                         <Button
                           label="Delete"
                           variant="ghost"
@@ -219,7 +212,7 @@ const ShiftRoutePanel = ({
                           icon={<HiOutlineTrash size={18} />}
                           isIconOnly
                           onClick={() => onDeleteRoute(index)}
-                          className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+                          className="pb-btn pb-btn-icon pb-btn-danger"
                         />
                       </td>
                     </tr>
@@ -228,7 +221,7 @@ const ShiftRoutePanel = ({
                   <tr>
                     <td
                       colSpan={columnCount}
-                      className="px-6 py-12 text-center text-slate-400 italic"
+                      className="pb-muted !py-10 text-center"
                     >
                       No {shiftName} routes registered
                     </td>
@@ -236,15 +229,15 @@ const ShiftRoutePanel = ({
                 )}
               </tbody>
               {routes.length > 0 && (
-                <tfoot className="bg-slate-50/50 font-black text-slate-900 border-t border-slate-100">
+                <tfoot className="">
                   <tr>
-                    <td className="px-6 py-4 text-indigo-600">{shiftName} Summary</td>
-                    <td className="px-6 py-4"></td>
-                    <td className="px-6 py-4 text-center text-indigo-600">{sum("totalBoys")}</td>
+                    <td className="">{shiftName} Summary</td>
+                    <td className=""></td>
+                    <td className="text-center">{sum("totalBoys")}</td>
                     {hasGirls && (
-                      <td className="px-6 py-4 text-center text-indigo-600">{sum("totalGirls")}</td>
+                      <td className="text-center">{sum("totalGirls")}</td>
                     )}
-                    <td className="px-6 py-4"></td>
+                    <td className=""></td>
                   </tr>
                 </tfoot>
               )}

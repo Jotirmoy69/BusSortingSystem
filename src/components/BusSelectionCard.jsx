@@ -26,10 +26,10 @@ const BusSelectionCard = ({
   const noBuses = availableBuses.length === 0;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+    <div className="pb-box p-4">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-lg font-semibold text-gray-800">Bus Selection</h2>
-        <span className="text-xs font-medium px-2 py-1 bg-purple-100 text-purple-800 rounded-full">
+        <h2 className="pb-card-title">Bus Selection</h2>
+        <span className="pb-counter">
           {availableBuses.length} available
         </span>
       </div>
@@ -53,7 +53,7 @@ const BusSelectionCard = ({
                 onSelect(bus || {});
               }}
               placeholder="Select a bus"
-              buttonClassName="w-full p-3 rounded-lg border border-gray-200 bg-gray-50 focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+              buttonClassName="pb-select w-full"
               isDisabled={noBuses}
               searchable
               searchPlaceholder="Search buses..."
@@ -67,7 +67,7 @@ const BusSelectionCard = ({
             />
 
             {noBuses && (
-              <p className="text-red-500 text-sm mt-2">No buses available for assignment</p>
+              <p className="pb-text-danger text-sm mt-2">No buses available for assignment</p>
             )}
           </motion.div>
         ) : (
@@ -76,17 +76,17 @@ const BusSelectionCard = ({
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            className="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg p-5 border border-purple-100"
+            className="pb-box-subtle p-4"
           >
             <div className="flex justify-between items-start">
               <div>
-                <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                  <span className="bg-purple-600 text-white p-1 px-2.5 rounded-lg">
+                <h3 className="pb-card-title flex items-center gap-2">
+                  <span className="pb-counter">
                     {selected.number}
                   </span>
                   <span>{selected.capacity || 0} Seats</span>
                 </h3>
-                <p className="text-sm text-gray-500 mt-1">{summaryText}</p>
+                <p className="pb-muted text-sm mt-1">{summaryText}</p>
               </div>
 
               <Button
@@ -96,21 +96,19 @@ const BusSelectionCard = ({
                 icon={<HiPencil className="text-lg" />}
                 isIconOnly
                 onClick={onClear}
-                className="p-2 rounded-full hover:bg-purple-100 text-gray-500 hover:text-purple-700"
+                className="pb-btn pb-btn-icon"
               />
             </div>
 
-            <div className="mt-5">
+            <div className="mt-4">
               <div className="flex justify-between text-sm font-medium mb-1">
-                <span className="text-gray-600">{occupancyTitle}</span>
-                <span className={isOver ? "text-red-600" : "text-gray-600"}>{occupancyText}</span>
+                <span className="pb-muted">{occupancyTitle}</span>
+                <span className={isOver ? "pb-text-danger" : "pb-muted"}>{occupancyText}</span>
               </div>
 
-              <div className="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+              <div className="pb-progress">
                 <motion.div
-                  className={`h-full ${
-                    isOver ? "bg-red-500" : "bg-gradient-to-r from-purple-500 to-indigo-600"
-                  }`}
+                  className={`pb-bar ${isOver ? "pb-bar-over" : ""}`}
                   initial={{ width: "0%" }}
                   animate={{ width: `${occupancyPercentage}%` }}
                   transition={{ duration: 0.6, ease: "easeOut" }}
@@ -118,7 +116,7 @@ const BusSelectionCard = ({
               </div>
 
               {isOver && warningText && (
-                <p className="text-red-600 text-xs font-medium mt-2">{warningText}</p>
+                <p className="pb-text-danger text-xs font-medium mt-2">{warningText}</p>
               )}
             </div>
           </motion.div>

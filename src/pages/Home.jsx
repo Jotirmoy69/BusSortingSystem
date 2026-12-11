@@ -8,6 +8,9 @@ import PrePrint from "../components/PrePrint";
 import { Button } from "@astryxdesign/core/Button";
 import { DocumentText, EllipsisVertical, Eye, MediaStopSolid, PlayMiniSolid } from "@medusajs/icons";
 import { playAnnouncement } from "../utils/audioStore";
+import { Switch } from "@headlessui/react";
+import useTableStyle from "../hooks/useTableStyle";
+import "../styles/primer.css";
 const MotionButton = motion.create(Button);
 
 const Home = () => {
@@ -21,6 +24,7 @@ const Home = () => {
   const [readCount, setReadCount] = useState(() => Number(localStorage.getItem("bus-assignment-read-count")) || 0);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState("");
+  const [tableStyle, setTableStyle] = useTableStyle();
   const {
     setActiveBuses,
     assignedBuses,
@@ -240,15 +244,15 @@ const Home = () => {
     }
   };
   return (
-    <div className="min-h-screen bg-slate-50 font-[gilroy] text-slate-900 selection:bg-indigo-100">
+    <div className="pb pb-page min-h-screen" data-color-mode="light">
       <MotionConfig reducedMotion="user">
-      <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-slate-200/50 px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 flex justify-between items-center">
+      <nav className="pb-topbar fixed top-0 left-0 right-0 z-50 h-14 px-4 md:px-6 flex justify-between items-center">
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-slate-50 p-1.5 sm:p-2 md:p-2.5 rounded-2xl shadow-sm">
+          <div className="pb-box w-9 h-9 p-1">
             <img src="./bcpsc.png" className="w-full h-full object-contain" alt="BCPSC Logo" />
           </div>
-          <h1 className="text-base sm:text-lg md:text-xl font-bold tracking-tight text-slate-900 hidden sm:block">
-            Bus Manager <span className="text-indigo-600">Pro</span>
+          <h1 className="text-base font-semibold hidden sm:block">
+            Bus Manager <span className="">Pro</span>
           </h1>
         </div>
 
@@ -256,7 +260,7 @@ const Home = () => {
           <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.12, ease: "easeOut" }}>
             <Link
               to={"/manual"}
-              className="px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-700 font-medium hover:border-indigo-600 hover:text-indigo-600 transition-all duration-300 shadow-sm"
+              className="pb-btn"
             >
               Manual
             </Link>
@@ -264,114 +268,110 @@ const Home = () => {
           <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.12, ease: "easeOut" }}>
             <Link
               to={"/automation"}
-              className="px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-indigo-600 text-xs sm:text-sm text-white font-medium hover:bg-indigo-700 transition-all duration-300 shadow-md shadow-indigo-100"
+              className="pb-btn pb-btn-primary"
             >
               Automatic
             </Link>
           </motion.div>
           
-          <div className="h-4 sm:h-6 w-px bg-slate-200 mx-1 sm:mx-2"></div>
+          <div className="h-5 w-px bg-[var(--pb-border-muted)] mx-1"></div>
           
-          <MotionButton label="Display Options" variant="ghost" size="md" icon={<Eye className="h-4 w-4 sm:h-5 sm:w-5" />} isIconOnly
+          <MotionButton label="Display Options" variant="ghost" size="md" icon={<Eye className="h-4 w-4" />} isIconOnly
             onClick={handleClick}
-            whileHover={{ backgroundColor: "rgb(241 245 249)" }}
-            whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
+            className="pb-btn pb-btn-icon"
             title="Display Options"
           />
           <MotionButton label="Export PDF" variant="secondary" size="md"
             onClick={handlePrint}
-            whileHover={{ backgroundColor: "rgb(241 245 249)" }}
-            whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
+            className="pb-btn pb-btn-icon"
             title="Export PDF"
           >
-            <DocumentText className="h-4 w-4 sm:h-5 sm:w-5" />
+            <DocumentText className="h-4 w-4" />
           </MotionButton>
           <MotionButton label={`Fast-forward speed ${playbackSpeed}×`} variant="ghost" size="md"
             onClick={cyclePlaybackSpeed}
-            whileHover={{ backgroundColor: "rgb(241 245 249)" }}
-            whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="px-2 py-1.5 text-xs font-bold text-slate-600 sm:px-3 sm:py-2 sm:text-sm"
+            className="pb-btn"
             title={`Fast-forward speed: ${playbackSpeed}×. Click to cycle speeds.`}
           >
             {playbackSpeed}×
           </MotionButton>
           <MotionButton label={announcementPlaying ? "Stop bus assignments" : "Play bus assignments"} variant="ghost" size="md"
             isIconOnly
-            icon={announcementPlaying ? <MediaStopSolid className="h-4 w-4 sm:h-5 sm:w-5" /> : <PlayMiniSolid className="h-4 w-4 sm:h-5 sm:w-5" />}
+            icon={announcementPlaying ? <MediaStopSolid className="h-4 w-4" /> : <PlayMiniSolid className="h-4 w-4" />}
             onClick={handleAnnouncement}
-            whileHover={{ backgroundColor: "rgb(241 245 249)" }}
-            whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500"
+            className="pb-btn pb-btn-icon"
             title={announcementPlaying ? "Stop bus assignment announcement" : "Play bus assignment announcement"}
           />
-          <span className="px-1 text-[10px] font-semibold text-slate-600 sm:px-2 sm:text-xs" role="status" aria-live="polite">Tables read: {readCount}</span>
+          <span className="pb-counter" role="status" aria-live="polite">Tables read: {readCount}</span>
 
           <motion.div
-            whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
           >
             <Link
               to={"/settings"}
-              className="p-1.5 sm:p-2 md:p-2.5 rounded-lg sm:rounded-xl text-slate-500 transition-colors duration-300"
+              className="pb-btn pb-btn-icon"
             >
-              <EllipsisVertical className="h-4 w-4 sm:h-5 sm:w-5" />
+              <EllipsisVertical className="h-4 w-4" />
             </Link>
           </motion.div>
         </div>
       </nav>
 
-      <main className="pt-20 sm:pt-24 md:pt-32 pb-6 sm:pb-8 md:pb-12 px-3 sm:px-4 md:px-6 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-end mb-6 sm:mb-8 md:mb-10 gap-4 sm:gap-6">
-          <div className="space-y-1 sm:space-y-2">
-            <div className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-indigo-50 text-indigo-600 text-[10px] sm:text-xs font-bold uppercase tracking-wider">
+      <main className="pt-20 pb-10 px-3 sm:px-4 md:px-6 max-w-7xl mx-auto">
+        <div className="pb-page-header flex flex-col md:flex-row justify-between items-end gap-4">
+          <div className="space-y-1">
+            <div className="pb-counter">
               Dashboard
             </div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
+            <h2 className="pb-title">
               Live Assignments
             </h2>
-            <p className="text-xs sm:text-sm md:text-base text-slate-500 max-w-md">
+            <p className="pb-subtitle max-w-md">
               Monitor and manage your bus assignments across all shifts in real-time.
             </p>
           </div>
           
           <div className="flex flex-col items-end gap-2">
-            <div className="flex gap-2 bg-white p-1 sm:p-1.5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-sm">
+            <div className="pb-segment">
               {[0, 1, 2].map((i) => (
                 <MotionButton label={i === 0 ? "Morning" : i === 1 ? "Day" : "College"} variant="ghost" size="md"
                   key={i}
                   onClick={() => { if (table !== i && announcementController.current) stopAnnouncement(); setTable(i); }}
-                  whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.12, ease: "easeOut" }}
-                  className={`px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 ${
-                    table === i
-                      ? "bg-indigo-600 text-white shadow-md shadow-indigo-100"
-                      : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
-                  }`}
+                  className={`pb-segment-item ${table === i ? "pb-segment-item--active" : ""}`}
                 >
                   {i === 0 ? "Morning" : i === 1 ? "Day" : "College"}
                 </MotionButton>
               ))}
             </div>
+            <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer select-none">
+              Primer table style
+              <Switch
+                checked={tableStyle === "primer"}
+                onChange={(on) => setTableStyle(on ? "primer" : "classic")}
+                className="pb-switch relative inline-flex h-5 w-9 shrink-0 items-center rounded-full"
+              >
+                <span className={`${tableStyle === "primer" ? "translate-x-4.5" : "translate-x-0.5"} inline-block h-4 w-4 rounded-full bg-white transition-transform duration-200`} />
+              </Switch>
+            </label>
             <MotionButton
+              className="pb-btn"
               label={checkingUpdate ? "Checking…" : "Check for updates"}
               variant="secondary"
               size="sm"
               isDisabled={checkingUpdate}
               onClick={handleCheckForUpdates}
-              whileTap={{ scale: 0.98 }}
               transition={{ duration: 0.12, ease: "easeOut" }}
             />
-            {updateMessage && <span className="max-w-xs text-right text-xs text-slate-500" role="status" aria-live="polite">{updateMessage}</span>}
+            {updateMessage && <span className="pb-muted max-w-xs text-right text-xs" role="status" aria-live="polite">{updateMessage}</span>}
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/50 overflow-hidden">
+        <div className="pb-box overflow-hidden">
           <div ref={printRef} className="p-2">
         {table === 0 ? (
           <AssignmentTable assignedBuses={assignedBuses} mode="automation" simpleMotion />
