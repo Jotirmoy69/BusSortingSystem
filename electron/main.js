@@ -775,7 +775,10 @@ app.whenReady().then(async () => {
         return { success: false, error: "There are no buses in this report" };
       }
 
-      const shift = ["Morning", "Day", "College"].includes(report.shift)
+      const shift = [
+        "Morning", "Day", "College",
+        "Morning + Day", "Morning + College", "Day + College",
+      ].includes(report.shift)
         ? report.shift
         : "Assignment";
 

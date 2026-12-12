@@ -10,6 +10,8 @@ export const AppProvider = ({ children }) => {
   const [stands, setStands] = useState([]); // day shift
   const [stands2, setStands2] = useState([]);
   const [stands3, setStands3] = useState([])
+  // Merged-shift days, keyed by pair ("day+college"): { assignments, counts }
+  const [mergePlans, setMergePlans] = useState({});
 
   return (
     <AppContext.Provider
@@ -27,7 +29,9 @@ export const AppProvider = ({ children }) => {
         assignedBusesDay, 
         setAssignedBusesDay,
         assignedBusesCollege,
-        setAssignedBusesCollege
+        setAssignedBusesCollege,
+        mergePlans,
+        setMergePlans
       }}
     >
       {children}
