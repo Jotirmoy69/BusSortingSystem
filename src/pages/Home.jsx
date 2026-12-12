@@ -8,8 +8,9 @@ import PrePrint from "../components/PrePrint";
 import { Button } from "@astryxdesign/core/Button";
 import { DocumentText, EllipsisVertical, Eye, MediaStopSolid, PlayMiniSolid } from "@medusajs/icons";
 import { playAnnouncement } from "../utils/audioStore";
-import { Switch } from "@headlessui/react";
-import useTableStyle from "../hooks/useTableStyle";
+import { getMergedPlans } from "../utils/mergeShifts";
+import SavedAssignments from "../components/SavedAssignments";
+import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
 import "../styles/primer.css";
 const MotionButton = motion.create(Button);
 
@@ -18,13 +19,13 @@ const Home = () => {
   const announcementController = useRef(null);
   const playbackSpeedRef = useRef(1);
   const [prePrintShow, setprePrintShow] = useState(false);
-  const [table, setTable] = useState(0);
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [table, setTable] = useState("morning");
   const [announcementPlaying, setAnnouncementPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [readCount, setReadCount] = useState(() => Number(localStorage.getItem("bus-assignment-read-count")) || 0);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState("");
-  const [tableStyle, setTableStyle] = useTableStyle();
   const {
     setActiveBuses,
     assignedBuses,
@@ -33,7 +34,25 @@ const Home = () => {
     setStands2,
     setStands3,
     assignedBusesCollege,
+    mergePlans,
+    setAssignedBuses,
+    setAssignedBusesDay,
+    setAssignedBusesCollege,
+    setMergePlans,
   } = useAppContext();
+
+  // The three shifts, plus any merged day that has buses assigned.
+  const reports = [
+    { key: "morning", shift: "Morning", buses: assignedBuses },
+    { key: "day", shift: "Day", buses: assignedBusesDay },
+    { key: "college", shift: "College", buses: assignedBusesCollege },
+    ...getMergedPlans(mergePlans),
+  ];
+  const current = reports.find((report) => report.key === table) || reports[0];
+  const showTable = (key) => {
+    if (table !== key && announcementController.current) stopAnnouncement();
+    setTable(key);
+  };
 
   const { ipcRenderer } = window.require("electron");
 
@@ -71,6 +90,33 @@ const Home = () => {
     localStorage.setItem("bus-assignment-read-count", String(readCount));
   }, [readCount]);
 
+  const hasAssignments = reports.some((report) => report.buses?.length);
+
+  // Empties the tables only. Saved assignments are stored separately and stay.
+  const handleClearAll = () => {
+    setConfirmingClear(false);
+    const previous = { assignedBuses, assignedBusesDay, assignedBusesCollege, mergePlans };
+    stopAnnouncement();
+    setAssignedBuses([]);
+    setAssignedBusesDay([]);
+    setAssignedBusesCollege([]);
+    setMergePlans((plans) =>
+      Object.fromEntries(Object.entries(plans).map(([key, plan]) => [key, { ...plan, assignments: [] }]))
+    );
+    toast.success("All assignments cleared. Saved assignments were kept.", {
+      duration: 8000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          setAssignedBuses(previous.assignedBuses);
+          setAssignedBusesDay(previous.assignedBusesDay);
+          setAssignedBusesCollege(previous.assignedBusesCollege);
+          setMergePlans(previous.mergePlans);
+        },
+      },
+    });
+  };
+
   const handleClick = () => {
     setprePrintShow(true);
   };
@@ -100,7 +146,7 @@ const Home = () => {
     let warningsShown = false;
     try {
       while (!controller.signal.aborted) {
-        const localBuses = [assignedBuses, assignedBusesDay, assignedBusesCollege][table] || [];
+        const localBuses = current.buses || [];
         let displayedBuses = [];
         let displayedAssignments = null;
         try {
@@ -214,17 +260,7 @@ const Home = () => {
 
 
   const handlePrint = async () => {
-    const reports = [
-      { shift: "Morning", buses: assignedBuses },
-      { shift: "Day", buses: assignedBusesDay },
-      { shift: "College", buses: assignedBusesCollege },
-    ];
-    const report = reports[table];
-
-    if (!report) {
-      toast.error("Select a valid shift before exporting");
-      return;
-    }
+    const report = current;
     if (!report.buses?.length) {
       toast.error("No buses assigned to the " + report.shift + " Shift");
       return;
@@ -257,6 +293,14 @@ const Home = () => {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
+          <MotionButton label="Clear assignments" variant="secondary" size="md"
+            onClick={() => setConfirmingClear(true)}
+            isDisabled={!hasAssignments}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.12, ease: "easeOut" }}
+            className="pb-btn"
+            title="Remove all assignments from every table. Saved assignments are kept."
+          />
           <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.12, ease: "easeOut" }}>
             <Link
               to={"/manual"}
@@ -337,27 +381,17 @@ const Home = () => {
           
           <div className="flex flex-col items-end gap-2">
             <div className="pb-segment">
-              {[0, 1, 2].map((i) => (
-                <MotionButton label={i === 0 ? "Morning" : i === 1 ? "Day" : "College"} variant="ghost" size="md"
-                  key={i}
-                  onClick={() => { if (table !== i && announcementController.current) stopAnnouncement(); setTable(i); }}
+              {reports.map(({ key, shift }) => (
+                <MotionButton label={shift} variant="ghost" size="md"
+                  key={key}
+                  onClick={() => showTable(key)}
                   transition={{ duration: 0.12, ease: "easeOut" }}
-                  className={`pb-segment-item ${table === i ? "pb-segment-item--active" : ""}`}
+                  className={`pb-segment-item ${current.key === key ? "pb-segment-item--active" : ""}`}
                 >
-                  {i === 0 ? "Morning" : i === 1 ? "Day" : "College"}
+                  {shift}
                 </MotionButton>
               ))}
             </div>
-            <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer select-none">
-              Primer table style
-              <Switch
-                checked={tableStyle === "primer"}
-                onChange={(on) => setTableStyle(on ? "primer" : "classic")}
-                className="pb-switch relative inline-flex h-5 w-9 shrink-0 items-center rounded-full"
-              >
-                <span className={`${tableStyle === "primer" ? "translate-x-4.5" : "translate-x-0.5"} inline-block h-4 w-4 rounded-full bg-white transition-transform duration-200`} />
-              </Switch>
-            </label>
             <MotionButton
               className="pb-btn"
               label={checkingUpdate ? "Checking…" : "Check for updates"}
@@ -373,23 +407,30 @@ const Home = () => {
 
         <div className="pb-box overflow-hidden">
           <div ref={printRef} className="p-2">
-        {table === 0 ? (
-          <AssignmentTable assignedBuses={assignedBuses} mode="automation" simpleMotion />
-        ) : table === 1 ? (
-          <AssignmentTable assignedBuses={assignedBusesDay} mode="automation" simpleMotion />
-        ) : table === 2 ? (
-          <AssignmentTable
-            assignedBuses={assignedBusesCollege}
-            mode="automation"
-            simpleMotion
-          />
-        ) : null}
+        <AssignmentTable
+          key={current.key}
+          assignedBuses={current.buses}
+          mode="automation"
+          simpleMotion
+        />
         <AnimatePresence>
           {prePrintShow && <PrePrint setprePrintShow={setprePrintShow} />}
         </AnimatePresence>
       </div>
         </div>
+        <div className="mt-4">
+          <SavedAssignments shift={current.key} onLoaded={showTable} />
+        </div>
       </main>
+      <ConfirmDeleteDialog
+        request={confirmingClear ? {
+          title: "Clear all assignments?",
+          message: "This removes the assignments from every table, including merged days. Saved assignments are not deleted.",
+          confirmLabel: "Clear all",
+        } : null}
+        onCancel={() => setConfirmingClear(false)}
+        onConfirm={handleClearAll}
+      />
       </MotionConfig>
     </div>
   );

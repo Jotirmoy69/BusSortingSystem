@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAppContext } from "../context/context";
 import AssignmentTable from "../components/AssignmentTable";
-import PresetPanel from "../components/PresetPanel";
+import SavedAssignments from "../components/SavedAssignments";
 import usePresets from "../hooks/usePresets";
 import { computeAssignmentSummary } from "../utils/assignmentUtils";
 import {
@@ -58,7 +58,7 @@ const Automation = () => {
   const [collegeOverload, setCollegeOverload] = useState(10);
   const [lastResult, setLastResult] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
-  const { presets, savePreset, renamePreset, setReserve, deletePreset, restorePreset } = usePresets();
+  const { presets } = usePresets();
 
   const {
     activeBuses,
@@ -124,7 +124,9 @@ const Automation = () => {
   // (only presets from other shifts hold buses back from this one).
   const getReservedBusIds = (shiftType) =>
     getExcludedBusIds(
-      presets.filter((p) => p.reserve && p.shift !== shiftType).map((p) => p.assignments)
+      presets
+        .filter((p) => p.reserve && !p.shift.split("+").includes(shiftType))
+        .map((p) => p.assignments)
     );
 
   const handleAssign = async () => {
@@ -200,42 +202,11 @@ const Automation = () => {
     }
   };
 
-  const handleSavePreset = () => {
-    const assignments = getCurrentAssignments();
-    if (assignments.length === 0) {
-      toast.error(`Nothing to save yet. Run the assigner for ${getShiftConfig().label} first.`);
-      return;
-    }
-    savePreset({ shift: getShiftConfig().type, assignments });
-    toast.success(`${getShiftConfig().label} assignment saved as a preset. Click its name to rename it.`);
-  };
-
-  const handleLoadPreset = (preset) => {
-    const entry = Object.entries(SHIFT_CONFIG).find(([, c]) => c.type === preset.shift);
-    if (!entry) return;
-    const [shiftId, shiftConfig] = entry;
-
-    const knownIds = new Set((activeBuses || []).map((b) => getBusId(b)));
-    const usable = preset.assignments.filter((a) => knownIds.has(String(a.id)));
-    const missing = preset.assignments.length - usable.length;
-
-    settersMap[shiftConfig.setterKey](JSON.parse(JSON.stringify(usable)));
-    setButton(Number(shiftId));
+  const handleLoaded = (shift) => {
+    // Merged days have no tab here; they show on Home and in Manual.
+    const entry = Object.entries(SHIFT_CONFIG).find(([, c]) => c.type === shift);
+    if (entry) setButton(Number(entry[0]));
     setLastResult(null);
-
-    if (missing > 0) {
-      toast.warning(`Loaded "${preset.name}", but ${missing} bus(es) no longer exist and were skipped.`);
-    } else {
-      toast.success(`Loaded "${preset.name}" into ${shiftConfig.label}`);
-    }
-  };
-
-  const handleDeletePreset = (preset) => {
-    const index = presets.findIndex((p) => p.id === preset.id);
-    deletePreset(preset.id);
-    toast(`Deleted "${preset.name}"`, {
-      action: { label: "Undo", onClick: () => restorePreset(preset, index) },
-    });
   };
 
   const reservedBusCount = new Set(getReservedBusIds(getShiftConfig().type)).size;
@@ -331,16 +302,11 @@ const Automation = () => {
           </div>
         </div>
 
-        <PresetPanel
-          shiftLabel={config.label}
-          canSave={currentAssignments.length > 0}
-          presets={presets}
+        <SavedAssignments
+          shift={config.type}
+          onLoaded={handleLoaded}
+          showReserve
           reservedBusCount={reservedBusCount}
-          onSave={handleSavePreset}
-          onLoad={handleLoadPreset}
-          onRename={renamePreset}
-          onDelete={handleDeletePreset}
-          onToggleReserve={setReserve}
         />
 
         {lastResult && lastResult.unassigned.length > 0 && (

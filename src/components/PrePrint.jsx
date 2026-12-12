@@ -4,14 +4,17 @@ import { motion } from "framer-motion";
 import { Button } from "@astryxdesign/core/Button";
 import { AcademicCap, ArrowRight, Eye, Sun, XMark } from "@medusajs/icons";
 import { toast } from "sonner";
+import { getMergedPlans, getShiftLabel } from "../utils/mergeShifts";
+import usePresets from "../hooks/usePresets";
 const MotionButton = motion.create(Button);
 
 
 const PrePrint = ({ setprePrintShow }) => {
   const { ipcRenderer } = window.require("electron");
 
-  const { assignedBuses, assignedBusesDay, assignedBusesCollege } =
+  const { assignedBuses, assignedBusesDay, assignedBusesCollege, mergePlans } =
     useAppContext();
+  const { presets } = usePresets();
   const openAssignmentTable = (buses, shift) => {
     if (!buses?.length) {
       toast.error("No buses assigned to the " + shift + " Shift");
@@ -77,7 +80,32 @@ const PrePrint = ({ setprePrintShow }) => {
             transition={{ duration: 0.12, ease: "easeOut" }}
             className="pb-btn pb-row-button"
           />
+
+          {getMergedPlans(mergePlans).map(({ shift, buses }) => (
+            <MotionButton key={shift} label={`${shift} (merged)`} variant="secondary" size="md"
+              endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
+              onClick={() => openAssignmentTable(buses, shift)}
+              transition={{ duration: 0.12, ease: "easeOut" }}
+              className="pb-btn pb-row-button"
+            />
+          ))}
         </div>
+
+        {presets.length > 0 && (
+          <div className="mt-4 pt-3 border-t border-[var(--pb-border-muted)]">
+            <h3 className="pb-muted text-xs font-semibold mb-2">Saved assignments</h3>
+            <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto custom-scrollbar">
+              {presets.map((preset) => (
+                <MotionButton key={preset.id} label={`${preset.name} · ${getShiftLabel(preset.shift)}`} variant="secondary" size="md"
+                  endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
+                  onClick={() => openAssignmentTable(preset.assignments, getShiftLabel(preset.shift))}
+                  transition={{ duration: 0.12, ease: "easeOut" }}
+                  className="pb-btn pb-row-button shrink-0"
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mt-4 pt-3 border-t border-[var(--pb-border-muted)]">
           <p className="pb-muted text-xs">Opens in a new window</p>
