@@ -3,12 +3,11 @@ import { Button } from "@astryxdesign/core/Button";
 import { Switch } from "@headlessui/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { HiOutlineTrash, HiPencil } from "./MedusaIcons";
-
-const SHIFT_LABELS = { morning: "Morning", day: "Day", college: "College" };
+import { getShiftLabel } from "../utils/mergeShifts";
 
 const spring = { type: "spring", stiffness: 420, damping: 38 };
 
-const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
+const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve, showReserve }) => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(preset.name);
 
@@ -61,13 +60,13 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
           </button>
         )}
         <p className="pb-muted text-xs mt-0.5">
-          <span className="font-semibold">{SHIFT_LABELS[preset.shift] || preset.shift}</span>
+          <span className="font-semibold">{getShiftLabel(preset.shift)}</span>
           {" · "}
           {preset.assignments.length} buses · {students} students
         </p>
       </div>
 
-      <label className="flex items-center gap-2 select-none cursor-pointer">
+      {showReserve && <label className="flex items-center gap-2 select-none cursor-pointer">
         <Switch
           checked={preset.reserve}
           onChange={(value) => onToggleReserve(preset.id, value)}
@@ -80,7 +79,7 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
           />
         </Switch>
         <span className="text-xs font-semibold">Reserve buses</span>
-      </label>
+      </label>}
 
       <div className="flex items-center gap-2">
         <Button label="Load" className="pb-btn" variant="secondary" size="md" onClick={() => onLoad(preset)}>
@@ -100,12 +99,13 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve }) => {
   );
 };
 
-/** Save, rename, load and delete bus-assignment presets. */
+/** Save, rename, load and delete saved bus assignments. */
 const PresetPanel = ({
   shiftLabel,
   canSave,
   presets,
   reservedBusCount,
+  showReserve,
   onSave,
   onLoad,
   onRename,
@@ -115,11 +115,15 @@ const PresetPanel = ({
   <div className="pb-box p-4 mb-4">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
       <div>
-        <h2 className="pb-card-title">Presets</h2>
+        <h2 className="pb-card-title">Saved assignments</h2>
         <p className="pb-muted text-xs mt-0.5">
-          Save an assignment to reuse it later. Every shift can use all buses unless a preset's
-          <span className="font-semibold"> Reserve buses</span> switch is on.
-          {reservedBusCount > 0 && (
+          Save an assignment to load it again later.
+          {showReserve && (
+            <>
+              {" "}Every shift can use all buses unless a saved one's
+              <span className="font-semibold"> Reserve buses</span> switch is on.
+            </>
+          )}          {reservedBusCount > 0 && (
             <span className="font-semibold">
               {" "}
               {reservedBusCount} bus{reservedBusCount !== 1 ? "es" : ""} currently held back.
@@ -128,28 +132,29 @@ const PresetPanel = ({
         </p>
       </div>
       <Button
-        label={`Save ${shiftLabel} as preset`}
+        label={`Save ${shiftLabel}`}
         variant="primary"
         className="pb-btn pb-btn-primary"
         size="md"
         isDisabled={!canSave}
         onClick={onSave}
       >
-        {`Save ${shiftLabel} as preset`}
+        {`Save ${shiftLabel}`}
       </Button>
     </div>
 
     {presets.length === 0 ? (
       <p className="pb-muted text-sm py-3">
-        No presets yet. Run the assigner, then save the result here.
+        Nothing saved yet. Assign some buses, then save them here.
       </p>
     ) : (
-      <ul>
+      <ul className="max-h-72 overflow-y-auto custom-scrollbar">
         <AnimatePresence initial={false}>
           {presets.map((preset) => (
             <PresetRow
               key={preset.id}
               preset={preset}
+              showReserve={showReserve}
               onLoad={onLoad}
               onRename={onRename}
               onDelete={onDelete}

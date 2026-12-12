@@ -6,7 +6,8 @@ import { HiOutlineX } from "./MedusaIcons";
 
 /**
  * Confirmation modal for destructive actions.
- * `request` is { title, name } while open and null while closed.
+ * `request` is { title, name } while open and null while closed. For actions
+ * other than deleting one item, pass { title, message, confirmLabel } instead.
  */
 const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
   // Keep the last text on screen while the exit animation plays.
@@ -49,9 +50,13 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
             <div className="mb-5">
               <h3 className="text-base font-semibold mb-2 pr-8">{shown?.title}</h3>
               <p className="pb-muted text-sm">
-                Are you sure you want to delete{" "}
-                <span className="font-semibold text-[var(--pb-text)]">"{shown?.name}"</span>? This action
-                cannot be undone.
+                {shown?.message ?? (
+                  <>
+                    Are you sure you want to delete{" "}
+                    <span className="font-semibold text-[var(--pb-text)]">"{shown?.name}"</span>? This action
+                    cannot be undone.
+                  </>
+                )}
               </p>
             </div>
 
@@ -66,13 +71,13 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
                 Cancel
               </Button>
               <Button
-                label="Delete"
+                label={shown?.confirmLabel ?? "Delete"}
                 variant="destructive"
                 size="md"
                 onClick={onConfirm}
                 className="pb-btn pb-btn-danger"
               >
-                Delete
+                {shown?.confirmLabel ?? "Delete"}
               </Button>
             </div>
           </motion.div>

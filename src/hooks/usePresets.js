@@ -1,77 +1,100 @@
-import { useCallback, useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { getShiftLabel } from "../utils/mergeShifts";
 
 const STORAGE_KEY = "bus-assignment-presets-v1";
+const EVENT = "bus-assignment-presets-change";
 
-const readStored = () => {
+// One shared list, so every panel and the display picker stay in step.
+let cachedRaw;
+let cachedPresets = [];
+
+const read = () => {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw !== cachedRaw) {
+    cachedRaw = raw;
+    try {
+      const parsed = JSON.parse(raw);
+      cachedPresets = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      cachedPresets = [];
+    }
+  }
+  return cachedPresets;
+};
+
+const subscribe = (onChange) => {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(EVENT, onChange);
+  };
+};
+
+const write = (change) => {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(change(read())));
+    window.dispatchEvent(new Event(EVENT));
+    return true;
+  } catch (err) {
+    console.error("Could not save presets:", err);
+    return false;
   }
 };
+
+const copy = (value) => JSON.parse(JSON.stringify(value));
 
 const makeId = () =>
   globalThis.crypto?.randomUUID?.() ?? `preset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const nextDefaultName = (presets) => {
+const nextDefaultName = (presets, shift) => {
   const taken = new Set(presets.map((p) => p.name));
-  let n = presets.length + 1;
-  while (taken.has(`Preset ${n}`)) n += 1;
-  return `Preset ${n}`;
+  const base = `${getShiftLabel(shift)} ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+  let name = base;
+  for (let n = 2; taken.has(name); n += 1) name = `${base} (${n})`;
+  return name;
 };
 
-/**
- * Saved bus assignments ("presets"), kept on this computer between sessions.
- * Each preset belongs to one shift ("morning" | "day" | "college").
- * `reserve` = hold this preset's buses back when assigning other shifts.
- */
-export default function usePresets() {
-  const [presets, setPresets] = useState(readStored);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(presets));
-    } catch (err) {
-      console.error("Could not save presets:", err);
-    }
-  }, [presets]);
-
-  const savePreset = useCallback(({ shift, assignments }) => {
-    const preset = {
+const savePreset = ({ shift, assignments, counts }) =>
+  write((prev) => [
+    ...prev,
+    {
       id: makeId(),
-      name: "",
+      name: nextDefaultName(prev, shift),
       shift,
       reserve: false,
       savedAt: new Date().toISOString(),
-      assignments: JSON.parse(JSON.stringify(assignments)),
-    };
-    setPresets((prev) => [...prev, { ...preset, name: nextDefaultName(prev) }]);
-    return preset.id;
-  }, []);
+      assignments: copy(assignments),
+      ...(counts && { counts: copy(counts) }),
+    },
+  ]);
 
-  const renamePreset = useCallback((id, name) => {
-    const trimmed = String(name || "").trim();
-    if (!trimmed) return;
-    setPresets((prev) => prev.map((p) => (p.id === id ? { ...p, name: trimmed } : p)));
-  }, []);
+const renamePreset = (id, name) => {
+  const trimmed = String(name || "").trim();
+  if (!trimmed) return;
+  write((prev) => prev.map((p) => (p.id === id ? { ...p, name: trimmed } : p)));
+};
 
-  const setReserve = useCallback((id, reserve) => {
-    setPresets((prev) => prev.map((p) => (p.id === id ? { ...p, reserve } : p)));
-  }, []);
+const setReserve = (id, reserve) =>
+  write((prev) => prev.map((p) => (p.id === id ? { ...p, reserve } : p)));
 
-  const deletePreset = useCallback((id) => {
-    setPresets((prev) => prev.filter((p) => p.id !== id));
-  }, []);
+const deletePreset = (id) => write((prev) => prev.filter((p) => p.id !== id));
 
-  const restorePreset = useCallback((preset, index) => {
-    setPresets((prev) => {
-      if (prev.some((p) => p.id === preset.id)) return prev;
-      const next = [...prev];
-      next.splice(Math.min(index, next.length), 0, preset);
-      return next;
-    });
-  }, []);
+const restorePreset = (preset, index) =>
+  write((prev) => {
+    if (prev.some((p) => p.id === preset.id)) return prev;
+    const next = [...prev];
+    next.splice(Math.min(index, next.length), 0, preset);
+    return next;
+  });
 
+/**
+ * Saved bus assignments ("presets"), kept on this computer between sessions.
+ * Each preset belongs to one shift ("morning" | "day" | "college") or a merged
+ * pair such as "day+college".
+ * `reserve` = hold this preset's buses back when auto-assigning other shifts.
+ */
+export default function usePresets() {
+  const presets = useSyncExternalStore(subscribe, read);
   return { presets, savePreset, renamePreset, setReserve, deletePreset, restorePreset };
 }
