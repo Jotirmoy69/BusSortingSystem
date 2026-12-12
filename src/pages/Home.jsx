@@ -410,7 +410,6 @@ const Home = () => {
         <AssignmentTable
           key={current.key}
           assignedBuses={current.buses}
-          mode="automation"
           simpleMotion
         />
         <AnimatePresence>

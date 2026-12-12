@@ -7,4 +7,3 @@ export const panelVariants = {
   },
   exit: { opacity: 1, transition: { duration: 0 } },
 };
-export const pressSpring = { type: "spring", stiffness: 600, damping: 50 };

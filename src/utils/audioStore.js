@@ -35,10 +35,6 @@ export async function clearAudioClips() {
   await transaction.done;
 }
 
-export async function getAudioClip(id) {
-  return (await dbPromise).get("clips", id);
-}
-
 const normalize = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\.(mp3|wav|ogg|m4a|aac|flac|webm|opus)$/i, "").toLowerCase();
 
 export async function playAnnouncement(buses, { signal, rateMultiplier = 1 } = {}) {

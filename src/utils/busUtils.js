@@ -26,51 +26,6 @@ export const getAvailableBuses = (activeBuses, assignedBuses, editingBusId = "")
   });
 };
 
-export const getAssignedStandNames = (assignedBuses, tempSelect, editingBusId = "", normalizeFn = normalizeStandName) => {
-  const editingId = String(editingBusId);
-  const boysAssigned = new Set();
-  const girlsAssigned = new Set();
-
-  (assignedBuses || []).forEach((bus) => {
-    const busId = getBusId(bus);
-    if (busId === editingId) return;
-
-    (bus.stands || []).forEach((stand) => {
-      const base = normalizeFn(stand.originalName ?? stand.name);
-      if (stand.gender === "girls") {
-        girlsAssigned.add(base);
-      } else {
-        boysAssigned.add(base);
-      }
-    });
-  });
-
-  if (Array.isArray(tempSelect)) {
-    tempSelect.forEach((stand) => {
-      if (!stand?.name) return;
-      const base = normalizeFn(stand.name);
-      const gender = stand.gender || "boys";
-      if (gender === "girls") {
-        girlsAssigned.add(base);
-      } else {
-        boysAssigned.add(base);
-      }
-    });
-  } else if (tempSelect?.boys || tempSelect?.girls) {
-    (tempSelect.boys || []).forEach((s) => {
-      boysAssigned.add(normalizeFn(s.name));
-    });
-    (tempSelect.girls || []).forEach((s) => {
-      girlsAssigned.add(normalizeFn(s.name));
-    });
-  }
-
-  return {
-    boys: Array.from(boysAssigned),
-    girls: Array.from(girlsAssigned),
-  };
-};
-
 export const calculateOccupancy = (selectedStudents, capacity) => {
   if (!capacity || capacity === 0) return 0;
   return Math.min(100, (selectedStudents / capacity) * 100);

@@ -150,16 +150,12 @@ const Manual = () => {
     fetchAll();
   }, [ipcRenderer, activeBuses, stands, stands2, stands3]);
 
-  // Track if gender mode change is manual (from toggle) or automatic (from shift change)
-  const isManualGenderChangeRef = useRef(false);
-
   // Update overload defaults when shift changes
   useEffect(() => {
     const overloads = shift
       .split("+")
       .map((value) => shiftOptions.find((s) => s.value === value)?.overload ?? 10);
     setOverloadSize(Math.max(...overloads));
-    isManualGenderChangeRef.current = false; // Mark as automatic change
     const separateByDefault = shift === "day" || shift === "day+college";
     setSeparateGender(separateByDefault);
     setTempSelect(separateByDefault ? { boys: [], girls: [] } : []);
@@ -168,12 +164,17 @@ const Manual = () => {
     setActiveGender("boys");
   }, [shift]);
 
-  // Reset tempSelect structure when separation toggled
-  useEffect(() => {
-    setTempSelect(separateGender ? { boys: [], girls: [] } : []);
+  const changeGenderMode = (separate) => {
+    if (separate === separateGender) return;
+    setSeparateGender(separate);
+    setTempSelect(separate ? { boys: [], girls: [] } : []);
     setActiveGender("boys");
     setSelectedBus({});
-  }, [separateGender]);
+    if (shiftConfig.assigned.length > 0) {
+      shiftConfig.setAssigned([]);
+      toast.success("Assignments cleared due to gender mode change");
+    }
+  };
 
   // Merged days: both shifts' stands added together, then today's edited counts on top.
   const mergedBaseRoutes = useMemo(() => {
@@ -261,24 +262,6 @@ const Manual = () => {
     setAssignedBusesDay,
     setAssignedBusesCollege,
   ]);
-
-  // Auto-clear assignments when gender mode switches (only for manual toggles)
-  const prevSeparateGenderRef = useRef(separateGender);
-  useEffect(() => {
-    if (prevSeparateGenderRef.current !== separateGender && prevSeparateGenderRef.current !== undefined) {
-      // Only clear if it's a manual change (not from shift change)
-      if (isManualGenderChangeRef.current) {
-        if (shiftConfig.assigned.length > 0) {
-          shiftConfig.setAssigned([]);
-          toast.success("Assignments cleared due to gender mode change");
-        }
-      }
-      prevSeparateGenderRef.current = separateGender;
-      isManualGenderChangeRef.current = false; // Reset flag
-    } else {
-      prevSeparateGenderRef.current = separateGender;
-    }
-  }, [separateGender, shiftConfig]);
 
   const isBusSelected = Object.keys(selectedBus).length > 0;
   const editingBusId = getBusId(selectedBus);
@@ -413,27 +396,30 @@ const Manual = () => {
 
   const handleEditBus = (bus) => {
     if (!bus) return;
-    const busId = getBusId(bus);
-    shiftConfig.setAssigned((prev) => (prev || []).filter((b) => getBusId(b) !== busId));
+    // The bus stays assigned until the edit is committed. Open it in the gender
+    // mode it was made in, so committing does not change its boys/girls label.
+    const separate = canSeparateGender
+      && Boolean(bus.gender || (bus.stands || []).some((s) => s.gender));
+    setSeparateGender(separate);
     setSelectedBus({ ...bus, number: bus.number || bus.id });
 
-    if (separateGender) {
+    if (separate) {
       const boys = (bus.stands || [])
-        .filter((s) => s.gender !== "girls")
+        .filter((s) => (s.gender || bus.gender) !== "girls")
         .map((s) => ({
           name: normalizeStandName(s.originalName ?? s.name),
           students: Number(s.total ?? s.students ?? 0),
           gender: "boys",
         }));
       const girls = (bus.stands || [])
-        .filter((s) => s.gender === "girls")
+        .filter((s) => (s.gender || bus.gender) === "girls")
         .map((s) => ({
           name: normalizeStandName(s.originalName ?? s.name),
           students: Number(s.total ?? s.students ?? 0),
           gender: "girls",
         }));
       setTempSelect({ boys, girls });
-      setActiveGender(girls.length > boys.length ? "girls" : "boys");
+      setActiveGender(bus.gender || (girls.length > boys.length ? "girls" : "boys"));
     } else {
       const combined = (bus.stands || []).map((s) => ({
         name: normalizeStandName(s.originalName ?? s.name),
@@ -489,8 +475,10 @@ const Manual = () => {
       };
       const currentBusId = getBusId(selectedBus);
       shiftConfig.setAssigned((prev) => {
-        const filtered = (prev || []).filter((b) => getBusId(b) !== currentBusId);
-        return [...filtered, newAssignment];
+        const list = prev || [];
+        return list.some((b) => getBusId(b) === currentBusId)
+          ? list.map((b) => (getBusId(b) === currentBusId ? newAssignment : b))
+          : [...list, newAssignment];
       });
       setTempSelect((prev) => ({ ...prev, [activeGender]: [] }));
     } else {
@@ -518,8 +506,10 @@ const Manual = () => {
       };
       const currentBusId = getBusId(selectedBus);
       shiftConfig.setAssigned((prev) => {
-        const filtered = (prev || []).filter((b) => getBusId(b) !== currentBusId);
-        return [...filtered, newAssignment];
+        const list = prev || [];
+        return list.some((b) => getBusId(b) === currentBusId)
+          ? list.map((b) => (getBusId(b) === currentBusId ? newAssignment : b))
+          : [...list, newAssignment];
       });
       setTempSelect([]);
     }
@@ -645,10 +635,7 @@ const Manual = () => {
                   {separationOptions.map((opt) => (
                     <Button label={opt.label} variant="ghost" size="md"
                       key={String(opt.value)}
-                      onClick={() => {
-                        isManualGenderChangeRef.current = true;
-                        setSeparateGender(opt.value);
-                      }}
+                      onClick={() => changeGenderMode(opt.value)}
                       className={`pb-segment-item flex-1 ${separateGender === opt.value ? "pb-segment-item--active" : ""}`}
                     >
                       {opt.label}
@@ -1027,7 +1014,6 @@ const Manual = () => {
           </div>
           <AssignmentTable
             assignedBuses={shiftConfig.assigned}
-            mode="manual"
           />
         </div>
       </main>

@@ -216,11 +216,7 @@ const Settings = () => {
   const handleKeyDownCollege = (e) => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
       e.preventDefault();
-      const forbiddenCharsRegex =
-        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=[\];'/><.,\\]/g;
-      let cleanedInput = inputCollege.replace(forbiddenCharsRegex, "").trim();
-      const words = cleanedInput.split(/\s+/);
-      cleanedInput = words.length === 1 ? words[0] : words.join(" ");
+      const cleanedInput = inputCollege.replace(/,/g, "").replace(/\s+/g, " ").trim();
       const newStand = cleanedInput.toLowerCase();
 
       if (!cleanedInput) {
@@ -354,14 +350,14 @@ const Settings = () => {
       const rows = await readFirstSheetRows(file);
       const parsedData = rowsToRoutes(rows, { hasGirls });
 
-      setRoutes(parsedData);
       await getIpcRenderer().invoke(channel, parsedData);
+      setRoutes(parsedData);
       refetch();
       setLastUpdated(new Date());
       toast.success(message);
     } catch (err) {
       console.error("Import failed:", err);
-      toast.error("Could not read that file. Please check the format.");
+      toast.error(err.message || "Could not read that file. Please check the format.");
     } finally {
       input.value = "";
     }
@@ -520,12 +516,12 @@ const Settings = () => {
 
     try {
       const busData = rowsToBuses(await readFirstSheetRows(file));
-      toast.success("Bus data uploaded successfully!");
       await getIpcRenderer().invoke("insert-bus-dummy", busData);
+      toast.success("Bus data uploaded successfully!");
       fetchBuses();
     } catch (err) {
       console.error("Bus import failed:", err);
-      toast.error("Could not read that file. Please check the format.");
+      toast.error(err.message || "Could not read that file. Please check the format.");
     } finally {
       input.value = "";
     }
@@ -581,11 +577,7 @@ const Settings = () => {
   const handleKeyDown = (e) => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
       e.preventDefault();
-      const forbiddenCharsRegex =
-        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=[\];'/><.,\\]/g;
-      let cleanedInput = input.replace(forbiddenCharsRegex, "").trim();
-      const words = cleanedInput.split(/\s+/);
-      cleanedInput = words.length === 1 ? words[0] : words.join(" ");
+      const cleanedInput = input.replace(/,/g, "").replace(/\s+/g, " ").trim();
       const newStand = cleanedInput.toLowerCase();
 
       if (!cleanedInput) {
@@ -641,11 +633,7 @@ const Settings = () => {
   const handleKeyDown2 = (e) => {
     if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
       e.preventDefault();
-      const forbiddenCharsRegex =
-        /[!@#$%^&*()_+{}:"<>?|~`0-9\-=[\];'/><.,\\]/g;
-      let cleanedInput = input2.replace(forbiddenCharsRegex, "").trim();
-      const words = cleanedInput.split(/\s+/);
-      cleanedInput = words.length === 1 ? words[0] : words.join(" ");
+      const cleanedInput = input2.replace(/,/g, "").replace(/\s+/g, " ").trim();
       const newStand = cleanedInput.toLowerCase();
 
       if (!cleanedInput) {

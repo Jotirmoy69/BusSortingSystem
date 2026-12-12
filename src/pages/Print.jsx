@@ -20,7 +20,7 @@ function Print() {
 
   return (
     <main className="pb pb-page min-h-screen px-4 py-6 sm:px-10 print:px-0 print:py-0" data-color-mode="light">
-      <AssignmentTable assignedBuses={assignedBuses} mode="manual" />
+      <AssignmentTable assignedBuses={assignedBuses} />
     </main>
   );
 }

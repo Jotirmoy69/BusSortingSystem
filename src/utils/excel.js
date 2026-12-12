@@ -7,9 +7,14 @@ export async function readFirstSheetRows(file) {
   return XLSX.utils.sheet_to_json(sheet, { header: 1 });
 }
 
+const isBlank = (value) => value === undefined || value === null || String(value).trim() === "";
+const isCount = (value) => !isBlank(value) && Number.isInteger(Number(value)) && Number(value) >= 0;
+const isName = (value) => !isBlank(value) && !Number.isFinite(Number(value));
+
 /**
  * Group sheet rows into routes.
  * Columns: stand, boys, [girls,] route. Rows with missing values are skipped.
+ * Throws if a filled row does not fit these columns (usually the wrong file).
  */
 export function rowsToRoutes(rows, { hasGirls }) {
   const routeMap = {};
@@ -21,8 +26,13 @@ export function rowsToRoutes(rows, { hasGirls }) {
     const girlsCount = hasGirls ? row[2] : undefined;
     const routeName = hasGirls ? row[3] : row[2];
 
-    if (!routeName || !standName || boysCount === undefined) continue;
-    if (hasGirls && girlsCount === undefined) continue;
+    if (isBlank(routeName) || isBlank(standName) || isBlank(boysCount)) continue;
+    if (hasGirls && isBlank(girlsCount)) continue;
+
+    if (!isName(standName) || !isName(routeName) || !isCount(boysCount) || (hasGirls && !isCount(girlsCount))) {
+      const columns = hasGirls ? "stand, boys, girls, route" : "stand, students, route";
+      throw new Error(`Row ${i + 1} does not match the columns ${columns}. Check that you picked the right file.`);
+    }
 
     if (!routeMap[routeName]) {
       routeMap[routeName] = {
@@ -46,7 +56,9 @@ export function rowsToRoutes(rows, { hasGirls }) {
     }
   }
 
-  return Object.values(routeMap);
+  const routes = Object.values(routeMap);
+  if (!routes.length) throw new Error("No stands found in that file. Check that you picked the right one.");
+  return routes;
 }
 
 /** Columns: bus number, capacity. */
@@ -55,9 +67,13 @@ export function rowsToBuses(rows) {
 
   for (let i = 1; i < rows.length; i++) {
     const [number, capacity] = rows[i];
-    if (!number || capacity === undefined) continue;
+    if (isBlank(number) || isBlank(capacity)) continue;
+    if (!/\d/.test(String(number)) || !isCount(capacity)) {
+      throw new Error(`Row ${i + 1} does not match the columns bus number, seats. Check that you picked the right file.`);
+    }
     buses.push({ number: String(number), capacity: Number(capacity), isActive: true });
   }
 
+  if (!buses.length) throw new Error("No buses found in that file. Check that you picked the right one.");
   return buses;
 }

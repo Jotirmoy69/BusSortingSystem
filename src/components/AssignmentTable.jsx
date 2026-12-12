@@ -2,22 +2,15 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { Button } from "@astryxdesign/core/Button";
-import { HiOutlineTrash, HiPencil } from "./MedusaIcons";
 import DropdownMenuSelect from "./DropdownMenuSelect";
 import useTableStyle from "../hooks/useTableStyle";
 
 const AssignmentTable = ({
   assignedBuses = [],
-  mode = "manual",
   simpleMotion = false,
-  onEdit = () => {},
-  onRemove = () => {},
 }) => {
   const location = useLocation();
   const isNew = location.pathname === "/new";
-  const showActions = ["/morning", "/day", "/college"].includes(
-    location.pathname
-  );
   const showStats = !isNew;
   const [tableStyle] = useTableStyle();
   const tableClass = tableStyle === "primer"
@@ -58,7 +51,6 @@ const AssignmentTable = ({
     bus.id || bus.number || `bus-${Math.random().toString(36).substr(2, 5)}`;
   const getStandName = (stand) => stand.stand || stand.name || "Unknown";
 
-  const showGender = mode === "day-shift";
   const hasGenderTags = (assignedBuses || []).some((bus) => bus.gender);
 
   const tableVariants = simpleMotion
@@ -152,7 +144,7 @@ const AssignmentTable = ({
       };
 
   const columnCount =
-    1 + (showStats ? 3 : 0) + (showGender ? 1 : 0) + 1 + (showActions ? 1 : 0);
+    1 + (showStats ? 3 : 0) + 1;
  
   const isAtBottom = (el) =>
     el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
@@ -321,9 +313,6 @@ const AssignmentTable = ({
                 </>
               )} 
               <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-500">Stands Coverage</th>
-              {showActions && (
-                <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-center text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-500">Actions</th>
-              )}
             </tr>
           </thead>
 
@@ -423,22 +412,6 @@ const AssignmentTable = ({
                         )}
                       </td>
 
-                      {showActions && (
-                        <td className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-5">
-                          <div className="flex items-center justify-center gap-2">
-                            <Button label="Edit" variant="ghost" size="md" icon={<HiPencil size={18} />} isIconOnly
-                              onClick={() => onEdit(bus)}
-                              className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                              title="Edit"
-                            />
-                            <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={18} />} isIconOnly
-                              onClick={() => onRemove(bus.id)}
-                              className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
-                              title="Delete"
-                            />
-                          </div>
-                        </td>
-                      )}
                     </motion.tr>
                   );
                 })}

@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 import { MongoClient } from "mongodb";
 import { spawn } from "child_process";
 import fs from "fs";
-import os from "os"; // <-- added
+import os from "os";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { buildAssignmentReport, reportPrintOptions } from "./assignmentReport.js";
 
@@ -313,7 +313,7 @@ app.whenReady().then(async () => {
             },
           }
         );
-        return { success: result.modifiedCount > 0 };
+        return { success: result.matchedCount > 0 };
       } catch (err) {
         console.error("Error updating morning route:", err);
         return { success: false, error: err.message };
@@ -342,11 +342,21 @@ app.whenReady().then(async () => {
       }
     });
 
+    // Imports replace a whole collection. Store the new rows first, so a bad or
+    // empty file can never leave the collection wiped.
+    const replaceAll = async (name, documents) => {
+      if (!Array.isArray(documents) || documents.length === 0) {
+        throw new Error("Nothing to import");
+      }
+      const collection = db.collection(name);
+      const result = await collection.insertMany(documents);
+      await collection.deleteMany({ _id: { $nin: Object.values(result.insertedIds) } });
+      return { success: true, insertedCount: result.insertedCount };
+    };
+
     ipcMain.handle("insert-route-morning-dummy", async (event, newRoute) => {
       try {
-        await db.collection("morningShift").deleteMany({});
-        const result = await db.collection("morningShift").insertMany(newRoute);
-        return { success: true, insertedCount: result.insertedCount };
+        return await replaceAll("morningShift", newRoute);
       } catch (err) {
         console.error("Error inserting route:", err);
         throw err;
@@ -355,9 +365,7 @@ app.whenReady().then(async () => {
 
     ipcMain.handle("insert-route-dummy", async (event, newRoute) => {
       try {
-        await db.collection("dayShift").deleteMany({});
-        const result = await db.collection("dayShift").insertMany(newRoute);
-        return { success: true, insertedCount: result.insertedCount };
+        return await replaceAll("dayShift", newRoute);
       } catch (err) {
         console.error("Error inserting route:", err);
         throw err;
@@ -366,9 +374,7 @@ app.whenReady().then(async () => {
 
     ipcMain.handle("insert-bus-dummy", async (event, busData) => {
       try {
-        await db.collection("buses").deleteMany({});
-        const result = await db.collection("buses").insertMany(busData);
-        return { success: true, insertedCount: result.insertedCount };
+        return await replaceAll("buses", busData);
       } catch (err) {
         console.error("Error inserting bus:", err);
         throw err;
@@ -566,207 +572,10 @@ app.whenReady().then(async () => {
 
     ipcMain.handle("insert-route-college-dummy", async (event, newRoute) => {
       try {
-        await db.collection("collegeShift").deleteMany({});
-        const result = await db.collection("collegeShift").insertMany(newRoute);
-        return { success: true, insertedCount: result.insertedCount };
+        return await replaceAll("collegeShift", newRoute);
       } catch (err) {
         console.error("Error inserting college route:", err);
         throw err;
-      }
-    });
-
-    ipcMain.on("request-assigned-buses", (event) => {
-      if (global.sharedData) {
-        event.sender.send("assigned-buses-data", global.sharedData);
-      }
-    });
-
-    ipcMain.handle("translate-to-bengali", async (event, text) => {
-      try {
-        const { spawn } = require('child_process');
-        const path = require('path');
-        const fs = require('fs');
-        
-        const translatorScript = path.join(process.cwd(), 'translator.py');
-        
-        if (!fs.existsSync(translatorScript)) {
-          console.warn('Translator script not found, using fallback translation');
-          return {
-            success: false,
-            error: 'Translator script not found',
-            translatedText: fallbackTranslate(text)
-          };
-        }
-        
-        return new Promise((resolve) => {
-          const pythonProcess = spawn('python', [translatorScript, text], {
-            stdio: ['pipe', 'pipe', 'pipe']
-          });
-
-          let output = '';
-          let errorOutput = '';
-
-          pythonProcess.stdout.on('data', (data) => {
-            output += data.toString();
-          });
-
-          pythonProcess.stderr.on('data', (data) => {
-            errorOutput += data.toString();
-          });
-
-          pythonProcess.on('close', (code) => {
-            if (code === 0 && output.trim()) {
-              resolve({
-                success: true,
-                translatedText: output.trim()
-              });
-            } else {
-              console.warn('Translation failed, using fallback:', errorOutput);
-              resolve({
-                success: false,
-                error: errorOutput,
-                translatedText: fallbackTranslate(text)
-              });
-            }
-          });
-
-          pythonProcess.on('error', (err) => {
-            console.warn('Translation process error:', err);
-            resolve({
-              success: false,
-              error: err.message,
-              translatedText: fallbackTranslate(text)
-            });
-          });
-        });
-        
-      } catch (error) {
-        console.error('Translation error:', error);
-        return {
-          success: false,
-          error: error.message,
-          translatedText: fallbackTranslate(text)
-        };
-      }
-    });
-
-    function fallbackTranslate(text) {
-      const translations = {
-        'bus': 'বাস',
-        'number': 'নম্বর',
-        'boys': 'ছেলেদের',
-        'girls': 'মেয়েদের',
-        'for': 'জন্য',
-        'stand': 'স্ট্যান্ড',
-        'stands': 'স্ট্যান্ড',
-        'morning': 'সকাল',
-        'day': 'দিন',
-        'college': 'কলেজ',
-        'shift': 'শিফট',
-        'assignment': 'বরাদ্দ',
-        'assignments': 'বরাদ্দ',
-        'thank you': 'ধন্যবাদ',
-        'no buses': 'কোন বাস নেই',
-        'assigned': 'বরাদ্দ করা হয়েছে',
-        'has no stands': 'এর জন্য কোন স্ট্যান্ড নেই',
-        'bus number': 'বাস নম্বর',
-        'morning shift': 'সকালের শিফট',
-        'day shift': 'দিনের শিফট',
-        'college shift': 'কলেজ শিফট',
-        'bus assignments': 'বাস বরাদ্দ'
-      };
-
-      let translated = text.toLowerCase();
-      
-      for (const [english, bengali] of Object.entries(translations)) {
-        translated = translated.replace(new RegExp(english, 'gi'), bengali);
-      }
-      
-      return translated;
-    }
-
-    ipcMain.handle("generate-tts-announcement", async (event, { text, shift }) => {
-      try {
-        const { spawn } = require('child_process');
-        const path = require('path');
-        const fs = require('fs');
-        const os = require('os');
-        
-        const ttsScriptPath = path.join(process.cwd(), 'main.py');
-        
-        if (!fs.existsSync(ttsScriptPath)) {
-          throw new Error('TTS script not found');
-        }
-
-        const timestamp = Date.now();
-        const outputDir = path.join(os.tmpdir(), 'bus-announcements');
-        
-        if (!fs.existsSync(outputDir)) {
-          fs.mkdirSync(outputDir, { recursive: true });
-        }
-        
-        const outputFile = path.join(outputDir, `announcement_${shift}_${timestamp}.wav`);
-        
-        console.log('Generating TTS for Bengali text:', text);
-        
-        return new Promise((resolve, reject) => {
-          const pythonProcess = spawn('python', [ttsScriptPath, text], {
-            stdio: ['pipe', 'pipe', 'pipe'],
-            cwd: process.cwd()
-          });
-
-          let output = '';
-          let errorOutput = '';
-
-          pythonProcess.stdout.on('data', (data) => {
-            output += data.toString();
-          });
-
-          pythonProcess.stderr.on('data', (data) => {
-            errorOutput += data.toString();
-          });
-
-          pythonProcess.on('close', (code) => {
-            if (code === 0) {
-              const lines = output.split('\n');
-              let audioPath = null;
-              
-              for (const line of lines) {
-                if (line.includes('.wav') || line.includes('.mp3')) {
-                  const match = line.match(/([^\s]+\.(wav|mp3))/);
-                  if (match) {
-                    audioPath = match[1];
-                    break;
-                  }
-                }
-              }
-              
-              if (audioPath && fs.existsSync(audioPath)) {
-                console.log('TTS generated successfully:', audioPath);
-                resolve({
-                  success: true,
-                  audioPath: audioPath,
-                  message: 'Bengali TTS generated successfully'
-                });
-              } else {
-                reject(new Error('Audio file not found in TTS output'));
-              }
-            } else {
-              reject(new Error(`TTS generation failed: ${errorOutput}`));
-            }
-          });
-
-          pythonProcess.on('error', (err) => {
-            reject(new Error(`Failed to start TTS process: ${err.message}`));
-          });
-        });
-        
-      } catch (error) {
-        console.error('TTS announcement error:', error);
-        return {
-          success: false,
-          error: error.message
-        };
       }
     });
 

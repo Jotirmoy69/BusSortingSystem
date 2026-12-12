@@ -15,7 +15,6 @@ import {
   formatUnassignedSummary,
   SHIFT_TYPES,
 } from "../utils/sortEngine";
-import { getBusId } from "../utils/busUtils";
 import "../styles/primer.css";
 const MotionButton = motion.create(Button);
 
@@ -188,17 +187,6 @@ const Automation = () => {
       setLastResult(null);
     } finally {
       setIsRunning(false);
-    }
-  };
-
-  const handleRemove = (busOrId) => {
-    const busId = String(typeof busOrId === "object" ? getBusId(busOrId) : busOrId);
-    const config = getShiftConfig();
-    const setter = settersMap[config.setterKey];
-
-    if (setter) {
-      setter((prev) => (prev || []).filter((b) => getBusId(b) !== busId));
-      toast.success("Assignment removed");
     }
   };
 
@@ -390,8 +378,6 @@ const Automation = () => {
 
           <AssignmentTable
             assignedBuses={currentAssignments}
-            mode="automation"
-            onRemove={handleRemove}
           />
         </div>
       </main>
