@@ -405,6 +405,11 @@ const Settings = () => {
       return;
     }
 
+    if (updatedStandsCollege.some((stand) => stand.boys === "" || stand.girls === "")) {
+      toast.error("Fill in every student count");
+      return;
+    }
+
     try {
       const totalBoys = updatedStandsCollege.reduce(
         (acc, curr) => acc + Number(curr.boys || 0),
@@ -494,8 +499,8 @@ const Settings = () => {
   };
 
   const handleUpdateStandCountCollege = (index, type, value) => {
-    const newValue = parseInt(value);
-    if (isNaN(newValue)) return;
+    const newValue = value === "" ? "" : parseInt(value);
+    if (Number.isNaN(newValue)) return;
 
     setUpdatedStandsCollege((prev) =>
       prev.map((stand, i) =>
@@ -895,6 +900,11 @@ const Settings = () => {
       return;
     }
 
+    if (updatedStands.some((stand) => stand.boys === "" || stand.girls === "")) {
+      toast.error("Fill in every student count");
+      return;
+    }
+
     try {
       const totalBoys = updatedStands.reduce(
         (acc, curr) => acc + Number(curr.boys || 0),
@@ -988,8 +998,8 @@ const Settings = () => {
   };
 
   const handleUpdateStandCount = (index, type, value) => {
-    const newValue = parseInt(value);
-    if (isNaN(newValue)) return;
+    const newValue = value === "" ? "" : parseInt(value);
+    if (Number.isNaN(newValue)) return;
 
     setUpdatedStands((prev) =>
       prev.map((stand, i) =>
@@ -1010,6 +1020,11 @@ const Settings = () => {
 
     if (!updatedStandsMorning.length) {
       toast.error("Add at least one stand");
+      return;
+    }
+
+    if (updatedStandsMorning.some((stand) => stand.boys === "")) {
+      toast.error("Fill in every student count");
       return;
     }
 
@@ -1088,8 +1103,8 @@ const Settings = () => {
   };
 
   const handleUpdateStandCountMorning = (index, value) => {
-    const newValue = parseInt(value);
-    if (isNaN(newValue)) return;
+    const newValue = value === "" ? "" : parseInt(value);
+    if (Number.isNaN(newValue)) return;
 
     setUpdatedStandsMorning((prev) =>
       prev.map((stand, i) =>

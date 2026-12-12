@@ -27,6 +27,23 @@ let mongoServer;
 let client;
 let db;
 
+// Only one copy may run: two would share a database, and closing the first
+// would cut the second off. A second launch just brings the first one forward.
+if (!app.requestSingleInstanceLock()) {
+  app.exit(0);
+}
+
+app.on("second-instance", () => {
+  if (!mainWindow) return; // still starting; its window is about to appear
+  if (mainWindow.isDestroyed()) {
+    mainWindow = createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+});
+
 autoUpdater.autoDownload = true;
 autoUpdater.autoInstallOnAppQuit = true;
 autoUpdater.crossOriginHeaders = () => [];

@@ -164,8 +164,19 @@ const Manual = () => {
     setActiveGender("boys");
   }, [shift]);
 
+  const [pendingGenderMode, setPendingGenderMode] = useState(null);
+
   const changeGenderMode = (separate) => {
     if (separate === separateGender) return;
+    if (shiftConfig.assigned.length > 0) {
+      setPendingGenderMode({ separate });
+      return;
+    }
+    applyGenderMode(separate);
+  };
+
+  const applyGenderMode = (separate) => {
+    setPendingGenderMode(null);
     setSeparateGender(separate);
     setTempSelect(separate ? { boys: [], girls: [] } : []);
     setActiveGender("boys");
@@ -1026,6 +1037,15 @@ const Manual = () => {
         } : null}
         onCancel={() => setConfirmingClear(false)}
         onConfirm={handleReassign}
+      />
+      <ConfirmDeleteDialog
+        request={pendingGenderMode ? {
+          title: `${pendingGenderMode.separate ? "Separate" : "Combine"} boys and girls?`,
+          message: `Switching clears every bus assigned for ${getShiftLabel(shift)}. Saved assignments are not deleted.`,
+          confirmLabel: "Switch and clear",
+        } : null}
+        onCancel={() => setPendingGenderMode(null)}
+        onConfirm={() => applyGenderMode(pendingGenderMode.separate)}
       />
     </div>
   );
