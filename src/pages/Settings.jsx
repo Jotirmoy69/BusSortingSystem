@@ -9,7 +9,8 @@ import { FaArrowLeftLong, ImCross, IoClose, HiOutlineTrash, HiOutlineX, HiOutlin
 import React, { useEffect, useState, useRef } from "react";
 import DropdownMenuSelect from "../components/DropdownMenuSelect";
 import AudioLibrary from "../components/AudioLibrary";
-import { MediaPlay } from "@medusajs/icons";
+import { Eye, MediaPlay } from "@medusajs/icons";
+import useTableStyle from "../hooks/useTableStyle";
 import ShiftRoutePanel from "../components/ShiftRoutePanel";
 import ShiftUpdatePanel from "../components/ShiftUpdatePanel";
 import ImportDialog from "../components/ImportDialog";
@@ -73,6 +74,7 @@ const Settings = () => {
   const [buses, setBuses] = useState([]);
   const [pendingDelete, setPendingDelete] = useState(null); // { kind, name }
   const mainContentRef = useRef(null);
+  const [tableStyle, setTableStyle] = useTableStyle();
   const { setActiveBuses } = useAppContext();
   const tabs = [
     { id: 0, label: "Day Shift", icon: HiOutlineSun },
@@ -84,6 +86,7 @@ const Settings = () => {
     { id: 7, label: "College Update", icon: HiOutlinePencil },
     { id: 3, label: "Maintenance", icon: HiOutlineCog },
     { id: 8, label: "Audio", icon: MediaPlay },
+    { id: 9, label: "Appearance", icon: Eye },
   ];
 
   const selectTab = (id) => {
@@ -1549,6 +1552,24 @@ const Settings = () => {
                     Nuke Entire Database
                   </Button>
                 </div>
+              </motion.div>
+            )}
+            {isShow === 9 && (
+              <motion.div key="appearance" custom={direction} variants={panelVariants} initial="enter" animate="center" exit="exit">
+                <h1 className="pb-title pb-page-header">Appearance</h1>
+                <label className="pb-box p-4 flex items-center justify-between gap-4 cursor-pointer select-none">
+                  <span>
+                    <span className="block text-sm font-semibold">Primer table style</span>
+                    <span className="pb-muted block text-xs">Changes the look of the assignment tables, including the display window.</span>
+                  </span>
+                  <Switch
+                    checked={tableStyle === "primer"}
+                    onChange={(on) => setTableStyle(on ? "primer" : "classic")}
+                    className="pb-switch relative inline-flex h-5 w-9 shrink-0 items-center rounded-full"
+                  >
+                    <span className={`${tableStyle === "primer" ? "translate-x-4.5" : "translate-x-0.5"} inline-block h-4 w-4 rounded-full bg-white transition-transform duration-200`} />
+                  </Switch>
+                </label>
               </motion.div>
             )}
             {isShow === 8 && (
