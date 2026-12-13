@@ -25,15 +25,14 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15, ease: "easeOut" }}
+          // Without this the fade runs natively and flashes back for a frame on close.
+          onUpdate={() => {}}
           data-color-mode="light"
           className="pb pb-backdrop fixed inset-0 z-[100] flex items-center justify-center p-6"
           onClick={onCancel}
         >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15, ease: "easeOut" }}
+          {/* The backdrop fades this with it; a second fade here made the dialog blink on close. */}
+          <div
             className="pb-dialog max-w-md w-full p-5 relative"
             onClick={(e) => e.stopPropagation()}
           >
@@ -80,7 +79,7 @@ const ConfirmDeleteDialog = ({ request, onCancel, onConfirm }) => {
                 {shown?.confirmLabel ?? "Delete"}
               </Button>
             </div>
-          </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

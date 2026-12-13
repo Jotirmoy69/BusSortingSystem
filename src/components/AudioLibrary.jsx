@@ -4,6 +4,7 @@ import WaveSurfer from "wavesurfer.js";
 import RegionsPlugin from "wavesurfer.js/dist/plugins/regions.esm.js";
 import { Button } from "@astryxdesign/core/Button";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { ArrowUpTray, MediaPlay, MediaStopSolid, PauseSolid, PencilSquare, PlayMiniSolid, Trash } from "@medusajs/icons";
 import DropdownMenuSelect from "./DropdownMenuSelect";
 import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
@@ -51,6 +52,8 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
   const [playingClip, setPlayingClip] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [pendingAudioNuke, setPendingAudioNuke] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
   const [backupDialogOpen, setBackupDialogOpen] = useState(false);
   const [backupText, setBackupText] = useState("");
   const [backupStatus, setBackupStatus] = useState("");
@@ -169,6 +172,17 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
     : Number(second.createdAt || 0) - Number(first.createdAt || 0)
       || first.name.localeCompare(second.name, undefined, { numeric: true, sensitivity: "base" })
   );
+  // Selection follows the library, so ids of clips that are gone never count.
+  const selectedClips = clips.filter((clip) => selectedIds.has(clip.id));
+  const shownSelected = filteredClips.filter((clip) => selectedIds.has(clip.id)).length;
+  const toggleSelected = (ids, checked) => setSelectedIds((current) => {
+    const next = new Set(current);
+    for (const id of ids) {
+      if (checked) next.add(id);
+      else next.delete(id);
+    }
+    return next;
+  });
   const matchingBusNumber = (clipName) => availableBusNumbers.find((busNumber) => normalizeClipName(busNumber) === normalizeClipName(clipName));
 
   useEffect(() => {
@@ -478,6 +492,20 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
     }
   };
 
+  const confirmBulkDelete = async () => {
+    setPendingBulkDelete(false);
+    try {
+      for (const clip of selectedClips) {
+        if (playingClip === clip.id) toggleSavedPreview(clip);
+        await deleteAudioClip(clip.id);
+      }
+      setSelectedIds(new Set());
+    } catch (cause) {
+      setError(cause.message || "Could not delete the selected clips.");
+    }
+    await refresh();
+  };
+
   const confirmAudioNuke = async () => {
     try {
       wavesurfer.current?.stop();
@@ -516,6 +544,14 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
           : pendingDelete && { title: "Delete audio clip", name: pendingDelete.name }}
         onCancel={() => { setPendingDelete(null); setPendingAudioNuke(false); }}
         onConfirm={pendingAudioNuke ? confirmAudioNuke : confirmClipDelete}
+      />
+      <ConfirmDeleteDialog
+        request={pendingBulkDelete ? {
+          title: `Delete ${selectedClips.length} audio clip${selectedClips.length === 1 ? "" : "s"}?`,
+          message: "The selected recordings will be removed from your library. This cannot be undone.",
+        } : null}
+        onCancel={() => setPendingBulkDelete(false)}
+        onConfirm={confirmBulkDelete}
       />
       <header className="pb-page-header">
         <h1 className="pb-title">Audio library</h1>
@@ -592,8 +628,21 @@ const AudioLibrary = ({ availableStands = [], availableBusNumbers = [] }) => {
           {clips.length > 0 && <Button label={sortMode === "name" ? "Sort by time" : "Sort by name"} title={`Current order: ${sortMode === "name" ? "name, A to Z" : "time, newest first"}`} variant="secondary" size="sm" className="pb-btn" onClick={() => setSortMode((current) => current === "name" ? "time" : "name")} />}
         </header>
         {clips.length > 0 && <TextInput type="search" label="Search saved audio clips" isLabelHidden placeholder="Search by word or stand name (e.g. Aryabhat)" value={searchQuery} onChange={setSearchQuery} width="100%" />}
+        {filteredClips.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 px-4">
+          <CheckboxInput
+            label={normalizedSearch ? `Select all ${filteredClips.length} shown` : "Select all"}
+            value={shownSelected === 0 ? false : shownSelected === filteredClips.length ? true : "indeterminate"}
+            onChange={(checked) => toggleSelected(filteredClips.map((clip) => clip.id), checked)}
+          />
+          {selectedClips.length > 0 && <div className="flex items-center gap-2">
+            <p className="pb-muted text-sm">{selectedClips.length} selected</p>
+            <Button label="Clear selection" variant="secondary" size="sm" className="pb-btn" onClick={() => setSelectedIds(new Set())} />
+            <Button label="Delete selected" icon={<Trash />} variant="destructive" size="sm" className="pb-btn pb-btn-danger" isDisabled={bulkFiles.length > 0} onClick={() => setPendingBulkDelete(true)} />
+          </div>}
+        </div>}
         {clips.length ? filteredClips.length ? filteredClips.map((clip) => <div key={clip.id} className="pb-box flex flex-wrap items-center justify-between gap-3 px-4 py-2">
-          <div className="min-w-0"><p className="truncate text-sm font-semibold">{clip.name}</p><p className="pb-muted text-xs">Assigned to {({ greeting: "greeting", stand: "configured stand", digit: "bus number", bus: "the word Bus", number: "the word Number", girls: "girls", boys: "boys", word: "custom phrase" })[clip.assignmentType] || "word"}</p></div>
+          <CheckboxInput label={`Select ${clip.name}`} isLabelHidden value={selectedIds.has(clip.id)} onChange={(checked) => toggleSelected([clip.id], checked)} />
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{clip.name}</p><p className="pb-muted text-xs">Assigned to {({ greeting: "greeting", stand: "configured stand", digit: "bus number", bus: "the word Bus", number: "the word Number", girls: "girls", boys: "boys", word: "custom phrase" })[clip.assignmentType] || "word"}</p></div>
           <div className="flex gap-2"><Button label={playingClip === clip.id ? `Stop ${clip.name} preview` : `Play ${clip.name} preview`} icon={playingClip === clip.id ? <PauseSolid /> : <PlayMiniSolid />} isIconOnly title={playingClip === clip.id ? "Stop preview" : "Play preview"} variant="secondary" size="sm" className="pb-btn pb-btn-icon" onClick={() => toggleSavedPreview(clip)} />
             <Button label={`Edit ${clip.name}`} icon={<PencilSquare />} isIconOnly isDisabled={bulkFiles.length > 0} title="Edit audio clip" variant="secondary" size="sm" className="pb-btn pb-btn-icon" onClick={() => editClip(clip)} />
             <Button label={`Delete ${clip.name}`} icon={<Trash />} isIconOnly isDisabled={bulkFiles.length > 0} title="Delete audio clip" variant="destructive" size="sm" className="pb-btn pb-btn-icon pb-btn-danger" onClick={() => setPendingDelete(clip)} /></div>

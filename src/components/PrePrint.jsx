@@ -35,6 +35,8 @@ const PrePrint = ({ setprePrintShow }) => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15, ease: "easeOut" }}
+      // Without onUpdate the fade runs natively and flashes for a frame.
+      onUpdate={() => {}}
       className="pb-backdrop fixed inset-0 z-[100] flex items-center justify-center p-6"
       onClick={() => setprePrintShow(false)}
     >
