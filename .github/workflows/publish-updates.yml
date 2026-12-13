@@ -2,9 +2,8 @@ name: Publish Windows updates
 
 on:
   push:
-    branches:
-      - main
-  workflow_dispatch:
+    tags:
+      - "v*"
 
 permissions:
   contents: write
@@ -28,8 +27,8 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Assign a unique release version
-        run: node scripts/set-release-version.mjs
+      - name: Verify release tag matches app version
+        run: node -e "const p=require('./package.json'); if (process.env.GITHUB_REF_NAME !== 'v'+p.version) throw new Error('Release tag must match package.json version')"
 
       - name: Install dependencies
         run: npm ci

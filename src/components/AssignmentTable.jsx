@@ -220,7 +220,7 @@ const AssignmentTable = ({
 
   return (
     <div
-      className={`w-full ${tableClass}`}
+      className={`w-full ${tableClass} ${isNew ? "at-display" : ""}`}
       data-color-mode={tableStyle === "primer" ? "light" : undefined}
       data-astryx-theme={tableStyle === "classic" ? "neutral" : undefined}
     >

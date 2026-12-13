@@ -272,6 +272,11 @@
 .at-primer .at-bar-over { background: var(--base-color-scale-red-5); }
 .at-primer .at-float { border: 1px solid var(--pb-border); border-radius: var(--pb-radius); }
 
+/* ---------- Display window: read from a distance ---------- */
+/* Every other row is shaded and each row is ruled off, so the eye keeps to one bus. */
+.pb .at-display .at-table tbody td { border-bottom: 2px solid color-mix(in srgb, var(--pb-text) 30%, transparent); }
+.pb .at-display .at-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--pb-link) 16%, var(--pb-canvas)); }
+
 /* Icon and text passed together as button children stay on one line. */
 .pb .pb-btn svg { display: inline-block; vertical-align: -0.125em; }
 .pb .pb-btn svg + span { margin-left: 0.375rem; }
