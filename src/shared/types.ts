@@ -166,6 +166,8 @@ export interface StopTimestamp {
 
 /** The parts of an assigned bus that an announcement is built from. */
 export interface AnnouncedBus {
+  /** 2 when the bus runs this on a second trip. */
+  trip?: number
   number: string
   gender?: string | null
   stands: { route?: string | null; name: string; originalName?: string; gender?: string | null }[]

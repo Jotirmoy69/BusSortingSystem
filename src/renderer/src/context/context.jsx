@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { dateKey, readPlans, saveTables, tablesOf } from "../components/timetable/plans";
 
 const AppContext = createContext();
 
@@ -7,7 +8,9 @@ export const AppProvider = ({ children }) => {
   // Active shifts from the database, in their sort order. A shift's key is String(id).
   const [shifts, setShifts] = useState([]);
   const [routesByShift, setRoutesByShift] = useState({});
-  const [assignments, setAssignments] = useState({});
+  // Classic and Timetable mode share these tables. They belong to one date.
+  const [planDate, setPlanDate] = useState(() => dateKey());
+  const [assignments, setAssignments] = useState(() => tablesOf(readPlans()[dateKey()]));
   // Merged-shift days, keyed by pair ("2+3"): { assignments, counts }
   const [mergePlans, setMergePlans] = useState({});
 
@@ -28,6 +31,15 @@ export const AppProvider = ({ children }) => {
     setAssignments((prev) => ({ ...prev, [key]: typeof next === "function" ? next(prev[key] || []) : next }));
   }, []);
 
+  useEffect(() => {
+    saveTables(planDate, assignments);
+  }, [planDate, assignments]);
+
+  const showDay = useCallback((date) => {
+    setPlanDate(date);
+    setAssignments(tablesOf(readPlans()[date]));
+  }, []);
+
   return (
     <AppContext.Provider
       value={{
@@ -36,6 +48,8 @@ export const AppProvider = ({ children }) => {
         shifts,
         routesByShift,
         loadShiftData,
+        planDate,
+        showDay,
         assignments,
         setAssignments,
         setShiftAssignments,

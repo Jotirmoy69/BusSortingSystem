@@ -5,7 +5,9 @@ import { Switch } from "@headlessui/react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { readFirstSheetRows, rowsToBuses } from "../utils/excel";
 import { useAppContext } from "../context/context";
-import { FaArrowLeftLong, HiOutlineTrash, HiOutlineClock, HiOutlineAcademicCap, HiOutlineTruck, HiOutlineCog } from "../components/MedusaIcons";
+import { HiOutlineTrash, HiOutlineClock, HiOutlineAcademicCap, HiOutlineTruck, HiOutlineCog } from "../components/MedusaIcons";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import useNarrow from "../hooks/useNarrow";
 import React, { useEffect, useState, useRef } from "react";
 import DropdownMenuSelect from "../components/DropdownMenuSelect";
 import DataBackup from "../components/settings/DataBackup";
@@ -18,12 +20,17 @@ import { deletePresetsOfShift } from "../hooks/usePresets";
 import ImportDialog from "../components/ImportDialog";
 import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
 import { panelVariants } from "../components/panelMotion";
+import AppNav from "../components/AppNav";
 import "../styles/primer.css";
 
 
 const Settings = () => {
   const navigate = useNavigate();
   const [isShow, setIsShow] = useState(0);
+  // the sidebar folds to icons when the window is narrow, or on request
+  const narrow = useNarrow(900);
+  const [folded, setFolded] = useState(null);
+  const collapsed = folded ?? narrow;
   const [direction, setDirection] = useState(1);
   const [dummy2, setDummy2] = useState(false);
   const [busNumber, setBusNumber] = useState("");
@@ -207,7 +214,7 @@ const Settings = () => {
       ref={mainContentRef}
       tabIndex="-1"
       data-color-mode="light"
-      className="pb pb-page flex min-h-screen"
+      className="pb pb-page flex flex-col h-screen"
     >
       <MotionConfig reducedMotion="user">
       <ConfirmDeleteDialog
@@ -225,59 +232,49 @@ const Settings = () => {
         onConfirm={handleResetDatabase}
       />
 
+      <AppNav
+        title="Settings"
+        tools={
+          <>
+            {isShow === 2 && (
+              <Button label="Import Fleet (.xlsx)" variant="secondary" size="sm" onClick={() => setDummy2(true)} />
+            )}
+            <Button label="Planner" variant="primary" size="sm" onClick={() => navigate("/manual")} />
+          </>
+        }
+      />
+      <div className="flex flex-1 min-h-0">
       {/* Navigation (Sidebar) */}
-      <aside className="pb-sidebar w-64 sm:w-72 fixed h-screen z-20 flex flex-col">
-        <div className="px-5 py-4 flex items-center gap-3">
-          <div className="pb-box w-12 h-12 p-1.5 shrink-0">
-            <img src="bcpsc.png" alt="Logo" className="w-full h-full object-contain" />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold">System Config</h2>
-            <p className="pb-muted text-xs">Management Portal</p>
-          </div>
-        </div>
-
-        <nav className="flex-1 px-3 py-2 overflow-y-auto no-scrollbar">
+      <aside className={`pb-sidebar ${collapsed ? "w-14" : "w-56"} shrink-0 flex flex-col transition-[width] duration-200`}>
+        <nav className={`flex-1 ${collapsed ? "px-2" : "px-3"} py-2 overflow-y-auto no-scrollbar`}>
           <div className="space-y-0.5">
-            <p className="pb-nav-heading">Transport</p>
+            {!collapsed && <p className="pb-nav-heading">Transport</p>}
           {tabs.slice(0, 2).map((tab) => (
               <Button label={tab.label} variant="ghost" size="md"
               key={tab.id}
               onClick={() => selectTab(tab.id)}
-              icon={React.createElement(tab.icon, { size: 16 })}
+              icon={React.createElement(tab.icon, { size: 16 })} isIconOnly={collapsed} tooltip={collapsed ? tab.label : undefined}
               className={`pb-nav-item ${isShow === tab.id ? "pb-nav-item--active" : ""}`}
               />
           ))}
           </div>
 
           <div className="mt-5 space-y-0.5">
-            <p className="pb-nav-heading">Configuration</p>
+            {!collapsed && <p className="pb-nav-heading">Configuration</p>}
             {tabs.slice(2).map((tab) => (
               <Button label={tab.label} variant="ghost" size="md"
               key={tab.id}
               onClick={() => selectTab(tab.id)}
-              icon={React.createElement(tab.icon, { size: 16 })}
+              icon={React.createElement(tab.icon, { size: 16 })} isIconOnly={collapsed} tooltip={collapsed ? tab.label : undefined}
               className={`pb-nav-item ${isShow === tab.id ? "pb-nav-item--active" : ""}`}
               />
             ))}
           </div>
         </nav>
-
-        <div className="p-3">
-          <Button size="md"
-            label="Exit Settings"
-            onClick={() => navigate("/")}
-            variant="primary"
-            icon={<FaArrowLeftLong />}
-            className="pb-btn pb-btn-block"
-          >
-            Exit Settings
-          </Button>
-      </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 ml-64 sm:ml-72 min-h-screen relative">
+      <main className="flex-1 min-w-0 overflow-y-auto relative">
         <div className="mx-auto max-w-5xl px-6 py-8">
       <AnimatePresence mode="wait" custom={direction} initial={false}>
             {(isShow === 0 || isShow === 1) && (
@@ -303,12 +300,6 @@ const Settings = () => {
                     <h1 className="pb-title">Fleet Assets</h1>
                     <p className="pb-subtitle">Manage your transport vehicles and operational capacity</p>
                   </div>
-                  <Button label="Import Fleet (.xlsx)" variant="secondary" size="md"
-                    onClick={() => setDummy2(true)}
-                    className="pb-btn"
-                  >
-                    Import Fleet (.xlsx)
-                  </Button>
                 </div>
 
                 <div className="space-y-8">
@@ -469,6 +460,7 @@ const Settings = () => {
       </AnimatePresence>
         </div>
       </main>
+      </div>
 
 
       <ImportDialog isOpen={dummy2} onClose={() => setDummy2(false)} label="Upload Buses XLSX" onFile={handleBusUpload} />

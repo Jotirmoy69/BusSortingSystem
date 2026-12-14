@@ -80,6 +80,8 @@
 
 .pb .pb-sidebar { background: var(--pb-subtle); border-right: 1px solid var(--pb-border-muted); }
 .pb .pb-nav-heading { padding: 0 0.75rem; margin-bottom: 0.375rem; font-size: 0.75rem; font-weight: 600; color: var(--pb-text-muted); }
+.pb .pb-board { background: var(--pb-subtle); color: var(--pb-text); }
+.pb .pb-appbar { background: var(--pb-subtle); border-bottom: 1px solid var(--pb-border-muted); }
 .pb .pb-topbar { background: var(--pb-canvas); border-bottom: 1px solid var(--pb-border-muted); }
 
 .pb .pb-box { background: var(--pb-canvas); border: 1px solid var(--pb-border-muted); border-radius: var(--pb-radius); }
@@ -253,8 +255,6 @@
   font-family: "Saans", sans-serif;
 }
 .pb .at-classic ::selection { background: #dfe4ff; color: #28336e; }
-.pb .at-classic button:not(:disabled):hover { transform: translateY(-1px); }
-.pb .at-classic button:not(:disabled):active { transform: scale(0.965) translateY(0); }
 
 /* ---------- Assignment table, Primer look ---------- */
 .at-primer .at-toolbar { border: 1px solid var(--pb-border-muted); border-radius: var(--pb-radius); background: var(--pb-subtle) !important; }

@@ -9,6 +9,7 @@ Electron + React 19 + SQLite (better-sqlite3, drizzle) desktop app that assigns 
 - `src/main/{db,repositories,services,ipc}`: backend, TypeScript
 - `src/preload`: typed `window.api` (`bus`, `route`, `stop`, `shift`, `data`, ...)
 - `src/shared/types.ts`: types for both sides
+- Planner screens (`pages/Manual.jsx`, `pages/Automation.jsx`, `components/planner/PlannerFrame.jsx`) follow the three-panel layout of `schoolbusmanagement`. There is no overload control on them; overload comes from shift settings.
 - `src/renderer/src`: React UI, mostly JSX. New screens are TSX in `components/settings/`
 - `assets/`: icon, images, fonts, voice clips, sample Excel files
 
@@ -29,6 +30,14 @@ Electron + React 19 + SQLite (better-sqlite3, drizzle) desktop app that assigns 
 - Shift key in the renderer is `String(shift.id)`; a merged pair is `"2+3"`.
 - Never edit an existing migration; append a new one.
 
+## Timetable mode
+
+- Second mode beside Classic (`localStorage` "app.mode"); same data. Screen is `pages/Timetable.jsx`, board is `components/timetable/Board.jsx`.
+- `utils/timetable.js` plans a day: one table per shift for both trips, a bus is booked for the route's round trip plus 5 minutes, second trips must be back by the shift's "back at school" time.
+- A bus is identified by its number (`bus.id ?? bus.number`); buses from the database have no `id`.
+- Dated plans are in `localStorage` "timetable.plans". Classic mode's `assignments` are the tables of one date of these plans (`context.planDate`), so both modes stay in step. Route round trip uses `inboundMinutes`/`outboundMinutes`, 40 when empty.
+- Announcements and `components/RouteSheet.tsx` share rows from `shared/routeSheet.ts`, so both have the same order.
+
 ## Voice announcements
 
 - Follows `raiyanruhan/schoolbusmanagement`: one greeting, one clip per route (each stop marked on its waveform), one per bus, one each for boys, girls and mixed.
@@ -46,7 +55,8 @@ Electron + React 19 + SQLite (better-sqlite3, drizzle) desktop app that assigns 
 
 - Shifts come from the database. Do not hardcode shift names or ids. The only names are the editable seeds in `src/main/db/seed.ts`.
 - Do not rewrite or re-case stand names: announcements match assigned stands to route stops by name.
-- Do not change the bus assignment algorithm (`utils/busPacker.js`).
+- Assignment is `utils/routePlanner.js`: exact split of each route in stop order, seeded search for which bus serves it. Same data must give the same result. Change it only when asked, and run `node scripts/check-sort.mjs` after.
+- A shift's overload is the extra allowed on the largest bus; smaller buses get the same share of seats (`busLimit`).
 - Every multi-row write runs in one transaction.
 - Commit or push only when asked, with no `Co-Authored-By` line.
 

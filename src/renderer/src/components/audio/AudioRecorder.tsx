@@ -174,7 +174,7 @@ export default function AudioRecorder({ type, refId, existingClip, onSaved, stop
     return (
       <VStack gap={2}>
         <HStack gap={2} align="center">
-          <Text weight="semibold">{paused ? 'Paused' : 'Recording…'} {seconds(elapsed)}</Text>
+          <Text weight="semibold">{paused ? 'Paused' : 'Recording...'} {seconds(elapsed)}</Text>
           <Button label={paused ? 'Resume' : 'Pause'} size="sm" icon={paused ? <Play size={14} /> : <Pause size={14} />} onClick={togglePause} />
           <Button label="Stop" size="sm" variant="destructive" icon={<Square size={14} />} onClick={() => recordRef.current?.stopRecording()} />
         </HStack>

@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { Button } from "@astryxdesign/core/Button";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import DropdownMenuSelect from "./DropdownMenuSelect";
+import RouteSheet from "./RouteSheet";
 import useTableStyle from "../hooks/useTableStyle";
 
 const AssignmentTable = ({
@@ -21,7 +23,12 @@ const AssignmentTable = ({
   const [countdown, setCountdown] = useState(null);  
   const [isOverflowing, setIsOverflowing] = useState(false);
   const [atBottom, setAtBottom] = useState(false);
-  const [isChecked, setIsChecked] = useState(true);
+  const [view, setView] = useState(() => localStorage.getItem("assignmentView") || "stands");
+  const showSheet = view === "stands" && assignedBuses.length > 0;
+
+  useEffect(() => {
+    localStorage.setItem("assignmentView", view);
+  }, [view]);
  
   const [fontSize, setFontSize] = useState(() => {
     return localStorage.getItem("tableFontSize") || "text-base";
@@ -213,87 +220,22 @@ const AssignmentTable = ({
     return () => clearTimeout(reset);
   }, [countdown, isNew, isOverflowing]);
 
-  const handleChange = () => {
-    setIsChecked(!isChecked);
-    console.log(isChecked);
-  };
-
   return (
     <div
-      className={`w-full ${tableClass} ${isNew ? "at-display" : ""}`}
+      className={`w-full ${tableClass} ${isNew ? "at-display flex flex-1 min-h-0 flex-col" : ""}`}
       data-color-mode={tableStyle === "primer" ? "light" : undefined}
       data-astryx-theme={tableStyle === "classic" ? "neutral" : undefined}
     >
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        {isChecked && (
-          <div className="at-toolbar flex items-center gap-6 p-1.5 bg-slate-100 rounded-2xl">
-            <div className="flex items-center gap-3 px-3">
-              <label className="at-label text-xs font-bold uppercase tracking-wider text-slate-500">Bus ID Font:</label>
-              <DropdownMenuSelect
-                label="Bus ID Font"
-                value={fontSize}
-                onChange={setFontSize}
-                width="auto"
-                options={[
-                  { value: "text-sm", label: "Small" },
-                  { value: "text-base", label: "Medium" },
-                  { value: "text-lg", label: "Large" },
-                  { value: "text-3xl", label: "Extra Large" },
-                ]}
-              />
-            </div>
-
-            <div className="w-px h-4 bg-slate-300"></div>
-
-            <div className="flex items-center gap-3 px-3">
-              <label className="at-label text-xs font-bold uppercase tracking-wider text-slate-500">Stands Font:</label>
-              <DropdownMenuSelect
-                label="Stands Font"
-                value={standFontSize}
-                onChange={setStandFontSize}
-                width="auto"
-                options={[
-                  { value: "text-xs", label: "Extra Small" },
-                  { value: "text-sm", label: "Small" },
-                  { value: "text-base", label: "Medium" },
-                  { value: "text-lg", label: "Large" },
-                  { value: "text-3xl", label: "Extra Large" },
-                ]}
-              />
-            </div>
-
-            {hasGenderTags && (
-              <>
-                <div className="w-px h-4 bg-slate-300"></div>
-
-                <div className="flex items-center gap-3 px-3">
-                  <label className="at-label text-xs font-bold uppercase tracking-wider text-slate-500">Boys/Girls Font:</label>
-                  <DropdownMenuSelect
-                    label="Boys/Girls Font"
-                    value={genderFontSize}
-                    onChange={setGenderFontSize}
-                    width="auto"
-                    options={[
-                      { value: "text-[10px]", label: "Tiny" },
-                      { value: "text-xs", label: "Small" },
-                      { value: "text-sm", label: "Medium" },
-                      { value: "text-lg", label: "Large" },
-                      { value: "text-3xl", label: "Extra Large" },
-                    ]}
-                  />
-                </div>
-              </>
-            )}
-          </div>
-        )}
-      </div>
  
       <div
         ref={scrollRef}
-        className={`at-box relative overflow-x-auto rounded-2xl sm:rounded-3xl border border-slate-200/60 bg-white shadow-sm scroll-camo no-scrollbar ${
-          isNew ? (isChecked ? "h-[70vh] sm:h-[75vh] md:h-[85vh]" : "h-[75vh] sm:h-[80vh] md:h-[90vh]") : ""
+        className={`at-box relative overflow-x-auto border border-slate-200/60 bg-white shadow-sm scroll-camo no-scrollbar ${
+          isNew ? "flex-1 min-h-0 overflow-y-auto" : ""
         }`}
       >
+        {showSheet ? (
+          <RouteSheet assignedBuses={assignedBuses} standClass={standFontSize} busClass={fontSize} />
+        ) : (
         <motion.table
           className={`at-table w-full border-collapse ${
             isNew ? "text-lg md:text-xl" : "text-sm"
@@ -304,15 +246,15 @@ const AssignmentTable = ({
         >
           <thead>
             <tr className="bg-slate-50/80 border-b border-slate-200/60">
-              <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-500">Bus Information</th>
+              <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-sm font-normal text-slate-500">Bus Information</th>
               {showStats && (
                 <>
-                  <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-500">Capacity</th>
-                  <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-500">Assigned</th>
-                  <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-500">Utilization</th>
+                  <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-sm font-normal text-slate-500">Capacity</th>
+                  <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-sm font-normal text-slate-500">Assigned</th>
+                  <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-sm font-normal text-slate-500">Utilization</th>
                 </>
               )} 
-              <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-500">Stands Coverage</th>
+              <th className="px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 text-left text-sm font-normal text-slate-500">Stands Coverage</th>
             </tr>
           </thead>
 
@@ -419,34 +361,14 @@ const AssignmentTable = ({
             )}
           </tbody>
         </motion.table>
+        )}
       </div>
 
-      {isNew && countdown !== null && isOverflowing && (
-        <div className="at-float fixed bottom-12 right-12 glass border border-slate-200 px-6 py-3 rounded-2xl shadow-xl z-50 flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></div>
-          <span className="text-sm font-bold text-slate-700 uppercase tracking-wider">
-            {atBottom ? "Resetting" : "Scrolling"} in {countdown}s
-          </span>
-        </div>
-      )}
 
       {location.pathname === "/new" && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-4 text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">
-          <span>Developed By Jotirmoy</span>
-          <span className="w-1 h-1 rounded-full bg-slate-300"></span>
-          <span>Designed By Raiyan</span>
-          <span className="w-1 h-1 rounded-full bg-slate-300"></span>
-          <div className="flex items-center gap-1">
-            <span>Copyright</span>
-            <Button label="Toggle table controls" variant="ghost" size="md" 
-              onClick={handleChange} 
-              className={`transition-all duration-300 ${isChecked ? "text-indigo-600" : ""}`}
-            >
-              ©
-            </Button>
-            <span>2025</span>
-          </div>
-        </div>
+        <footer className="shrink-0 pt-2 text-center text-sm">
+          This Application is Developed By hylith.com
+        </footer>
       )}
     </div>
   );

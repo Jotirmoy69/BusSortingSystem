@@ -63,8 +63,8 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve, showRe
         )}
         <p className="pb-muted text-xs mt-0.5">
           <span className="font-semibold">{getShiftLabel(preset.shift, shifts)}</span>
-          {" · "}
-          {preset.assignments.length} buses · {students} students
+          {", "}
+          {preset.assignments.length} buses, {students} students
         </p>
       </div>
 
@@ -147,7 +147,7 @@ const PresetPanel = ({
 
     {presets.length === 0 ? (
       <p className="pb-muted text-sm py-3">
-        Nothing saved yet. Assign some buses, then save them here.
+        Assign some buses, then save them here.
       </p>
     ) : (
       <ul className="max-h-72 overflow-y-auto custom-scrollbar">

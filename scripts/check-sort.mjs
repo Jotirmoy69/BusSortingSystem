@@ -3,7 +3,7 @@ import { createServer } from "vite";
 const v = await createServer({ optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
 const { readFirstSheetRows, rowsToRoutes, rowsToBuses, rowsToGeography, rowsToShiftSheet } = await v.ssrLoadModule("/src/renderer/src/utils/excel.js");
 const { runSort } = await v.ssrLoadModule("/src/renderer/src/utils/sortEngine.js");
-const { packItems } = await v.ssrLoadModule("/src/renderer/src/utils/busPacker.js");
+const { busLimit } = await v.ssrLoadModule("/src/renderer/src/utils/routePlanner.js");
 const file = (p) => ({ arrayBuffer: async () => { const b = fs.readFileSync("assets/data/" + p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } });
 const buses = rowsToBuses(await readFirstSheetRows(file("1--Bus Data.xlsx")));
 const shifts = [["morning", "2--Morning Shift Stands Data.xlsx", false, 27, "COMBINED"], ["day", "3--Day Shift Stands Data.xlsx", true, 10, "SEPARATED"], ["college", "4--College Stands Data.xlsx", true, 10, "SEPARATED"]];
@@ -16,7 +16,8 @@ for (const [type, f, g, overload, genderMode] of shifts) {
   let placedStudents = 0;
   for (const a of r.assignments) {
     if (seen.has(a.id)) fail("bus used twice " + a.id); seen.add(a.id);
-    if (a.assigned > a.capacity + overload) fail("overcapacity " + a.id);
+    if (a.assigned > busLimit(a.capacity, overload, Math.max(...buses.map((b) => Number(b.capacity))))) fail("overcapacity " + a.id);
+    if (a.stands.some((s, i) => i && s.order < a.stands[i - 1].order)) fail("stops out of route order " + a.id);
     if (a.stands.reduce((s, x) => s + x.total, 0) !== a.assigned) fail("assigned mismatch " + a.id);
     if (a.stands.some((s) => s.route !== a.route)) fail("mixed routes " + a.id);
     if (g && a.stands.some((s) => s.gender !== a.gender)) fail("mixed genders " + a.id);

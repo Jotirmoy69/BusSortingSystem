@@ -245,7 +245,7 @@ export default function RouteManagement() {
                 <ListItem
                   key={route.id}
                   label={route.name}
-                  description={`${plural(route.stops.length, 'stop')}${route.isActive ? '' : ' · inactive'}`}
+                  description={`${plural(route.stops.length, 'stop')}${route.isActive ? '' : ', inactive'}`}
                   startContent={<Token label={route.color} isLabelHidden color={route.color} />}
                   isSelected={route.id === selected.id}
                   onClick={() => setSelectedId(route.id)}
@@ -261,7 +261,7 @@ export default function RouteManagement() {
                   <Heading level={2}>{selected.name}</Heading>
                   {selected.nameBn && <Text type="supporting">{selected.nameBn}</Text>}
                   <Text type="supporting">
-                    Inbound {selected.inboundMinutes} min · Outbound {selected.outboundMinutes} min
+                    Inbound {selected.inboundMinutes} min, Outbound {selected.outboundMinutes} min
                   </Text>
                   {selected.notes && <Text type="supporting">{selected.notes}</Text>}
                 </VStack>
@@ -292,7 +292,7 @@ export default function RouteManagement() {
                       key={stop.id}
                       itemKey={stop.id}
                       label={stop.name}
-                      description={[stop.nameBn, !stop.isActive && 'Inactive'].filter(Boolean).join(' · ') || undefined}
+                      description={[stop.nameBn, !stop.isActive && 'Inactive'].filter(Boolean).join(', ') || undefined}
                       endContent={
                         <HStack gap={2} vAlign="center">
                           <Switch

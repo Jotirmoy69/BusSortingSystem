@@ -117,7 +117,6 @@ body {
 }
 
 .premium-card:hover {
-  transform: translateY(-2px);
   box-shadow: 0_12px_40px_rgb(0,0,0,0.08);
 }
 
@@ -135,12 +134,6 @@ body {
 
 .premium-button-primary:hover {
   @apply bg-indigo-700 shadow-indigo-300;
-  transform: translateY(-1px) scale(1.02);
-}
-
-.premium-button-primary:active {
-  transform: translateY(0) scale(0.98);
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .premium-button-secondary {
@@ -151,34 +144,6 @@ body {
 
 .premium-button-secondary:hover {
   @apply border-slate-300 bg-slate-50;
-  transform: translateY(-1px) scale(1.02);
-}
-
-.premium-button-secondary:active {
-  transform: translateY(0) scale(0.98);
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeInScale {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 @keyframes shimmer {
@@ -188,14 +153,6 @@ body {
   100% {
     background-position: 1000px 0;
   }
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.animate-fade-in-scale {
-  animation: fadeInScale 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 * {
@@ -218,9 +175,6 @@ button, a, input, select, textarea, [role="button"] {
   transition: background-color .2s var(--ease-smooth), color .2s var(--ease-smooth), border-color .2s var(--ease-smooth),
     box-shadow .25s var(--ease-smooth), transform .22s var(--ease-smooth), opacity .2s var(--ease-smooth);
 }
-button:not(:disabled):hover, [role="button"]:not(:disabled):hover { transform: translateY(-1px); }
-button:not(:disabled):active, [role="button"]:not(:disabled):active { transform: scale(.965) translateY(0); transition-duration: .12s; transition-timing-function: var(--ease-snap); }
-button:disabled, [role="button"][aria-disabled="true"] { transform: none; }
 .squircle, .premium-card { border-radius: 1.25rem; }
 .squircle { filter: url(#SkiperSquiCircleFilterLayout); }
 .squircle { overflow: clip; }
@@ -229,11 +183,11 @@ button:disabled, [role="button"][aria-disabled="true"] { transform: none; }
 .squircle.scroll-camo { overflow-x: auto; overflow-y: auto; }
 .glass { background: color-mix(in srgb, var(--card) 78%, transparent); border-color: color-mix(in srgb, var(--border) 72%, transparent); backdrop-filter: blur(24px) saturate(145%); -webkit-backdrop-filter: blur(24px) saturate(145%); overflow: hidden; }
 .premium-card { background: var(--card); border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); box-shadow: var(--shadow-soft); transition: transform .35s var(--ease-smooth), box-shadow .35s var(--ease-smooth), border-color .25s var(--ease-smooth); }
-.premium-card:hover { border-color: #d5d9e4; box-shadow: 0 24px 70px rgba(33,37,48,.1); transform: translateY(-2px); }
+.premium-card:hover { border-color: #d5d9e4; box-shadow: 0 24px 70px rgba(33,37,48,.1); }
 .premium-input { width: 100%; border: 1px solid var(--input); background: var(--card); color: var(--foreground); border-radius: 1rem; padding: .72rem .9rem; outline: none; transition: border-color .2s var(--ease-smooth), box-shadow .25s var(--ease-smooth); }
 .premium-input:focus { border-color: var(--ring); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 16%, transparent); }
 .premium-button-primary { border: 0; border-radius: 1rem; background: var(--primary-blue); color: white; font-weight: 650; box-shadow: 0 10px 22px rgba(89,105,217,.2); transition: .2s ease; }
-.premium-button-primary:hover { background: #4e5ecb; transform: translateY(-1px); }
+.premium-button-primary:hover { background: #4e5ecb; }
 .premium-button-secondary { border-radius: 1rem; border: 1px solid var(--border); background: var(--card); color: var(--foreground); transition: .2s ease; }
 .premium-button-secondary:hover { background: var(--muted); border-color: #cfd3db; }
 .import-action { min-height: 2.25rem; padding: .45rem .85rem; border-radius: 999px; border-color: #d7dbea !important; color: #6373dc !important; font-size: .95rem; font-weight: 500; letter-spacing: -.01em; box-shadow: none; white-space: nowrap; }
@@ -258,3 +212,12 @@ button:disabled, [role="button"][aria-disabled="true"] { transform: none; }
 .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
 .custom-scrollbar::-webkit-scrollbar-thumb { background: #c7c7d1; border-radius: 10px; }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #a5a5b3; }
+
+/* Nothing slides, grows or fades into place. Only colour changes are eased;
+   this also covers the dialogs, menus and toasts of the UI libraries. */
+*, *::before, *::after {
+  transition-property: color, background-color, border-color, box-shadow !important;
+  transition-duration: 120ms !important;
+  transition-timing-function: ease-out !important;
+  transition-delay: 0s !important;
+}

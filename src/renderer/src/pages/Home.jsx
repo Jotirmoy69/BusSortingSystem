@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useAppContext } from "../context/context";
@@ -11,10 +11,13 @@ import Announcements from "../components/audio/Announcements";
 import { getMergedPlans } from "../utils/mergeShifts";
 import SavedAssignments from "../components/SavedAssignments";
 import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
+import AppNav from "../components/AppNav";
+import { dateKey } from "../components/timetable/plans";
 import "../styles/primer.css";
 const MotionButton = motion.create(Button);
 
-const Home = () => {
+const Home = ({ onTimetable }) => {
+  const navigate = useNavigate();
   const printRef = useRef();
   const [prePrintShow, setprePrintShow] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
@@ -29,6 +32,7 @@ const Home = () => {
     setAssignments,
     mergePlans,
     setMergePlans,
+    planDate,
   } = useAppContext();
 
   // Every shift, plus any merged day that has buses assigned.
@@ -41,7 +45,7 @@ const Home = () => {
 
   const handleCheckForUpdates = async () => {
     setCheckingUpdate(true);
-    setUpdateMessage("Checking for updates…");
+    setUpdateMessage("Checking for updates...");
     try {
       const result = await window.api.update.check();
       if (result.status === "available") {
@@ -142,82 +146,35 @@ const Home = () => {
   return (
     <div className="pb pb-page min-h-screen" data-color-mode="light">
       <MotionConfig reducedMotion="user">
-      <nav className="pb-topbar fixed top-0 left-0 right-0 z-50 h-14 px-4 md:px-6 flex justify-between items-center">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="pb-box w-9 h-9 p-1">
-            <img src="./bcpsc.png" className="w-full h-full object-contain" alt="BCPSC Logo" />
-          </div>
-          <h1 className="text-base font-semibold hidden sm:block">
-            Bus Management System
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-1 sm:gap-2">
-          <MotionButton label="Clear assignments" variant="secondary" size="md"
+      <AppNav tools={<>
+          <Button label="Clear assignments" variant="ghost" size="sm"
             onClick={() => setConfirmingClear(true)}
             isDisabled={!hasAssignments}
-            whileTap={{ scale: 0.98 }}
-            transition={{ duration: 0.12, ease: "easeOut" }}
-            className="pb-btn"
-            title="Remove all assignments from every table. Saved assignments are kept."
+            tooltip="Remove all assignments from every table. Saved assignments are kept."
           />
-          <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.12, ease: "easeOut" }}>
-            <Link
-              to={"/manual"}
-              className="pb-btn"
-            >
-              Manual
-            </Link>
-          </motion.div>
-          <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.12, ease: "easeOut" }}>
-            <Link
-              to={"/automation"}
-              className="pb-btn pb-btn-primary"
-            >
-              Automatic
-            </Link>
-          </motion.div>
-          
-          <div className="h-5 w-px bg-[var(--pb-border-muted)] mx-1"></div>
-          
-          <MotionButton label="Display Options" variant="ghost" size="md" icon={<Eye className="h-4 w-4" />} isIconOnly
-            onClick={handleClick}
-            transition={{ duration: 0.12, ease: "easeOut" }}
-            className="pb-btn pb-btn-icon"
-            title="Display Options"
+          <Button label="Display options" variant="ghost" size="sm" icon={<Eye className="h-4 w-4" />} isIconOnly
+            onClick={handleClick} tooltip="Display options"
           />
-          <MotionButton label="Export PDF" variant="secondary" size="md"
+          <Button label="Export PDF" variant="secondary" size="sm" icon={<ArrowUpTray className="h-4 w-4" />}
             onClick={handlePrint}
-            transition={{ duration: 0.12, ease: "easeOut" }}
-            className="pb-btn pb-btn-icon"
-            title="Export PDF"
-          >
-            <ArrowUpTray className="h-4 w-4" />
-          </MotionButton>
-          <motion.div
-            transition={{ duration: 0.12, ease: "easeOut" }}
-          >
-            <Link
-              to={"/settings"}
-              className="pb-btn pb-btn-icon"
-            >
-              <CogSixTooth className="h-4 w-4" />
-            </Link>
-          </motion.div>
-        </div>
-      </nav>
+          />
+          <Button label="Planner" variant="primary" size="sm" onClick={() => navigate("/manual")} />
+          <Button label="Timetable mode" variant="ghost" size="sm" onClick={onTimetable} />
+          <Button label="Settings" variant="ghost" size="sm" icon={<CogSixTooth className="h-4 w-4" />} isIconOnly
+            onClick={() => navigate("/settings")} tooltip="Settings"
+          />
+      </>} />
 
-      <main className="pt-20 pb-10 px-3 sm:px-4 md:px-6 max-w-7xl mx-auto">
+      <main className="pt-6 pb-10 px-3 sm:px-4 md:px-6 max-w-7xl mx-auto">
         <div className="pb-page-header flex flex-col md:flex-row justify-between items-end gap-4">
           <div className="space-y-1">
-            <div className="pb-counter">
-              Dashboard
-            </div>
             <h2 className="pb-title">
               Live Assignments
             </h2>
             <p className="pb-subtitle max-w-md">
-              Monitor and manage your bus assignments across all shifts in real-time.
+              {planDate === dateKey(1)
+                ? "Showing tomorrow's plan."
+                : "Monitor and manage your bus assignments across all shifts in real-time."}
             </p>
           </div>
           
@@ -236,7 +193,7 @@ const Home = () => {
             </div>
             <MotionButton
               className="pb-btn"
-              label={checkingUpdate ? "Checking…" : "Check for updates"}
+              label={checkingUpdate ? "Checking..." : "Check for updates"}
               variant="secondary"
               size="sm"
               isDisabled={checkingUpdate}

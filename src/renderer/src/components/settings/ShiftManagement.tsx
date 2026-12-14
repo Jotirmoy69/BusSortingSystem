@@ -104,7 +104,7 @@ function ShiftDialog({ title, initial, onSave, onClose }: {
               onChange={(genderMode) => set({ genderMode: genderMode as GenderMode })}
             />
             <NumberInput
-              label="Default overload" units="students" min={0} max={500} isIntegerOnly
+              label="Default overload" units="students" description="Extra students on the largest bus. Smaller buses get the same share of their seats." min={0} max={500} isIntegerOnly
               value={form.defaultOverload} onChange={(defaultOverload) => set({ defaultOverload })}
             />
           </FormLayout>
@@ -207,6 +207,9 @@ export default function ShiftManagement({ activeCapacity, onShiftDeleted }: {
   const [routes, setRoutes] = useState<RouteRecord[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [configs, setConfigs] = useState(new Map<number, StopConfig>())
+  // edited stop counts, kept here until "Save all"
+  const [drafts, setDrafts] = useState(new Map<number, StopConfig>())
+  const [saving, setSaving] = useState(false)
   const [students, setStudents] = useState(0)
   const [dialog, setDialog] = useState<'new' | Shift | null>(null)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
@@ -238,6 +241,9 @@ export default function ShiftManagement({ activeCapacity, onShiftDeleted }: {
     reloadCounts()
     setSkipped(null)
   }, [reloadCounts])
+  useEffect(() => {
+    setDrafts(new Map())
+  }, [shiftId])
 
   const save = async (form: ShiftInput) => {
     let ok: boolean
@@ -252,10 +258,18 @@ export default function ShiftManagement({ activeCapacity, onShiftDeleted }: {
     return ok
   }
 
-  const saveConfig = async (config: StopConfig) => {
-    setConfigs((prev) => new Map(prev).set(config.stopId, config))
-    await call(window.api.shift.upsertStopConfig(config))
+  const editConfig = (config: StopConfig) => setDrafts((prev) => new Map(prev).set(config.stopId, config))
+
+  const saveAll = async () => {
+    setSaving(true)
+    const failed = new Map<number, StopConfig>()
+    for (const config of drafts.values()) {
+      if (!(await call(window.api.shift.upsertStopConfig(config)))) failed.set(config.stopId, config)
+    }
     await reloadCounts()
+    setDrafts(failed)
+    setSaving(false)
+    if (!failed.size) toast.success('Student counts saved')
   }
 
   const confirmDelete = (shift: Shift) => setConfirmation({
@@ -339,7 +353,7 @@ export default function ShiftManagement({ activeCapacity, onShiftDeleted }: {
                   </HStack>
                   {[...INBOUND, ...OUTBOUND].filter((field) => selected[field]).map((field) => (
                     <Text key={field} type="supporting">
-                      {INBOUND.includes(field) ? 'Inbound' : 'Outbound'} · {TIME_LABELS[field]}: {selected[field]}
+                      {INBOUND.includes(field) ? 'Inbound' : 'Outbound'}, {TIME_LABELS[field]}: {selected[field]}
                     </Text>
                   ))}
                 </VStack>
@@ -363,8 +377,15 @@ export default function ShiftManagement({ activeCapacity, onShiftDeleted }: {
                 />
               )}
 
-              <Heading level={3}>Students per stop</Heading>
-              <CountsPanel shift={selected} routes={routes} configs={configs} onChange={saveConfig} />
+              <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="sticky top-0 z-10 bg-surface py-2">
+                <Heading level={3}>Students per stop</Heading>
+                <HStack gap={2} vAlign="center">
+                  {drafts.size > 0 && <Text type="supporting">{plural(drafts.size, 'stop')} not saved</Text>}
+                  <Button label="Discard" variant="ghost" isDisabled={!drafts.size || saving} onClick={() => setDrafts(new Map())} />
+                  <Button label="Save all" variant="primary" isDisabled={!drafts.size} isLoading={saving} onClick={saveAll} />
+                </HStack>
+              </HStack>
+              <CountsPanel shift={selected} routes={routes} configs={new Map([...configs, ...drafts])} onChange={editConfig} />
             </VStack>
           </Card>
         </HStack>

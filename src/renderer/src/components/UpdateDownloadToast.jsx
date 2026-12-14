@@ -15,7 +15,7 @@ const UpdateDownloadToast = () => {
     };
 
     const showDownloadProgress = ({ percent }) => {
-      toast.loading(`Downloading update · ${percent}%`, {
+      toast.loading(`Downloading update, ${percent}%`, {
         id: UPDATE_TOAST_ID,
         position: "bottom-right",
         duration: Infinity,

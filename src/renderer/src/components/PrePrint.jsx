@@ -27,6 +27,11 @@ const PrePrint = ({ setprePrintShow }) => {
       toast.error("Unable to open assignment table: " + (error.message || "Unknown error"));
     }
   };
+  // A board with no buses shows a quote.
+  const openEmptyDisplay = () => {
+    window.api.display.open({ buses: [], shift: "" });
+    setprePrintShow(false);
+  };
   return (
     <motion.div 
       initial={{ opacity: 0 }}
@@ -75,6 +80,13 @@ const PrePrint = ({ setprePrintShow }) => {
               className="pb-btn pb-row-button"
             />
           ))}
+
+          <MotionButton label="Empty display" variant="secondary" size="md"
+            icon={<Eye className="h-5 w-5 pb-muted" />}
+            endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
+            onClick={openEmptyDisplay}
+            className="pb-btn pb-row-button"
+          />
         </div>
 
         {presets.length > 0 && (
@@ -82,7 +94,7 @@ const PrePrint = ({ setprePrintShow }) => {
             <h3 className="pb-muted text-xs font-semibold mb-2">Saved assignments</h3>
             <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto custom-scrollbar">
               {presets.map((preset) => (
-                <MotionButton key={preset.id} label={`${preset.name} · ${getShiftLabel(preset.shift, shifts)}`} variant="secondary" size="md"
+                <MotionButton key={preset.id} label={`${preset.name}, ${getShiftLabel(preset.shift, shifts)}`} variant="secondary" size="md"
                   endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
                   onClick={() => openAssignmentTable(preset.assignments, getShiftLabel(preset.shift, shifts))}
                   transition={{ duration: 0.12, ease: "easeOut" }}

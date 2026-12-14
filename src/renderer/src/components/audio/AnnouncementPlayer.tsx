@@ -155,7 +155,7 @@ export default function AnnouncementPlayer({ announcements, label, onPass }: {
             ? <Button label="Pause" size="sm" icon={<Pause size={14} />} onClick={pause} />
             : <Button label="Play Loop" size="sm" variant="primary" icon={<Play size={14} />} isDisabled={!complete} onClick={play} />}
           <Button label="Stop" size="sm" icon={<Square size={14} />} isDisabled={stepIndex === -1} onClick={stop} />
-          <Button label={`${speed}×`} size="sm" variant="ghost" tooltip="Playback speed" onClick={cycleSpeed} />
+          <Button label={`${speed}x`} size="sm" variant="ghost" tooltip="Playback speed" onClick={cycleSpeed} />
           <StackItem size="fill">
             <ProgressBar label="Clip progress" isLabelHidden value={progress * 100} variant={playing ? 'accent' : 'neutral'} />
           </StackItem>

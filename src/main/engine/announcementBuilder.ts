@@ -1,13 +1,14 @@
 /**
  * Turns assigned buses into playable announcements. Pure: no database, no side effects.
  *
- * Buses serving the same stops of the same route (a boys bus and a girls bus, say)
- * share one announcement. A bus serving only part of a route gets its own, trimmed
- * to those stops of the route's recording.
+ * There is one announcement per row of the display board, in the same order, so
+ * students hear what they read. It is trimmed to the row's stops of the route's
+ * recording.
  */
 import type {
   AnnouncedBus, AnnouncementGroup, Announcements, RouteRecord, RunGender, StopTimestamp,
 } from '../../shared/types'
+import { buildRouteSheet } from '../../shared/routeSheet'
 
 export interface ClipLookup {
   greeting: string | null
@@ -39,20 +40,25 @@ export function buildAnnouncements(
   clips: ClipLookup,
   timestamps: (routeId: number) => StopTimestamp[],
 ): Announcements {
-  const groups = new Map<string, Group>()
   const unmatched = new Set<string>()
+  // One announcement per row of the display board, in the board's order.
+  const groups: [string, Group][] = []
 
-  for (const bus of buses) {
+  for (const row of buildRouteSheet(buses)) {
+    const labels = new Set([row.boys, row.girls, row.bus].flatMap((cell) => cell.split(', ')).filter(Boolean))
     const served = new Map<RouteRecord, Set<number>>()
-    for (const stand of bus.stands) {
-      // A split stand is named "X (part 2)"; its stop is the original name.
-      const name = normalize(stand.originalName || stand.name)
+    const members = new Map<string, Group['members'][number]>()
+
+    for (const standName of row.stands) {
+      const name = normalize(standName)
       // Assignments saved before stands carried a route match by name alone.
       const owners = routes.filter((route) =>
-        (stand.route ? normalize(route.name) === normalize(stand.route) : true) &&
+        (row.route && routes.some((r) => normalize(r.name) === normalize(row.route))
+          ? normalize(route.name) === normalize(row.route)
+          : true) &&
         route.stops.some((stop) => normalize(stop.name) === name))
       if (owners.length !== 1) {
-        unmatched.add(stand.originalName || stand.name)
+        unmatched.add(standName)
         continue
       }
       const stops = served.get(owners[0]) ?? new Set<number>()
@@ -60,16 +66,21 @@ export function buildAnnouncements(
       served.set(owners[0], stops)
     }
 
+    for (const bus of buses) {
+      const label = `${bus.number}${bus.trip === 2 ? ' (2nd)' : ''}`
+      const serves = bus.stands.some((stand) => row.stands.includes(stand.originalName || stand.name))
+      if (labels.has(label) && serves) {
+        members.set(`${label}|${busGender(bus)}`, { busNumber: bus.number, gender: busGender(bus) })
+      }
+    }
+
     for (const [route, indexes] of served) {
       const stops = [...indexes].sort((a, b) => a - b)
-      const key = `${route.id}|${stops.join(',')}`
-      const group = groups.get(key) ?? { route, stops, members: [] }
-      group.members.push({ busNumber: bus.number, gender: busGender(bus) })
-      groups.set(key, group)
+      groups.push([`${route.id}|${row.key}`, { route, stops, members: [...members.values()] }])
     }
   }
 
-  const result: AnnouncementGroup[] = [...groups].map(([key, { route, stops, members }]) => {
+  const result: AnnouncementGroup[] = groups.map(([key, { route, stops, members }]) => {
     const marks = new Map(timestamps(route.id).map((mark) => [mark.stopId, mark]))
     const allMarked = stops.every((index) => marks.has(route.stops[index].id))
 

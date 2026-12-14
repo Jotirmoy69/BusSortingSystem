@@ -1,61 +1,30 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AnimatePresence, motion } from "framer-motion";
-import { useAppContext } from "../context/context";
-import AssignmentTable from "../components/AssignmentTable";
+import { CircleCheck, MapPin, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
-import { FaArrowLeftLong, HiOutlineTrash, HiOutlineX, HiPencil, FaPlus } from "../components/MedusaIcons";
-import DropdownMenuSelect from "../components/DropdownMenuSelect";
-import {
-  getAvailableBuses,
-  getBusId,
-  normalizeStandName,
-  calculateOccupancy,
-  getStudentCount,
-} from "../utils/busUtils";
-import {
-  getKeyShifts,
-  getMergeKey,
-  getShiftLabel,
-  getStandKey,
-  mergeHasGender,
-  mergeRoutes,
-} from "../utils/mergeShifts";
-import SavedAssignments from "../components/SavedAssignments";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { LayoutContent, LayoutPanel } from "@astryxdesign/core/Layout";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Selector } from "@astryxdesign/core/Selector";
+import { StackItem } from "@astryxdesign/core/Stack";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
-import "../styles/primer.css";
-const MotionButton = motion.create(Button);
-
-
-const separationOptions = [
-  { value: true, label: "Separate Boys/Girls" },
-  { value: false, label: "Combine Boys/Girls" },
-];
-
-const StandCountRow = ({ stand, hasGender, onChange }) => (
-  <div className="pb-box-subtle flex items-center justify-between gap-2 px-3 py-2">
-    <span className="text-sm font-semibold">{stand.name}</span>
-    <div className="flex items-center gap-2">
-      {(hasGender ? ["boys", "girls"] : ["boys"]).map((field) => (
-        <label key={field} className="flex items-center gap-1">
-          <span className="pb-muted text-xs">{hasGender ? (field === "boys" ? "Boys" : "Girls") : "Students"}</span>
-          <input
-            type="number"
-            min={0}
-            className="pb-input !w-20"
-            value={stand[field]}
-            onChange={(e) => onChange(stand.name, field, e.target.value)}
-          />
-        </label>
-      ))}
-    </div>
-  </div>
-);
+import PlannerFrame from "../components/planner/PlannerFrame";
+import RouteSheet from "../components/RouteSheet";
+import SavedAssignments from "../components/SavedAssignments";
+import { useAppContext } from "../context/context";
+import { getAvailableBuses, getBusId, normalizeStandName, getStudentCount } from "../utils/busUtils";
+import { getKeyShifts, getMergeKey, getShiftLabel, getStandKey, mergeHasGender, mergeRoutes } from "../utils/mergeShifts";
+import { busLimit } from "../utils/routePlanner";
 
 const Manual = () => {
-  const navigate = useNavigate();
-
   const {
     activeBuses,
     setActiveBuses,
@@ -88,19 +57,10 @@ const Manual = () => {
   const canSeparateGender = shift !== "" && mergeHasGender(shift, shifts);
   const [separateGender, setSeparateGender] = useState(true);
   const [activeGender, setActiveGender] = useState("boys");
+  const [pickedRoute, setPickedRoute] = useState("");
   const [selectedBus, setSelectedBus] = useState({});
   const [tempSelect, setTempSelect] = useState({ boys: [], girls: [] });
-  const [overloadSize, setOverloadSize] = useState(0);
-  const [saving, setSaving] = useState(false);
 
-
-  useEffect(() => {
-    const handleEsc = (event) => {
-      if (event.key === "Escape") navigate("/");
-    };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [navigate]);
 
   useEffect(() => {
     (async () => {
@@ -117,7 +77,6 @@ const Manual = () => {
   const ready = shifts.length > 0;
   useEffect(() => {
     const selected = getKeyShifts(shift, shifts) || [];
-    setOverloadSize(selected.length ? Math.max(...selected.map((s) => s.defaultOverload)) : 0);
     // AUTO starts separated only when both genders have more than 5 students.
     const count = (field) => selected
       .flatMap((s) => routesByShift[s.id] || [])
@@ -212,6 +171,10 @@ const Manual = () => {
   }, [isMerging, mergedRoutes, mergePlans, shift, shiftLabel, routesByShift, assignments, setShiftAssignments]);
 
   const isBusSelected = Object.keys(selectedBus).length > 0;
+  const overload = Math.max(0, ...(getKeyShifts(shift, shifts) || []).map((s) => s.defaultOverload));
+  // Most this bus may carry, the same rule the automatic planner uses.
+  const largest = Math.max(1, ...(activeBuses || []).map((b) => Number(b.capacity)));
+  const limit = busLimit(Number(selectedBus.capacity || 0), overload, largest);
   const editingBusId = getBusId(selectedBus);
   const availableBuses = getAvailableBuses(activeBuses, shiftConfig.assigned, editingBusId);
 
@@ -292,9 +255,8 @@ const Manual = () => {
         (sum, s) => sum + Number(s.students || 0),
         0
       );
-      const maxCapacity = Number(selectedBus.capacity || 0) + overloadSize;
-      if (currentTotal + studentsCount > maxCapacity) {
-        return toast.error(`Cannot exceed bus capacity by more than ${overloadSize} students!`);
+      if (currentTotal + studentsCount > limit) {
+        return toast.error(`This bus may carry at most ${limit} students.`);
       }
 
       setTempSelect((prev) => ({
@@ -312,9 +274,8 @@ const Manual = () => {
       if (totalStudents <= 0) return toast.error("No students available at this stand!");
 
       const currentTotal = (tempSelect || []).reduce((sum, s) => sum + Number(s.students || 0), 0);
-      const maxCapacity = Number(selectedBus.capacity || 0) + overloadSize;
-      if (currentTotal + totalStudents > maxCapacity) {
-        return toast.error(`Cannot exceed bus capacity by more than ${overloadSize} students!`);
+      if (currentTotal + totalStudents > limit) {
+        return toast.error(`This bus may carry at most ${limit} students.`);
       }
       setTempSelect((prev) => [...(prev || []), { name: baseName, route, students: totalStudents }]);
     }
@@ -378,10 +339,8 @@ const Manual = () => {
   };
 
   const handleSave = () => {
-    setSaving(true);
     if (!isBusSelected) {
       toast.error("Please select a bus first!");
-      setSaving(false);
       return;
     }
 
@@ -391,8 +350,7 @@ const Manual = () => {
         : [];
       if (standsForGender.length === 0) {
         toast.error(`Please select at least one stand for ${activeGender}!`);
-        setSaving(false);
-        return;
+          return;
       }
       const allStands = standsForGender.map((stand) => ({
         name: normalizeStandName(stand.name),
@@ -424,8 +382,7 @@ const Manual = () => {
       const combinedTemp = Array.isArray(tempSelect) ? tempSelect : [];
       if (combinedTemp.length === 0) {
         toast.error("Please select at least one stand!");
-        setSaving(false);
-        return;
+          return;
       }
       const totalStudents = combinedTemp.reduce(
         (sum, s) => sum + Number(s.students || 0),
@@ -455,7 +412,6 @@ const Manual = () => {
     }
     setSelectedBus({});
     toast.success(`Bus assigned successfully!`);
-    setSaving(false);
   };
 
   const handleClearClick = () => {
@@ -476,490 +432,270 @@ const Manual = () => {
     setTempSelect(separateGender ? { boys: [], girls: [] } : []);
   };
 
-  const filteredRoutes = useMemo(() => {
-    return (shiftConfig.routes || []).map((route) => ({
-      ...route,
-      stands: (route.stands || []).filter((stand) => {
-        const listed = isMerging
-          ? { boys: stand.baseBoys, girls: stand.baseGirls }
-          : stand;
-        if (separateGender) {
-          const count = getStudentCount(listed, activeGender);
-          const assigned = isTaken(
-            assignedStandNamesGendered[activeGender] || [], route.name, normalizeStandName(stand.name));
-          return count > 0 && !assigned;
-        }
-        const total = Number(listed.boys || 0) + Number(listed.girls || 0);
-        const assigned = isTaken(assignedStandNamesMixed, route.name, normalizeStandName(stand.name));
-        return total > 0 && !assigned;
-      }),
-    }));
-  }, [
-    shiftConfig.routes,
-    isMerging,
-    separateGender,
-    activeGender,
-    assignedStandNamesGendered,
-    assignedStandNamesMixed,
-  ]);
+  const routes = shiftConfig.routes || [];
+  const route = routes.find((r) => r.name === pickedRoute);
+  const hasGender = mergeHasGender(shift, shifts);
+  const picked = separateGender
+    ? (Array.isArray(tempSelect?.[activeGender]) ? tempSelect[activeGender] : [])
+    : (Array.isArray(tempSelect) ? tempSelect : []);
+  const students = picked.reduce((sum, s) => sum + Number(s.students || 0), 0);
 
-  const genderTemp = {
-    boys: Array.isArray(tempSelect?.boys) ? tempSelect.boys : [],
-    girls: Array.isArray(tempSelect?.girls) ? tempSelect.girls : [],
+  // With merged shifts a stop may have students only after its counts are edited.
+  const countFor = (stand) => {
+    if (!separateGender) return Number(stand.boys || 0) + Number(stand.girls || 0);
+    return getStudentCount(stand, activeGender);
   };
-  const combinedTemp = Array.isArray(tempSelect) ? tempSelect : [];
+  // The bus that already has this stop, for the gender on screen.
+  const busOf = (routeName, standName) => {
+    const name = normalizeStandName(standName);
+    return (shiftConfig.assigned || []).find(
+      (bus) => getBusId(bus) !== editingBusId && (bus.stands || []).some((s) => {
+        const gender = s.gender || bus.gender;
+        return (!separateGender || !gender || gender === activeGender)
+          && (!s.route || s.route === routeName)
+          && getStandKey("", normalizeStandName(s.originalName ?? s.name)) === getStandKey("", name);
+      })
+    );
+  };
+  const stopsOf = (r) => (r.stands || []).filter((stand) => editingCounts || countFor(stand) > 0);
+  const isDone = (r) => stopsOf(r).length > 0 && stopsOf(r).every((s) => busOf(r.name, s.name));
+  const isPicked = (routeName, standName) =>
+    picked.some((s) => isSame(s, routeName, normalizeStandName(standName)));
 
-  const selectedCount = separateGender
-    ? genderTemp[activeGender].length
-    : combinedTemp.length;
-  const totalSelectedStudents = separateGender
-    ? genderTemp[activeGender].reduce((sum, s) => sum + Number(s.students || 0), 0)
-    : combinedTemp.reduce((sum, s) => sum + Number(s.students || 0), 0);
-  const occupancyPercentage = isBusSelected
-    ? Math.round(calculateOccupancy(totalSelectedStudents, Number(selectedBus.capacity || 0)))
-    : 0;
+  const toggleStop = (stand, routeName) => {
+    const name = normalizeStandName(stand.name);
+    if (isPicked(routeName, name)) {
+      return handleRemoveSelected({ route: routeName, name }, separateGender ? activeGender : null);
+    }
+    handleStandSelect(stand, routeName);
+  };
 
   return (
-    <div className="pb pb-page min-h-screen" data-color-mode="light">
-      {/* Navigation */}
-      <nav className="pb-topbar fixed top-0 left-0 right-0 z-50 h-14 px-4 md:px-6 flex justify-between items-center">
-        <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
-          <Button label="Back" variant="ghost" size="md" icon={<FaArrowLeftLong size={18} className="sm:w-5 sm:h-5" />} isIconOnly
-            onClick={() => navigate("/")}
-            className="pb-btn pb-btn-icon"
-          />
-          <div>
-            <h1 className="text-base font-semibold">
-              Manual <span className="">Assignment</span>
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3">
-          {isMerging && <span className="pb-counter">{shiftLabel}</span>}
-          <div className="pb-segment">
-            {shiftKeys.map((key, index) => (
-              <Button label={shifts[index].name} variant="ghost" size="md"
-                key={key}
-                onClick={() => {
-                  if (!isMerging) return setPickedShift(key);
-                  // Keep two picked: a new choice replaces the older one.
-                  if (!mergePair.includes(key)) setPickedPair([mergePair[1], key]);
-                }}
-                className={`pb-segment-item ${(isMerging ? mergePair.includes(key) : singleShift === key) ? "pb-segment-item--active" : ""}`}
-              >
-                {shifts[index].name}
-              </Button>
-            ))}
-          </div>
-          <Button label="Merge" variant="secondary" size="md"
-            aria-pressed={isMerging}
-            isDisabled={shifts.length < 2}
-            onClick={() => {
-              if (!isMerging && !mergePair.includes(singleShift)) setPickedPair([singleShift, mergePair[1]]);
-              setMergeOn((on) => !on);
-            }}
-            className={`pb-btn ${isMerging ? "pb-btn-primary" : ""}`}
-          />
-        </div>
-      </nav>
-
-      <main className="pt-20 pb-10 px-3 sm:px-4 md:px-6 max-w-[1600px] mx-auto">
-        {/* Configuration Toolbar */}
-        <div className="pb-box p-4 mb-4 flex flex-wrap items-center gap-4">
-          {canSeparateGender && (
-            <>
-              <div className="flex-1 min-w-[200px] sm:min-w-[240px]">
-                <label className="pb-label mb-1.5">Gender Mode</label>
-                <div className="pb-segment w-full">
-                  {separationOptions.map((opt) => (
-                    <Button label={opt.label} variant="ghost" size="md"
-                      key={String(opt.value)}
-                      onClick={() => changeGenderMode(opt.value)}
-                      className={`pb-segment-item flex-1 ${separateGender === opt.value ? "pb-segment-item--active" : ""}`}
-                    >
-                      {opt.label}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="hidden"></div>
-            </>
-          )}
-
-          <div className="w-48">
-            <label className="pb-label mb-1.5">Overload Limit</label>
-            <div className="relative">
-              <input
-                type="number"
-                className="pb-input !pr-10"
-                value={overloadSize}
-                min={0}
-                onChange={(e) => setOverloadSize(Number(e.target.value || 0))}
+    <PlannerFrame
+      action={
+        (shiftConfig.assigned || []).length > 0 && (
+          <Button label="Clear shift plan" variant="destructive" size="sm" onClick={handleClearClick} />
+        )
+      }
+      start={
+        <LayoutPanel width={320} hasDivider isScrollable padding={4} label="Setup">
+          <VStack gap={5}>
+            <VStack gap={2}>
+              <Selector
+                label="1. Select Shift"
+                value={singleShift}
+                isDisabled={isMerging}
+                onChange={setPickedShift}
+                options={shifts.map((s) => ({ value: String(s.id), label: s.name }))}
               />
-              <span className="pb-muted absolute right-3 top-1/2 -translate-y-1/2 text-xs">Pax</span>
-            </div>
-          </div>
+              {shifts.length > 1 && (
+                <Switch
+                  label="Merge two shifts"
+                  value={mergeOn}
+                  onChange={(on) => {
+                    if (on && !mergePair.includes(singleShift)) setPickedPair([singleShift, mergePair[1]]);
+                    setMergeOn(on);
+                  }}
+                />
+              )}
+              {isMerging && (
+                <HStack gap={2}>
+                  {[0, 1].map((index) => (
+                    <Selector
+                      key={index}
+                      label={index ? "Second shift" : "First shift"}
+                      value={mergePair[index]}
+                      onChange={(value) => {
+                        const next = [...mergePair];
+                        next[index] = value;
+                        if (next[0] === next[1]) next[1 - index] = mergePair[index];
+                        setPickedPair(next);
+                      }}
+                      options={shifts.map((s) => ({ value: String(s.id), label: s.name }))}
+                    />
+                  ))}
+                </HStack>
+              )}
+            </VStack>
 
-          <div className="flex-1"></div>
+            {canSeparateGender && (
+              <VStack gap={2}>
+                <Text weight="bold">2. Gender Mode</Text>
+                <SegmentedControl label="Gender mode" value={separateGender ? "separate" : "combine"} onChange={(v) => changeGenderMode(v === "separate")}>
+                  <SegmentedControlItem value="separate" label="Separate" />
+                  <SegmentedControlItem value="combine" label="Combine" />
+                </SegmentedControl>
+              </VStack>
+            )}
 
-          {separateGender && (
-            <div className="pb-segment">
-              <Button label="Boys" variant="ghost" size="md"
-                onClick={() => setActiveGender("boys")}
-                className={`pb-segment-item ${activeGender === "boys" ? "pb-segment-item--active" : ""}`}
-              >
-                Boys
-              </Button>
-              <Button label="Girls" variant="ghost" size="md"
-                onClick={() => setActiveGender("girls")}
-                className={`pb-segment-item ${activeGender === "girls" ? "pb-segment-item--active" : ""}`}
-              >
-                Girls
-              </Button>
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          {/* Left Column: Available Stands */}
-          <div className="xl:col-span-4 space-y-4">
-            <div className="pb-box overflow-hidden flex flex-col h-[400px] sm:h-[500px] md:h-[600px] lg:h-[700px]">
-              <div className="p-4 border-b border-[var(--pb-border-muted)] bg-[var(--pb-subtle)] flex justify-between items-center">
-                <div>
-                  <h3 className="pb-card-title">Available Stands</h3>
-                  <p className="pb-muted text-xs mt-0.5">Click to assign to selected bus</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {isMerging && (
-                    <>
-                      {editingCounts && (
-                        <Button label="Reset counts" variant="ghost" size="sm"
-                          onClick={() => updateMergePlan(shift, () => ({ counts: {} }))}
-                          className="pb-btn"
-                        />
-                      )}
-                      <Button label={editingCounts ? "Done" : "Edit counts"} variant="secondary" size="sm"
-                        onClick={() => setEditingCounts((editing) => !editing)}
-                        className="pb-btn"
-                      />
-                    </>
-                  )}
-                  <div className="pb-counter">
-                    {filteredRoutes.reduce((acc, r) => acc + r.stands.length, 0)} Total
-                  </div>
-                </div>
-              </div>
-              
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
-                {filteredRoutes.map((route, idx) => (
-                  <div key={route.name || idx} className="space-y-2">
-                    <div className="flex items-center gap-3 px-2">
-                      <div className="h-px flex-1 bg-[var(--pb-border-muted)]"></div>
-                      <span className="pb-muted text-xs font-semibold">{route.name}</span>
-                      <div className="h-px flex-1 bg-[var(--pb-border-muted)]"></div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 gap-2">
-                      {route.stands.map((stand, sIdx) => editingCounts ? (
-                        <StandCountRow
-                          key={stand.name}
-                          stand={stand}
-                          hasGender={mergeHasGender(shift, shifts)}
-                          onChange={(...change) => handleCountChange(route.name, ...change)}
-                        />
-                      ) : (
-                        <MotionButton label={stand.name} variant="secondary" size="md"
-                          key={`${stand.name}-${sIdx}`}
-                          onClick={() => handleStandSelect(stand, route.name)}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ 
-                            delay: sIdx * 0.03, 
-                            type: "spring", 
-                            stiffness: 300, 
-                            damping: 25
-                          }}
-                          className="pb-btn pb-row-button group"
-                        >
-                          <span className="text-sm font-semibold">{stand.name}</span>
-                          <span className="pb-counter">
-                            {separateGender ? (activeGender === "boys" ? stand.boys : stand.girls) : (Number(stand.boys || 0) + Number(stand.girls || 0))}
-                          </span>
-                        </MotionButton>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-                
-                {filteredRoutes.length === 0 && (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-8">
-                    <div className="mb-2">
-                      <HiOutlineX className="pb-muted" size={32} />
-                    </div>
-                    <p className="pb-muted text-sm">No stands available</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Middle Column: Current Assignment */}
-          <div className="xl:col-span-5 space-y-4">
-            <div className="pb-box p-4 relative">
-              <div className="hidden">
-                <FaPlus size={120} />
-              </div>
-              
-              <div className="relative z-10">
-                {/* <div className="flex items-center justify-between mb-8">
-                  <div>
-                    <h3 className="text-2xl font-bold">Active Assignment</h3>
-                    <p className="text-indigo-100 text-sm mt-1 font-medium italic">Assigning {activeGender} for {shift} shift</p>
-                  </div>
-                  <div className="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20">
-                    <HiPencil size={24} />
-                  </div>
-                </div> */}
-
-                <div className="space-y-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <label className="pb-label">Select Bus Vehicle</label>
-                    </div>
-                    <div className="relative">
-                      {!isBusSelected && (
-                        <div className="hidden"></div>
-                      )}
-                      <DropdownMenuSelect
-                        label="Select Bus Vehicle"
-                        value={getBusId(selectedBus)}
-                        onChange={(value) => {
-                          const bus = (activeBuses || []).find(
-                            (b) => getBusId(b) === value
-                          );
-                          if (!bus) return;
-                          setSelectedBus({ ...bus, number: bus.number || bus.id });
-                          setTempSelect(separateGender ? { boys: [], girls: [] } : []);
-                        }}
-                        placeholder={!isBusSelected ? "Click here to select a bus..." : "Choose a different bus..."}
-                        buttonSize="lg"
-                        buttonClassName="pb-select w-full relative z-10"
-                        searchable
-                        searchPlaceholder="Search buses..."
-                        options={[
-                          { value: "", label: !isBusSelected ? "Click here to select a bus..." : "Choose a different bus..." },
-                          ...availableBuses.map((bus) => ({
-                            value: getBusId(bus),
-                            label: `Bus ${bus.number || bus.id} — ${bus.capacity} Seats Available`,
-                          })),
-                        ]}
-                      />
-                    </div>
-                  </div>
-
-                  {isBusSelected && (
-                    <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="space-y-4 pt-4 border-t border-[var(--pb-border-muted)]"
-                    >
-                      <div className="space-y-3">
-                        <div className="flex justify-between items-center">
-                          <p className="pb-muted text-xs font-semibold">Occupancy Load</p>
-                          <div className={`pb-counter ${totalSelectedStudents > Number(selectedBus.capacity || 0) ? "pb-text-danger" : "pb-text-success"}`}>
-                            {occupancyPercentage}%
-                          </div>
-                        </div>
-                        
-                        <div className="space-y-2">
-                          <div className="flex justify-between items-center">
-                            <p className="pb-stat">
-                              {selectedBus.capacity || 0}<span className="pb-muted">+{overloadSize}</span>
-                            </p>
-                            <p className="text-sm font-semibold tabular-nums">
-                              {totalSelectedStudents} assigned
-                            </p>
-                          </div>
-                          
-                          <div className="pb-progress">
-                            <motion.div
-                              className={`pb-bar ${
-                                totalSelectedStudents > Number(selectedBus.capacity || 0)
-                                  ? "pb-bar-over"
-                                  : totalSelectedStudents > (Number(selectedBus.capacity || 0) * 0.8)
-                                  ? "pb-bar-warn"
-                                  : ""
-                              }`}
-                              initial={{ width: "0%", opacity: 0 }}
-                              animate={{ 
-                                width: `${Math.min((totalSelectedStudents / (Number(selectedBus.capacity || 0) + overloadSize)) * 100, 100)}%`,
-                                opacity: 1
-                              }}
-                              transition={{ 
-                                width: { duration: 0.8, ease: [0.4, 0, 0.2, 1] },
-                                opacity: { duration: 0.3 }
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  <div className="flex gap-2 pt-2">
-                    <MotionButton label="Commit Assignment" variant="primary" size="md"
-                      transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                      className="pb-btn pb-btn-primary flex-1"
-                      onClick={handleSave}
-                      isDisabled={saving || !isBusSelected}
-                    >
-                      Commit Assignment
-                    </MotionButton>
-                    <MotionButton label="Clear" variant="primary" size="md"
-                      transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                      className="pb-btn"
-                      onClick={handleClearClick}
-                    >
-                      Clear
-                    </MotionButton>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="pb-box flex flex-col h-[250px] sm:h-[280px] md:h-[320px]">
-              <div className="p-4 border-b border-[var(--pb-border-muted)] flex justify-between items-center">
-                <h3 className="pb-card-title">Selected List</h3>
-                <span className="pb-counter">{selectedCount} Items</span>
-              </div>
-              <div className="flex-1 overflow-y-auto p-4 no-scrollbar">
-                <div className="flex flex-wrap gap-2">
-                  {separateGender ? (
-                    genderTemp[activeGender].map((stand, idx) => (
-                      <motion.div
-                        key={`${stand.name}-${idx}`}
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        className="pb-token inline-flex items-center pl-3 pr-1 group"
-                      >
-                        <span className="text-sm font-medium mr-2">{stand.name}</span>
-                        <span className="pb-muted text-xs mr-1">({stand.students})</span>
-                        <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={14} />} isIconOnly
-                          onClick={() => handleRemoveSelected(stand, activeGender)}
-                          className="pb-btn pb-btn-icon pb-btn-danger"
-                        />
-                      </motion.div>
-                    ))
-                  ) : (
-                    combinedTemp.map((stand, idx) => (
-                      <motion.div
-                        key={`${stand.name}-${idx}`}
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        className="pb-token inline-flex items-center pl-3 pr-1 group"
-                      >
-                        <span className="text-sm font-medium mr-2">{stand.name}</span>
-                        <span className="pb-muted text-xs mr-1">({stand.students})</span>
-                        <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={14} />} isIconOnly
-                          onClick={() => handleRemoveSelected(stand)}
-                          className="pb-btn pb-btn-icon pb-btn-danger"
-                        />
-                      </motion.div>
-                    ))
-                  )}
-                  {selectedCount === 0 && (
-                    <div className="pb-muted w-full h-full flex items-center justify-center text-sm">
-                      Select stands from the left panel
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Assigned Buses Summary */}
-          <div className="xl:col-span-3 space-y-4">
-            <div className="pb-box overflow-hidden flex flex-col h-[400px] sm:h-[500px] md:h-[600px] lg:h-[700px]">
-              <div className="p-4 border-b border-[var(--pb-border-muted)] bg-[var(--pb-subtle)]">
-                <h3 className="pb-card-title">Current Fleet</h3>
-                <p className="pb-muted text-xs mt-0.5">Quick overview of assignments</p>
-              </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
-                {(shiftConfig.assigned || []).map((bus) => (
-                  <motion.div
-                    key={getBusId(bus)}
-                    layout
-                    className="pb-box p-3 group"
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="pb-box-subtle w-9 h-9 flex items-center justify-center font-semibold">
-                          {bus.number || bus.id}
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold">Bus Unit</p>
-                          <p className="pb-muted text-xs capitalize">{bus.gender || 'Mixed'}</p>
-                        </div>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button label="Edit" variant="ghost" size="md" icon={<HiPencil size={16} />} isIconOnly
-                          onClick={() => handleEditBus(bus)}
-                          className="pb-btn pb-btn-icon"
-                        />
-                        <Button label="Delete" variant="ghost" size="md" icon={<HiOutlineTrash size={16} />} isIconOnly
-                          onClick={() => handleRemoveBus(getBusId(bus))}
-                          className="pb-btn pb-btn-icon pb-btn-danger"
-                        />
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold">{bus.assigned} / {bus.capacity}</span>
-                        <span className="pb-muted">|</span>
-                        <span className="pb-muted">{bus.stands.length} stands</span>
-                      </div>
-                      <div className={`w-2 h-2 rounded-full ${bus.assigned > bus.capacity ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'}`}></div>
-                    </div>
-                  </motion.div>
-                ))}
-                {(shiftConfig.assigned || []).length === 0 && (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-8 opacity-40">
-                    <p className="pb-muted text-sm">Fleet is empty</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-4">
-          {shift && (
-            <SavedAssignments
-              shift={shift}
-              onLoaded={(loaded) => {
-                const merged = loaded.includes("+");
-                setMergeOn(merged);
-                if (merged) setPickedPair(loaded.split("+"));
-                else setPickedShift(loaded);
+            <Selector
+              label={`${canSeparateGender ? 3 : 2}. Select Bus`}
+              placeholder="Pick a bus"
+              hasSearch
+              searchPlaceholder="Search buses..."
+              value={getBusId(selectedBus) || null}
+              onChange={(value) => {
+                const bus = (activeBuses || []).find((b) => getBusId(b) === value);
+                if (!bus) return;
+                setSelectedBus({ ...bus, number: bus.number || bus.id });
+                setTempSelect(separateGender ? { boys: [], girls: [] } : []);
               }}
+              options={availableBuses.map((bus) => ({
+                value: getBusId(bus),
+                label: `Bus ${bus.number || bus.id} (${bus.capacity} seats)`,
+              }))}
             />
-          )}
-        </div>
 
-        {/* Detailed Table Section */}
-        <div className="mt-6 space-y-3">
-          <div className="">
-            <h2 className="pb-card-title">Assignment Inventory</h2>
-            <div className="hidden"></div>
-          </div>
-          <AssignmentTable
-            assignedBuses={shiftConfig.assigned}
-          />
-        </div>
-      </main>
+            <VStack gap={2}>
+              <Text weight="bold">{`${canSeparateGender ? 4 : 3}. Select Route`}</Text>
+              <List density="compact">
+                {routes.map((r) => (
+                  <ListItem
+                    key={r.name}
+                    label={r.name}
+                    isSelected={r.name === pickedRoute}
+                    endContent={isDone(r) ? <CircleCheck size={14} /> : null}
+                    onClick={() => setPickedRoute(r.name === pickedRoute ? "" : r.name)}
+                  />
+                ))}
+              </List>
+              {!routes.length && <Text type="supporting">No routes for this shift</Text>}
+            </VStack>
+          </VStack>
+        </LayoutPanel>
+      }
+      content={
+        <LayoutContent isScrollable padding={4}>
+          <VStack gap={4} className="h-full">
+            <HStack justify="between" vAlign="center" gap={2} wrap="wrap">
+              <VStack>
+                <Heading level={3}>{route ? `Stops: ${route.name}` : "Select a route"}</Heading>
+                {picked.length > 0 && (
+                  <Text type="supporting">{`${picked.length} stop(s) selected, ${students} students`}</Text>
+                )}
+              </VStack>
+              <HStack gap={2} vAlign="center">
+                {separateGender && (
+                  <SegmentedControl label="Gender" value={activeGender} onChange={setActiveGender}>
+                    <SegmentedControlItem value="boys" label="Boys" />
+                    <SegmentedControlItem value="girls" label="Girls" />
+                  </SegmentedControl>
+                )}
+                {isMerging && editingCounts && (
+                  <Button label="Reset counts" variant="ghost" size="sm" onClick={() => updateMergePlan(shift, () => ({ counts: {} }))} />
+                )}
+                {isMerging && (
+                  <Button label={editingCounts ? "Done" : "Edit counts"} variant="secondary" size="sm" onClick={() => setEditingCounts((on) => !on)} />
+                )}
+                {picked.length > 0 && (
+                  <Button label="Clear" variant="ghost" size="sm" onClick={() => setTempSelect(separateGender ? { ...tempSelect, [activeGender]: [] } : [])} />
+                )}
+                <Button label="Confirm Run" variant="primary" size="sm" icon={<CircleCheck size={16} />} isDisabled={!isBusSelected || !picked.length} onClick={handleSave} />
+              </HStack>
+            </HStack>
 
+            {isBusSelected && (
+              <ProgressBar
+                label={`Bus ${selectedBus.number}: ${students} / ${selectedBus.capacity} students${students > selectedBus.capacity ? ` (+${students - selectedBus.capacity} overload)` : ""}`}
+                value={Math.min(students, limit)}
+                max={limit || 1}
+                variant={students > selectedBus.capacity ? "warning" : "success"}
+              />
+            )}
+
+            {!route ? (
+              <StackItem size="fill">
+                <VStack hAlign="center" justify="center" className="h-full">
+                  <EmptyState icon={<MapPin size={40} />} title="Select a route to see stops" />
+                </VStack>
+              </StackItem>
+            ) : (
+              <List hasDividers>
+                {stopsOf(route).map((stand, index) => {
+                  const taken = busOf(route.name, stand.name);
+                  const selected = isPicked(route.name, stand.name);
+                  return (
+                    <ListItem
+                      key={stand.name}
+                      label={`${index + 1}. ${stand.name}`}
+                      description={taken ? `Bus ${taken.number}` : undefined}
+                      isSelected={selected}
+                      isDisabled={Boolean(taken) && !editingCounts}
+                      onClick={editingCounts ? undefined : () => toggleStop(stand, route.name)}
+                      endContent={
+                        editingCounts ? (
+                          <HStack gap={2}>
+                            {(hasGender ? ["boys", "girls"] : ["boys"]).map((field) => (
+                              <NumberInput
+                                key={field}
+                                label={hasGender ? field : "students"}
+                                isLabelHidden
+                                units={hasGender ? field : "students"}
+                                min={0}
+                                isIntegerOnly
+                                value={Number(stand[field] || 0)}
+                                onChange={(value) => handleCountChange(route.name, stand.name, field, value)}
+                              />
+                            ))}
+                          </HStack>
+                        ) : (
+                          <HStack gap={2} vAlign="center">
+                            <Text type="supporting">
+                              {hasGender ? `B:${stand.boys} G:${stand.girls}` : `${stand.boys} students`}
+                            </Text>
+                            {selected && <CircleCheck size={18} />}
+                          </HStack>
+                        )
+                      }
+                    />
+                  );
+                })}
+              </List>
+            )}
+          </VStack>
+        </LayoutContent>
+      }
+      end={
+        <LayoutPanel width={420} hasDivider isScrollable padding={4} label="Assigned buses">
+          <VStack gap={4}>
+            <VStack>
+              <Heading level={3}>{`${shiftLabel} buses`}</Heading>
+              <Text type="supporting">{`${(shiftConfig.assigned || []).length} bus(es) planned`}</Text>
+            </VStack>
+            {(shiftConfig.assigned || []).length > 0 ? (
+              <VStack gap={4}>
+                <RouteSheet assignedBuses={shiftConfig.assigned} />
+                <List density="compact" hasDividers>
+                  {shiftConfig.assigned.map((bus) => (
+                    <ListItem
+                      key={getBusId(bus)}
+                      label={`Bus ${bus.number || bus.id}`}
+                      description={`${bus.assigned} / ${bus.capacity}, ${bus.stands.length} stands, ${bus.gender || "mixed"}`}
+                      endContent={
+                        <HStack gap={1}>
+                          <Button label="Edit" variant="ghost" size="sm" isIconOnly icon={<Pencil size={14} />} onClick={() => handleEditBus(bus)} />
+                          <Button label="Delete" variant="ghost" size="sm" isIconOnly icon={<Trash2 size={14} />} onClick={() => handleRemoveBus(getBusId(bus))} />
+                        </HStack>
+                      }
+                    />
+                  ))}
+                </List>
+              </VStack>
+            ) : (
+              <EmptyState isCompact title="No buses yet" description="Pick a bus and its stops, then Confirm Run" />
+            )}
+            {shift && (
+              <SavedAssignments
+                shift={shift}
+                onLoaded={(loaded) => {
+                  const merged = loaded.includes("+");
+                  setMergeOn(merged);
+                  if (merged) setPickedPair(loaded.split("+"));
+                  else setPickedShift(loaded);
+                }}
+              />
+            )}
+          </VStack>
       <ConfirmDeleteDialog
         request={confirmingClear ? {
           title: `Clear ${shiftLabel} assignments?`,
@@ -978,9 +714,10 @@ const Manual = () => {
         onCancel={() => setPendingGenderMode(null)}
         onConfirm={() => applyGenderMode(pendingGenderMode.separate)}
       />
-    </div>
+        </LayoutPanel>
+      }
+    />
   );
 };
 
 export default Manual;
-

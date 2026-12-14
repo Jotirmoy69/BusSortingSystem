@@ -6,7 +6,7 @@ import {
   computeAssignmentSummary,
   createUnassignedEntry,
 } from "./assignmentUtils";
-import { packItems } from "./busPacker";
+import { planRoutes, busLimit } from "./routePlanner";
 
 const compareText = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
 
@@ -53,10 +53,7 @@ const buildGroups = (routes, genderMode, maxCapacity) => {
   return groups.filter((g) => g.entries.length > 0);
 };
 
-const buildAssignment = (bus, group, entries) => {
-  const stands = [...entries].sort(
-    (a, b) => b.total - a.total || compareText(a.name, b.name)
-  );
+const buildAssignment = (bus, group, stands) => {
   return {
     id: getBusId(bus),
     number: getBusNumber(bus),
@@ -75,15 +72,14 @@ const buildAssignment = (bus, group, entries) => {
  *
  * Rules: one route per bus; separated boys and girls use separate buses;
  * a stand stays on one bus unless it is bigger than any bus (then it is split).
- * Goal, in order: leave out as few students as possible, use as few buses as
- * possible, and keep the biggest buses free. The result depends only on the data
- * (not on the order buses or routes are listed in).
+ * Stops are taken in route order; see routePlanner.js for the goals. The result
+ * depends only on the data (not on the order buses or routes are listed in).
  *
  * @param {Object} options
  * @param {Array} options.buses - Active fleet
  * @param {Array} options.routes - Route/stand data for the shift
  * @param {string} options.genderMode - 'COMBINED' | 'SEPARATED' | 'AUTO'
- * @param {number} options.overload - Allowed overload per bus
+ * @param {number} options.overload - Extra students allowed on the largest bus
  * @param {Set|Array} [options.excludeBusIds] - Bus IDs reserved by other shifts
  * @returns {Object} Sort result with assignments, unassigned, stats, success flag
  */
@@ -93,6 +89,7 @@ const sortOnce = ({
   genderMode,
   overload = 0,
   excludeBusIds = [],
+  canServe,
 }) => {
   const validation = validateSortInputs(buses, routes);
   if (!validation.valid) {
@@ -113,66 +110,79 @@ const sortOnce = ({
   }
 
   const maxBusCapacity = Math.max(...availableBuses.map((b) => Number(b.capacity)));
-  const maxCapacity = maxBusCapacity + overload;
+  const maxCapacity = busLimit(maxBusCapacity, overload, maxBusCapacity);
 
   const groups = buildGroups(routes, genderMode, maxCapacity);
-
-  const items = [];
-  const itemEntry = new Map();
-  groups.forEach((group, g) => {
-    group.entries.forEach((entry, e) => {
-      const key = `${g}:${e}`;
-      items.push({ key, group: g, size: entry.total });
-      itemEntry.set(key, entry);
-    });
-  });
+  // where a stop sits on its route, for tables that list stops in order
+  for (const group of groups) {
+    group.entries = group.entries.map((entry) => ({
+      ...entry,
+      order: (routes.find((r) => r.name === group.route).stands || []).findIndex(
+        (s) => s.name === entry.originalName
+      ),
+    }));
+  }
 
   const busById = new Map(availableBuses.map((b) => [getBusId(b), b]));
-  const { placements, unplaced } = packItems({
-    items,
-    buses: availableBuses.map((b) => ({ key: getBusId(b), cap: Number(b.capacity) + overload })),
+  const { runs } = planRoutes({
+    groups: groups.map((group) => ({
+      sizes: group.entries.map((e) => e.total),
+      names: group.entries.map((e) => e.originalName),
+      pair:
+        group.gender === "girls"
+          ? groups.findIndex((g) => g.route === group.route && g.gender === "boys")
+          : -1,
+    })),
+    buses: [...availableBuses]
+      .sort((a, b) => compareText(getBusNumber(a), getBusNumber(b)))
+      .map((b) => ({ key: getBusId(b), cap: Number(b.capacity) })),
+    overload,
+    canServe: canServe && ((key, g) => canServe(busById.get(key), groups[g].route)),
   });
+  const placements = runs.map((r) => ({
+    bus: r.bus,
+    group: groups[r.group],
+    entries: r.stops.map((i) => groups[r.group].entries[i]),
+  }));
+  const placed = new Set(placements.flatMap((p) => p.entries));
+  const unplaced = groups.flatMap((g) => g.entries).filter((e) => !placed.has(e));
 
   // Buses with the same seat count are interchangeable, so hand out the
   // lowest-numbered ones first (keeps results tidy and easy to read).
-  const placementGroup = (keys) => groups[Number(keys[0].split(":")[0])];
   const relabelled = new Map();
   const seatCounts = [...new Set(placements.map((p) => Number(busById.get(p.bus).capacity)))];
-  for (const seats of seatCounts) {
+  // with a timetable, buses of one size are not interchangeable
+  if (canServe) placements.forEach((p) => relabelled.set(p, p.bus));
+  for (const seats of canServe ? [] : seatCounts) {
     const used = placements
       .filter((p) => Number(busById.get(p.bus).capacity) === seats)
-      .sort((a, b) => {
-        const ga = placementGroup(a.items);
-        const gb = placementGroup(b.items);
-        return compareText(ga.route, gb.route) || compareText(ga.gender || "", gb.gender || "") || compareText(a.items[0], b.items[0]);
-      });
+      .sort(
+        (a, b) =>
+          compareText(a.group.route, b.group.route) ||
+          compareText(a.group.gender || "", b.group.gender || "") ||
+          a.entries[0].order - b.entries[0].order
+      );
     const lowestFirst = availableBuses
       .filter((b) => Number(b.capacity) === seats)
-      .map((b) => getBusId(b))
-      .sort(compareText);
+      .sort((a, b) => compareText(getBusNumber(a), getBusNumber(b)))
+      .map((b) => getBusId(b));
     used.forEach((p, k) => relabelled.set(p, lowestFirst[k]));
   }
 
   const assignments = placements
-    .map((p) => {
-      const group = placementGroup(p.items);
-      return buildAssignment(busById.get(relabelled.get(p)), group, p.items.map((k) => itemEntry.get(k)));
-    })
+    .map((p) => buildAssignment(busById.get(relabelled.get(p)), p.group, p.entries))
     .sort(
       (a, b) =>
         compareText(a.route, b.route) ||
         compareText(a.gender || "", b.gender || "") ||
-        compareText(a.number, b.number)
+        a.stands[0].order - b.stands[0].order
     );
 
   const reason = groups.some((g) => g.gender)
     ? "No free bus left (each route and gender needs its own bus)"
     : "No free bus left (each route needs its own bus)";
   const allUnassigned = unplaced
-    .map((key) => {
-      const entry = itemEntry.get(key);
-      return createUnassignedEntry(entry, entry.route, reason);
-    })
+    .map((entry) => createUnassignedEntry(entry, entry.route, reason))
     .sort((a, b) => compareText(a.route, b.route) || compareText(a.stand, b.stand));
 
   // Fewest buses any plan could use: every group needs at least this many.

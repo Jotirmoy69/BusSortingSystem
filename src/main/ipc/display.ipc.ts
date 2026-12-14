@@ -24,10 +24,11 @@ export function registerDisplayIpc(): void {
     })
     const id = window.id
     openWindows.set(id, data)
-    activeId = id
+    const announceable = data.buses.length > 0
+    if (announceable) activeId = id
 
     window.on('focus', () => {
-      activeId = id
+      if (announceable) activeId = id
     })
     window.on('closed', () => {
       openWindows.delete(id)

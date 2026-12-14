@@ -35,7 +35,7 @@ const styles = `
   .girls { color: #99286e; background: #ffeff7; border-color: #ffadda; }
   .stands { font-size: 11.5px; line-height: 1.65; }
   .stand { display: inline-block; white-space: nowrap; }
-  .stand:not(:last-child)::after { content: "•"; margin: 0 7px; color: #1f5c38; }
+  .stand:not(:last-child)::after { content: "|"; margin: 0 7px; color: #1f5c38; }
   .empty { color: #818b98; font-style: italic; }
 `;
 
