@@ -84,6 +84,7 @@ src/main/ipc/            Handlers the interface can call
 src/preload/             The typed window.api bridge
 src/shared/              Types shared by both sides
 src/renderer/            React interface (pages, components, utilities)
+assets/                  Icon, images, fonts, voice clips and sample Excel data
 ```
 
 ## Troubleshooting

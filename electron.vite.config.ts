@@ -12,6 +12,7 @@ export default defineConfig({
     },
   },
   renderer: {
+    publicDir: resolve('assets/images'),
     plugins: [tailwindcss(), react()],
   },
 })

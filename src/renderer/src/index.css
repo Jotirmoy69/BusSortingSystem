@@ -2,7 +2,7 @@
 
 @font-face {
   font-family: 'Saans';
-  src: url('./assets/fonts/saans/SaansCollectionVF-TRIAL.ttf') format('truetype');
+  src: url('../../../assets/fonts/saans/SaansCollectionVF-TRIAL.ttf') format('truetype');
   font-weight: 300 900;
   font-style: normal;
   font-display: swap;
@@ -10,21 +10,21 @@
 
 @font-face {
   font-family: 'clash';
-  src: url('./assets/fonts/ClashDisplay-Variable.ttf') format('truetype');
+  src: url('../../../assets/fonts/ClashDisplay-Variable.ttf') format('truetype');
   font-weight: 550;
   font-style: normal;
 }
 
 @font-face {
   font-family: 'milker';
-  src: url('./assets/fonts/Milker.otf') format('opentype');
+  src: url('../../../assets/fonts/Milker.otf') format('opentype');
   font-weight: 900;
   font-style: normal;
 }
 
 @font-face {
   font-family: 'gilroy';
-  src: url('./assets/fonts/Gilroy-ExtraBold.otf') format('opentype'); 
+  src: url('../../../assets/fonts/Gilroy-ExtraBold.otf') format('opentype'); 
   font-style: normal;
 }
 

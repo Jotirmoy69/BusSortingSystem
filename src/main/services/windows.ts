@@ -2,7 +2,7 @@ import { BrowserWindow, app } from 'electron'
 import { join } from 'node:path'
 
 export const logoPath = (): string =>
-  join(__dirname, app.isPackaged ? '../renderer/bcpsc.png' : '../../src/renderer/public/bcpsc.png')
+  join(__dirname, app.isPackaged ? '../renderer/bcpsc.png' : '../../assets/images/bcpsc.png')
 
 export function createWindow(options: { title?: string; hash?: string } = {}): BrowserWindow {
   const window = new BrowserWindow({

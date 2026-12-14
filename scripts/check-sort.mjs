@@ -1,10 +1,10 @@
 import fs from "fs";
 import { createServer } from "vite";
-const v = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
-const { readFirstSheetRows, rowsToRoutes, rowsToBuses } = await v.ssrLoadModule("/src/utils/excel.js");
-const { runSort } = await v.ssrLoadModule("/src/utils/sortEngine.js");
-const { packItems } = await v.ssrLoadModule("/src/utils/busPacker.js");
-const file = (p) => ({ arrayBuffer: async () => { const b = fs.readFileSync(p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } });
+const v = await createServer({ optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
+const { readFirstSheetRows, rowsToRoutes, rowsToBuses } = await v.ssrLoadModule("/src/renderer/src/utils/excel.js");
+const { runSort } = await v.ssrLoadModule("/src/renderer/src/utils/sortEngine.js");
+const { packItems } = await v.ssrLoadModule("/src/renderer/src/utils/busPacker.js");
+const file = (p) => ({ arrayBuffer: async () => { const b = fs.readFileSync("assets/data/" + p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } });
 const buses = rowsToBuses(await readFirstSheetRows(file("1--Bus Data.xlsx")));
 const shifts = [["morning", "2--Morning Shift Stands Data.xlsx", false, 27], ["day", "3--Day Shift Stands Data.xlsx", true, 10], ["college", "4--College Stands Data.xlsx", true, 10]];
 let bad = 0;
