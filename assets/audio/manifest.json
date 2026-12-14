@@ -1,0 +1,612 @@
+[
+  {
+    "type": "BUS",
+    "refId": "4",
+    "file": "buses/4.webm",
+    "durationMs": 1868
+  },
+  {
+    "type": "BUS",
+    "refId": "19",
+    "file": "buses/19.webm",
+    "durationMs": 1860
+  },
+  {
+    "type": "BUS",
+    "refId": "15",
+    "file": "buses/15.webm",
+    "durationMs": 1800
+  },
+  {
+    "type": "BUS",
+    "refId": "22",
+    "file": "buses/22.webm",
+    "durationMs": 1740
+  },
+  {
+    "type": "BUS",
+    "refId": "1",
+    "file": "buses/1.webm",
+    "durationMs": 1574
+  },
+  {
+    "type": "BUS",
+    "refId": "23",
+    "file": "buses/23.webm",
+    "durationMs": 2220
+  },
+  {
+    "type": "BUS",
+    "refId": "21",
+    "file": "buses/21.webm",
+    "durationMs": 2760
+  },
+  {
+    "type": "BUS",
+    "refId": "16",
+    "file": "buses/16.webm",
+    "durationMs": 2100
+  },
+  {
+    "type": "BUS",
+    "refId": "10",
+    "file": "buses/10.webm",
+    "durationMs": 1860
+  },
+  {
+    "type": "BUS",
+    "refId": "17",
+    "file": "buses/17.webm",
+    "durationMs": 2580
+  },
+  {
+    "type": "BUS",
+    "refId": "9",
+    "file": "buses/9.webm",
+    "durationMs": 2220
+  },
+  {
+    "type": "BUS",
+    "refId": "13",
+    "file": "buses/13.webm",
+    "durationMs": 1680
+  },
+  {
+    "type": "BUS",
+    "refId": "12",
+    "file": "buses/12.webm",
+    "durationMs": 2160
+  },
+  {
+    "type": "BUS",
+    "refId": "3",
+    "file": "buses/3.webm",
+    "durationMs": 1505
+  },
+  {
+    "type": "BUS",
+    "refId": "2",
+    "file": "buses/2.webm",
+    "durationMs": 1999
+  },
+  {
+    "type": "BUS",
+    "refId": "26",
+    "file": "buses/26.webm",
+    "durationMs": 1860
+  },
+  {
+    "type": "BUS",
+    "refId": "25",
+    "file": "buses/25.webm",
+    "durationMs": 1980
+  },
+  {
+    "type": "BUS",
+    "refId": "20",
+    "file": "buses/20.webm",
+    "durationMs": 2100
+  },
+  {
+    "type": "BUS",
+    "refId": "18",
+    "file": "buses/18.webm",
+    "durationMs": 2100
+  },
+  {
+    "type": "BUS",
+    "refId": "11",
+    "file": "buses/11.webm",
+    "durationMs": 1920
+  },
+  {
+    "type": "BUS",
+    "refId": "24",
+    "file": "buses/24.webm",
+    "durationMs": 1920
+  },
+  {
+    "type": "BUS",
+    "refId": "14",
+    "file": "buses/14.webm",
+    "durationMs": 1920
+  },
+  {
+    "type": "GENDER",
+    "refId": "BOYS",
+    "file": "boys.webm",
+    "durationMs": 804
+  },
+  {
+    "type": "GENDER",
+    "refId": "GIRLS",
+    "file": "girls.webm",
+    "durationMs": 756
+  },
+  {
+    "type": "GREETING",
+    "refId": null,
+    "file": "greeting.webm",
+    "durationMs": 2760
+  },
+  {
+    "type": "ROUTE",
+    "route": "Sherpur",
+    "file": "routes/Sherpur.webm",
+    "durationMs": 17280,
+    "stops": [
+      {
+        "name": "Sherua Bot Tola",
+        "startMs": 124,
+        "endMs": 1339
+      },
+      {
+        "name": "Dhunot More",
+        "startMs": 1403,
+        "endMs": 2283
+      },
+      {
+        "name": "Koigari Khejurtola",
+        "startMs": 2464,
+        "endMs": 3325
+      },
+      {
+        "name": "Sherpur Tula Potti",
+        "startMs": 3468,
+        "endMs": 4414
+      },
+      {
+        "name": "Sherpur Upazila",
+        "startMs": 4581,
+        "endMs": 5517
+      },
+      {
+        "name": "Sherpur College Road",
+        "startMs": 5569,
+        "endMs": 6290
+      },
+      {
+        "name": "Hazipur",
+        "startMs": 6598,
+        "endMs": 7337
+      },
+      {
+        "name": "Mohipur",
+        "startMs": 7386,
+        "endMs": 8125
+      },
+      {
+        "name": "Garidaha",
+        "startMs": 8853,
+        "endMs": 9587
+      },
+      {
+        "name": "polli Unnoyon Academy",
+        "startMs": 9922,
+        "endMs": 10642
+      },
+      {
+        "name": "Noi Mile",
+        "startMs": 10738,
+        "endMs": 11554
+      },
+      {
+        "name": "Aria Bazar",
+        "startMs": 11726,
+        "endMs": 12719
+      },
+      {
+        "name": "C-Block",
+        "startMs": 12919,
+        "endMs": 13437
+      },
+      {
+        "name": "Sherpur Shakkhar Pump",
+        "startMs": 14238,
+        "endMs": 15088
+      },
+      {
+        "name": "Sherpur Khejurtola",
+        "startMs": 15809,
+        "endMs": 16063
+      }
+    ]
+  },
+  {
+    "type": "ROUTE",
+    "route": "Matidali More",
+    "file": "routes/Matidali More.webm",
+    "durationMs": 10272,
+    "stops": [
+      {
+        "name": "Matidali More",
+        "startMs": 106,
+        "endMs": 1059
+      },
+      {
+        "name": "Joypur Para",
+        "startMs": 3468,
+        "endMs": 4273
+      },
+      {
+        "name": "Bisic",
+        "startMs": 4263,
+        "endMs": 4757
+      },
+      {
+        "name": "WAPDA",
+        "startMs": 4831,
+        "endMs": 5420
+      },
+      {
+        "name": "College Bot Tola",
+        "startMs": 5505,
+        "endMs": 6368
+      },
+      {
+        "name": "Mohila College",
+        "startMs": 6393,
+        "endMs": 7231
+      },
+      {
+        "name": "Kali Tola",
+        "startMs": 7481,
+        "endMs": 8035
+      },
+      {
+        "name": "Datta Bari",
+        "startMs": 8063,
+        "endMs": 8783
+      },
+      {
+        "name": "Boro Gola",
+        "startMs": 8824,
+        "endMs": 9386
+      }
+    ]
+  },
+  {
+    "type": "ROUTE",
+    "route": "Bokshi Bazaar",
+    "file": "routes/Bokshi Bazaar.webm",
+    "durationMs": 3431,
+    "stops": [
+      {
+        "name": "Bokshi Bazar",
+        "startMs": 477,
+        "endMs": 1609
+      },
+      {
+        "name": "D C Banglo",
+        "startMs": 1626,
+        "endMs": 2704
+      }
+    ]
+  },
+  {
+    "type": "ROUTE",
+    "route": "Nurani More",
+    "file": "routes/Nurani More.webm",
+    "durationMs": 8327,
+    "stops": [
+      {
+        "name": "Nurani More",
+        "startMs": 156,
+        "endMs": 888
+      },
+      {
+        "name": "Palsha",
+        "startMs": 1005,
+        "endMs": 1491
+      },
+      {
+        "name": "Bhandari Masjid",
+        "startMs": 1534,
+        "endMs": 2512
+      },
+      {
+        "name": "T T C",
+        "startMs": 2689,
+        "endMs": 3301
+      },
+      {
+        "name": "L G E D",
+        "startMs": 3329,
+        "endMs": 3964
+      },
+      {
+        "name": "Govt. Poultry Farm",
+        "startMs": 4089,
+        "endMs": 5178
+      },
+      {
+        "name": "Coronation School More",
+        "startMs": 5161,
+        "endMs": 5818
+      },
+      {
+        "name": "Bhai Pagla Mazar",
+        "startMs": 5921,
+        "endMs": 6846
+      },
+      {
+        "name": "Poytechnical College",
+        "startMs": 7008,
+        "endMs": 7606
+      },
+      {
+        "name": "T & T",
+        "startMs": 7686,
+        "endMs": 8222
+      }
+    ]
+  },
+  {
+    "type": "ROUTE",
+    "route": "Kali Bari",
+    "file": "routes/Kali Bari.webm",
+    "durationMs": 2133,
+    "stops": [
+      {
+        "name": "C & B",
+        "startMs": 1,
+        "endMs": 728
+      },
+      {
+        "name": "Kali Bari",
+        "startMs": 766,
+        "endMs": 1802
+      }
+    ]
+  },
+  {
+    "type": "ROUTE",
+    "route": "Modhubon",
+    "file": "routes/Modhubon.webm",
+    "durationMs": 6000,
+    "stops": [
+      {
+        "name": "Modhubon",
+        "startMs": 175,
+        "endMs": 738
+      },
+      {
+        "name": "Nataipara krishi Farm",
+        "startMs": 764,
+        "endMs": 1422
+      },
+      {
+        "name": "Kazi Bari",
+        "startMs": 1442,
+        "endMs": 2095
+      },
+      {
+        "name": "Bou Bazar",
+        "startMs": 2120,
+        "endMs": 2773
+      },
+      {
+        "name": "Runnar Plaza",
+        "startMs": 2852,
+        "endMs": 3653
+      },
+      {
+        "name": "Satmatha",
+        "startMs": 3727,
+        "endMs": 4333
+      },
+      {
+        "name": "Satani Bari",
+        "startMs": 4367,
+        "endMs": 5065
+      },
+      {
+        "name": "Costoms Office",
+        "startMs": 5112,
+        "endMs": 5941
+      }
+    ]
+  },
+  {
+    "type": "ROUTE",
+    "route": "PTI",
+    "file": "routes/PTI.webm",
+    "durationMs": 8280,
+    "stops": [
+      {
+        "name": "PTI More",
+        "startMs": 305,
+        "endMs": 1192
+      },
+      {
+        "name": "Colony",
+        "startMs": 1248,
+        "endMs": 2124
+      },
+      {
+        "name": "Shajahanpur Upazila",
+        "startMs": 2368,
+        "endMs": 4015
+      },
+      {
+        "name": "Shajapur",
+        "startMs": 4430,
+        "endMs": 5221
+      },
+      {
+        "name": "Majhira",
+        "startMs": 5703,
+        "endMs": 6346
+      }
+    ]
+  },
+  {
+    "type": "ROUTE",
+    "route": "Seujgari",
+    "file": "routes/Seujgari.webm",
+    "durationMs": 13860,
+    "stops": [
+      {
+        "name": "Medical College",
+        "startMs": 1149,
+        "endMs": 1607
+      },
+      {
+        "name": "Telipukur",
+        "startMs": 1704,
+        "endMs": 2380
+      },
+      {
+        "name": "Nirala Pump",
+        "startMs": 2387,
+        "endMs": 3121
+      },
+      {
+        "name": "Tinmatha",
+        "startMs": 3266,
+        "endMs": 3879
+      },
+      {
+        "name": "Azizul Haque College",
+        "startMs": 3924,
+        "endMs": 5241
+      },
+      {
+        "name": "Seujgari Amtola",
+        "startMs": 5245,
+        "endMs": 5879
+      },
+      {
+        "name": "Seujgari Jamtola",
+        "startMs": 5882,
+        "endMs": 6575
+      },
+      {
+        "name": "Sabujbag",
+        "startMs": 6621,
+        "endMs": 7264
+      },
+      {
+        "name": "Khander Godown",
+        "startMs": 8664,
+        "endMs": 9232
+      },
+      {
+        "name": "Jahangirabad",
+        "startMs": 9972,
+        "endMs": 10763
+      },
+      {
+        "name": "Betgari",
+        "startMs": 10776,
+        "endMs": 11257
+      },
+      {
+        "name": "Lichu Tola",
+        "startMs": 11256,
+        "endMs": 11866
+      }
+    ]
+  },
+  {
+    "type": "ROUTE",
+    "route": "Uposohor",
+    "file": "routes/Uposohor.webm",
+    "durationMs": 6864,
+    "stops": [
+      {
+        "name": "Uposohor",
+        "startMs": 12,
+        "endMs": 963
+      },
+      {
+        "name": "Hakir More",
+        "startMs": 956,
+        "endMs": 1703
+      },
+      {
+        "name": "Namazgor",
+        "startMs": 1699,
+        "endMs": 2420
+      },
+      {
+        "name": "Royal Palace",
+        "startMs": 2423,
+        "endMs": 3307
+      },
+      {
+        "name": "Baropur",
+        "startMs": 3306,
+        "endMs": 3985
+      },
+      {
+        "name": "Dhorompur",
+        "startMs": 3981,
+        "endMs": 4689
+      },
+      {
+        "name": "Charmatha",
+        "startMs": 5400,
+        "endMs": 6114
+      }
+    ]
+  },
+  {
+    "type": "ROUTE",
+    "route": "Mission",
+    "file": "routes/Mission.webm",
+    "durationMs": 5352,
+    "stops": [
+      {
+        "name": "B A D C",
+        "startMs": 363,
+        "endMs": 911
+      },
+      {
+        "name": "Fultola",
+        "startMs": 1064,
+        "endMs": 1617
+      },
+      {
+        "name": "Khander Bazar",
+        "startMs": 1619,
+        "endMs": 2509
+      },
+      {
+        "name": "Koigari CO Office",
+        "startMs": 2524,
+        "endMs": 3258
+      },
+      {
+        "name": "Mission Hopital Gate",
+        "startMs": 3389,
+        "endMs": 4562
+      },
+      {
+        "name": "Sutrapur Bot Tola",
+        "startMs": 4612,
+        "endMs": 5172
+      }
+    ]
+  }
+]
