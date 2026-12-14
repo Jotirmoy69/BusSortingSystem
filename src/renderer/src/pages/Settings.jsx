@@ -227,7 +227,7 @@ const Settings = () => {
       <ConfirmDeleteDialog
         request={confirmingReset ? {
           title: "Reset the whole database?",
-          message: "This deletes every bus, route, stop, student count and saved assignment, and restores the Morning, Day and College shifts.",
+          message: "This deletes every bus, route, stop, student count and saved assignment, and restores the default shifts.",
           confirmLabel: "Delete everything",
         } : null}
         onCancel={() => setConfirmingReset(false)}

@@ -1,10 +1,10 @@
 # School Bus Management System
 
-A desktop application for managing school bus routes and assignments across Morning, Day, and College shifts. The app is built with Electron, React, Vite, and SQLite. It supports manual assignments, automatic allocation, a separate assignment display window, PDF export, and recorded or uploaded voice announcements.
+A desktop application for managing school bus routes and assignments across any number of shifts. The app is built with Electron, React, Vite, and SQLite. It supports manual assignments, automatic allocation, a separate assignment display window, PDF export, and recorded or uploaded voice announcements.
 
 ## Capabilities
 
-- **Shift management:** Work with Morning, Day, and College assignment data.
+- **Shift management:** Add, rename, time and remove shifts in Settings. A fresh install starts with a few editable examples.
 - **Manual assignments:** Select buses and stands, review assignments in a table, and edit or remove rows where the screen supports those actions.
 - **Automatic assignments:** Generate assignments using the configured route, stand, bus, capacity, and shift data.
 - **Preview window:** From Home, open a shift table in its own window for a second monitor or shared display. The table window receives the selected shift's assignments.
@@ -64,7 +64,7 @@ Use **Manual** to choose a shift and assign buses directly. Use **Automatic** to
 
 ### Show a shift on another screen
 
-On Home, select the **eye/display** action, then choose Morning, Day, or College. The selected shift opens in a separate window. Closing that window returns the announcement play action to Home's selected shift. When a preview table is open, the Home play action should announce the assignments shown by that preview.
+On Home, select the **eye/display** action, then choose a shift. The selected shift opens in a separate window. Closing that window returns the announcement play action to Home's selected shift. When a preview table is open, the Home play action should announce the assignments shown by that preview.
 
 ### Export a PDF
 

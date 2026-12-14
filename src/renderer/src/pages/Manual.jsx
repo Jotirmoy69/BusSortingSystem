@@ -90,7 +90,7 @@ const Manual = () => {
   const [activeGender, setActiveGender] = useState("boys");
   const [selectedBus, setSelectedBus] = useState({});
   const [tempSelect, setTempSelect] = useState({ boys: [], girls: [] });
-  const [overloadSize, setOverloadSize] = useState(10);
+  const [overloadSize, setOverloadSize] = useState(0);
   const [saving, setSaving] = useState(false);
 
 

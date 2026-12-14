@@ -7,19 +7,13 @@ const EVENT = "bus-assignment-presets-change";
 let cachedRaw;
 let cachedPresets = [];
 
-// Presets saved before shifts moved to the database named the three seeded ones.
-const LEGACY_KEYS = { morning: "1", day: "2", college: "3" };
-const toShiftKey = (shift) => String(shift).split("+").map((part) => LEGACY_KEYS[part] ?? part).join("+");
-
 const read = () => {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     try {
       const parsed = JSON.parse(raw);
-      cachedPresets = Array.isArray(parsed)
-        ? parsed.map((preset) => ({ ...preset, shift: toShiftKey(preset.shift) }))
-        : [];
+      cachedPresets = Array.isArray(parsed) ? parsed : [];
     } catch {
       cachedPresets = [];
     }
