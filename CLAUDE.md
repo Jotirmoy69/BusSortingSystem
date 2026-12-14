@@ -51,14 +51,13 @@ A stand/route import replaces that shift's counts only.
 
 ## Done so far (December 2026)
 
-1. Rebuilt route and shift management, backend and UI, following the design in `github.com/raiyanruhan/schoolbusmanagement` (commit 85993b3, read-only reference, not the `runs`/`sessions` parts). Added Routes and Shifts tabs, connected Home, Manual, Automation, merged shifts, saved assignments and PDF export to database shifts, added `zod`. Pushed to `main` as `dac6bdd`..`99e11fd`. Local branch is `sqlite`, tracking `origin/main`; push with `git push origin HEAD:main`.
+1. Rebuilt route and shift management, backend and UI, following the design in `github.com/raiyanruhan/schoolbusmanagement` (commit 85993b3, read-only reference, not the `runs`/`sessions` parts). Added Routes and Shifts tabs, connected Home, Manual, Automation, merged shifts, saved assignments and PDF export to database shifts, added `zod`. Pushed to `main` as `dac6bdd`..`99e11fd`. Local branch is `main`; plain `git push` works.
 2. Removed the last hardcoded shift references (legacy preset key map, reset dialog text, README, Manual's starting overload).
-3. Made upload files from the installed older app's database into `../excel-import/` (outside the repo, real school data, do not commit). Source: `%APPDATA%\school-bus-manager\data\schoolbus.db`. All five imported correctly into a fresh profile.
+3. Made upload files from the installed older app's database into `assets/data/current/` (real school data, committed to this public repo on request). Source: `%APPDATA%\school-bus-manager\data\schoolbus.db`. All five imported correctly into a fresh profile.
 
 ## Open items
 
 - `GEMINI.md` shows as deleted in the working tree; the deletion was not made on purpose and was left uncommitted.
-- The remote moved to `https://github.com/Jotirmoy69/BusSortingSystem.git`; `origin` still has the old URL.
 - Shift settings are not in the Excel files and must be typed in. The old database has Morning Combined/30, Day Separated/40, College Combined/15. Day's school end time there is `03:20`, probably meant `15:20`.
 - Still hardcoded: `AUTO` separates only above 5 boys and 5 girls; Manual's Merge starts with the last two shifts; school name in the PDF report.
 - `AUTO` falls back to combined for the whole shift (not per route) when buses run short.
