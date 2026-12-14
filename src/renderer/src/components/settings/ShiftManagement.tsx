@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ComponentProps, type FormEvent }
 import { toast } from 'sonner'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
+import { Spinner } from '@astryxdesign/core/Spinner'
 import { Card } from '@astryxdesign/core/Card'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -204,6 +205,7 @@ export default function ShiftManagement({ activeCapacity, onShiftDeleted }: {
   onShiftDeleted: (key: string) => void
 }) {
   const [shifts, setShifts] = useState<Shift[]>([])
+  const [loading, setLoading] = useState(true)
   const [routes, setRoutes] = useState<RouteRecord[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [configs, setConfigs] = useState(new Map<number, StopConfig>())
@@ -219,6 +221,7 @@ export default function ShiftManagement({ activeCapacity, onShiftDeleted }: {
     const [shiftList, routeList] = await Promise.all([window.api.shift.list(), window.api.route.list()])
     setShifts(shiftList.data ?? [])
     setRoutes(routeList.data ?? [])
+    setLoading(false)
   }, [])
   useEffect(() => {
     reload()
@@ -319,7 +322,9 @@ export default function ShiftManagement({ activeCapacity, onShiftDeleted }: {
         <Button label="Add shift" variant="primary" onClick={() => setDialog('new')} />
       </HStack>
 
-      {!selected ? (
+      {loading ? (
+        <Spinner label="Loading shifts" />
+      ) : !selected ? (
         <EmptyState title="No shifts" description="Add a shift to start assigning buses." />
       ) : (
         <HStack gap={4} vAlign="start">

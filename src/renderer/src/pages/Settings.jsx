@@ -275,10 +275,10 @@ const Settings = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 overflow-y-auto relative">
-        <div className="mx-auto max-w-5xl px-6 py-8">
+        <div className={isShow === 0 || isShow === 8 ? "h-full" : "mx-auto max-w-5xl px-6 py-8"}>
       <AnimatePresence mode="wait" custom={direction} initial={false}>
             {(isShow === 0 || isShow === 1) && (
-              <motion.div key={isShow === 0 ? "routes" : "shifts"} custom={direction} variants={panelVariants} initial="enter" animate="center" exit="exit">
+              <motion.div key={isShow === 0 ? "routes" : "shifts"} className={isShow === 0 ? "h-full" : undefined} custom={direction} variants={panelVariants} initial="enter" animate="center" exit="exit">
                 {isShow === 0
                   ? <RouteManagement />
                   : <ShiftManagement activeCapacity={activeBusCapacity} onShiftDeleted={deletePresetsOfShift} />}
@@ -453,7 +453,7 @@ const Settings = () => {
               </motion.div>
             )}
             {isShow === 8 && (
-              <motion.div key="audio-library" custom={direction} variants={panelVariants} initial="enter" animate="center" exit="exit">
+              <motion.div key="audio-library" className="h-full" custom={direction} variants={panelVariants} initial="enter" animate="center" exit="exit">
                 <AudioManagement />
               </motion.div>
             )}

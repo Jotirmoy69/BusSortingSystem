@@ -84,19 +84,19 @@ export function buildAnnouncements(
     const marks = new Map(timestamps(route.id).map((mark) => [mark.stopId, mark]))
     const allMarked = stops.every((index) => marks.has(route.stops[index].id))
 
-    // Stops next to each other on the route play as one stretch. A skipped stop
-    // splits the stretch, so its name is never read out for this bus.
+    // Only the marked parts play. Marks are joined when they overlap or touch,
+    // so nothing between two marks is ever heard.
     const routeSegments: { startMs: number; endMs: number }[] = []
     if (allMarked) {
-      stops.forEach((index, i) => {
+      for (const index of stops) {
         const mark = marks.get(route.stops[index].id)!
         const last = routeSegments.at(-1)
-        if (last && stops[i - 1] === index - 1 && mark.startMs >= last.startMs) {
+        if (last && mark.startMs >= last.startMs && mark.startMs <= last.endMs) {
           last.endMs = Math.max(last.endMs, mark.endMs)
         } else {
           routeSegments.push({ startMs: mark.startMs, endMs: mark.endMs })
         }
-      })
+      }
     }
 
     const entries = [...members]

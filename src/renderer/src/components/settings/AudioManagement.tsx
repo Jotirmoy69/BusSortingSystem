@@ -5,7 +5,6 @@ import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { Heading } from '@astryxdesign/core/Heading'
-import { HStack } from '@astryxdesign/core/HStack'
 import { List, ListItem } from '@astryxdesign/core/List'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { Text } from '@astryxdesign/core/Text'
@@ -15,6 +14,7 @@ import AudioRecorder from '../audio/AudioRecorder'
 import RouteStopEditor from '../audio/RouteStopEditor'
 import { importAudioFolder } from '../audio/importFolder'
 import { call, Confirm, plural, type Confirmation } from './shared'
+import { SplitView } from './SplitView'
 
 type Selection =
   | { type: 'GREETING' }
@@ -130,38 +130,39 @@ export default function AudioManagement() {
     />
   )
 
-  return (
-    <VStack gap={4}>
+  const header = (
+    <>
       <VStack gap={1}>
-        <Heading level={1}>Audio Clips</Heading>
-        <Text color="secondary">Record the pieces the app stitches into announcements</Text>
+        <Heading level={2}>Audio Clips</Heading>
+        <Text type="supporting" color="secondary">Record the pieces the app stitches into announcements</Text>
       </VStack>
-      <HStack gap={2}>
-        <Button label="Export audio folder" icon={<FolderDown size={14} />} clickAction={exportFolder} />
-        <Button label="Upload audio folder" icon={<FolderUp size={14} />} onClick={() => folderRef.current?.click()} />
-        <input ref={folderRef} type="file" hidden multiple {...{ webkitdirectory: '' }} onChange={onFolder} />
-      </HStack>
-      {problems.length > 0 && (
-        <Banner status="warning" title="Some items need attention" description={problems.join(', ')} />
-      )}
-      <Confirm request={confirm} onClose={() => setConfirm(null)} />
-      <HStack gap={4} align="start">
-        <Card width={260} padding={2}>
-          <VStack gap={3}>
-            <List header="General" density="compact">
-              {row('Greeting', Volume2, { type: 'GREETING' })}
-              {(Object.keys(GENDERS) as RunGender[]).map((gender) => row(GENDERS[gender], Users, { type: 'GENDER', gender }))}
-            </List>
-            <List header={`Routes (${activeRoutes.length})`} density="compact">
-              {activeRoutes.map((r) => row(r.name, MapPin, { type: 'ROUTE', routeId: r.id }))}
-            </List>
-            <List header={`Buses (${buses.length})`} density="compact">
-              {buses.map((bus) => row(`Bus ${bus.number}`, BusIcon, { type: 'BUS', number: bus.number }))}
-            </List>
-          </VStack>
-        </Card>
+      <Button label="Export audio folder" size="sm" icon={<FolderDown size={14} />} clickAction={exportFolder} />
+      <Button label="Upload audio folder" size="sm" icon={<FolderUp size={14} />} onClick={() => folderRef.current?.click()} />
+      <input ref={folderRef} type="file" hidden multiple {...{ webkitdirectory: '' }} onChange={onFolder} />
+    </>
+  )
+  const list = (
+    <>
+      <List header="General" density="compact">
+        {row('Greeting', Volume2, { type: 'GREETING' })}
+        {(Object.keys(GENDERS) as RunGender[]).map((gender) => row(GENDERS[gender], Users, { type: 'GENDER', gender }))}
+      </List>
+      <List header={`Routes (${activeRoutes.length})`} density="compact">
+        {activeRoutes.map((r) => row(r.name, MapPin, { type: 'ROUTE', routeId: r.id }))}
+      </List>
+      <List header={`Buses (${buses.length})`} density="compact">
+        {buses.map((bus) => row(`Bus ${bus.number}`, BusIcon, { type: 'BUS', number: bus.number }))}
+      </List>
+    </>
+  )
 
-        <VStack gap={4} width="100%">
+  return (
+    <SplitView label="Audio clips" header={header} list={list}>
+      <VStack gap={4}>
+        {problems.length > 0 && (
+          <Banner status="warning" title="Some items need attention" description={problems.join(', ')} />
+        )}
+        <Confirm request={confirm} onClose={() => setConfirm(null)} />
           {selected.type === 'GREETING' && (
             <Panel title="Greeting" subtitle={'Plays first in every announcement, e.g. "আসসালামু আলাইকুম"'}>
               {recorder()}
@@ -196,8 +197,7 @@ export default function AudioManagement() {
               )}
             </>
           )}
-        </VStack>
-      </HStack>
-    </VStack>
+      </VStack>
+    </SplitView>
   )
 }

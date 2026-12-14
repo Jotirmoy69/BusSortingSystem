@@ -3,6 +3,7 @@ import { PencilSquare, Trash } from '@medusajs/icons'
 import { toast } from 'sonner'
 import { createReorderable } from '@astryxdesign/core'
 import { Button } from '@astryxdesign/core/Button'
+import { Spinner } from '@astryxdesign/core/Spinner'
 import { Card } from '@astryxdesign/core/Card'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -24,6 +25,7 @@ import {
 } from '../../../../shared/types'
 import { readFirstSheetRows, rowsToGeography } from '../../utils/excel'
 import { call, Confirm, ExcelPicker, plural, type Confirmation } from './shared'
+import { SplitView } from './SplitView'
 
 const capitalize = (word: string) => word[0].toUpperCase() + word.slice(1)
 
@@ -128,6 +130,7 @@ function StopDialog({ title, initial, onSave, onClose }: {
 
 export default function RouteManagement() {
   const [routes, setRoutes] = useState<RouteRecord[]>([])
+  const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   // 'new' adds; a record edits it.
   const [routeDialog, setRouteDialog] = useState<'new' | RouteRecord | null>(null)
@@ -137,6 +140,7 @@ export default function RouteManagement() {
   const reload = useCallback(async () => {
     const result = await window.api.route.list()
     setRoutes(result.data ?? [])
+    setLoading(false)
   }, [])
   useEffect(() => {
     reload()
@@ -221,39 +225,41 @@ export default function RouteManagement() {
     },
   })
 
-  return (
-    <VStack gap={4}>
-      <HStack gap={3} justify="between" vAlign="end" wrap="wrap">
-        <VStack gap={1}>
-          <Heading level={1}>Routes</Heading>
-          <Text type="supporting">Permanent routes and stops, shared by every shift.</Text>
-        </VStack>
-        <HStack gap={2} vAlign="end" wrap="wrap">
-          <ExcelPicker label="Import stop, route" onFile={importFile} />
-          <Button label="Delete all" variant="destructive" isDisabled={!routes.length} onClick={confirmClear} />
-          <Button label="Add route" variant="primary" onClick={() => setRouteDialog('new')} />
-        </HStack>
+  const header = (
+    <>
+      <VStack gap={1}>
+        <Heading level={2}>Routes</Heading>
+        <Text type="supporting">Permanent routes and stops, shared by every shift.</Text>
+      </VStack>
+      <ExcelPicker label="Import stop, route" onFile={importFile} />
+      <HStack gap={2} wrap="wrap">
+        <Button label="Add route" variant="primary" size="sm" onClick={() => setRouteDialog('new')} />
+        <Button label="Delete all" variant="destructive" size="sm" isDisabled={!routes.length} onClick={confirmClear} />
       </HStack>
+    </>
+  )
+  const list = (
+    <List hasDividers>
+      {routes.map((route) => (
+        <ListItem
+          key={route.id}
+          label={route.name}
+          description={`${plural(route.stops.length, 'stop')}${route.isActive ? '' : ', inactive'}`}
+          startContent={<Token label={route.color} isLabelHidden color={route.color} />}
+          isSelected={route.id === selected?.id}
+          onClick={() => setSelectedId(route.id)}
+        />
+      ))}
+    </List>
+  )
 
-      {!selected ? (
+  return (
+    <SplitView label="Routes" header={header} list={list}>
+      {loading ? (
+        <Spinner label="Loading routes" />
+      ) : !selected ? (
         <EmptyState title="No routes yet" description="Add a route, or import an Excel file." />
       ) : (
-        <HStack gap={4} vAlign="start">
-          <Card width={260} padding={2}>
-            <List hasDividers>
-              {routes.map((route) => (
-                <ListItem
-                  key={route.id}
-                  label={route.name}
-                  description={`${plural(route.stops.length, 'stop')}${route.isActive ? '' : ', inactive'}`}
-                  startContent={<Token label={route.color} isLabelHidden color={route.color} />}
-                  isSelected={route.id === selected.id}
-                  onClick={() => setSelectedId(route.id)}
-                />
-              ))}
-            </List>
-          </Card>
-
           <Card width="100%">
             <VStack gap={4}>
               <HStack gap={3} justify="between" vAlign="start" wrap="wrap">
@@ -320,7 +326,6 @@ export default function RouteManagement() {
               )}
             </VStack>
           </Card>
-        </HStack>
       )}
 
       {routeDialog && (
@@ -340,6 +345,6 @@ export default function RouteManagement() {
         />
       )}
       <Confirm request={confirmation} onClose={() => setConfirmation(null)} />
-    </VStack>
+    </SplitView>
   )
 }
