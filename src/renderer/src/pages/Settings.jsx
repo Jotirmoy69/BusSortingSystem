@@ -3,16 +3,17 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Switch } from "@headlessui/react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { readFirstSheetRows, rowsToRoutes, rowsToBuses } from "../utils/excel";
+import { readFirstSheetRows, rowsToBuses } from "../utils/excel";
 import { useAppContext } from "../context/context";
-import { FaArrowLeftLong, ImCross, IoClose, HiOutlineTrash, HiOutlineX, HiOutlineSun, HiOutlineClock, HiOutlineAcademicCap, HiOutlineTruck, HiOutlinePencil, HiOutlineCog } from "../components/MedusaIcons";
+import { FaArrowLeftLong, HiOutlineTrash, HiOutlineClock, HiOutlineAcademicCap, HiOutlineTruck, HiOutlineCog } from "../components/MedusaIcons";
 import React, { useEffect, useState, useRef } from "react";
 import DropdownMenuSelect from "../components/DropdownMenuSelect";
 import AudioLibrary from "../components/AudioLibrary";
 import { Eye, MediaPlay } from "@medusajs/icons";
 import useTableStyle from "../hooks/useTableStyle";
-import ShiftRoutePanel from "../components/ShiftRoutePanel";
-import ShiftUpdatePanel from "../components/ShiftUpdatePanel";
+import RouteManagement from "../components/settings/RouteManagement";
+import ShiftManagement from "../components/settings/ShiftManagement";
+import { deletePresetsOfShift } from "../hooks/usePresets";
 import ImportDialog from "../components/ImportDialog";
 import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
 import { panelVariants } from "../components/panelMotion";
@@ -21,73 +22,28 @@ import "../styles/primer.css";
 
 const Settings = () => {
   const navigate = useNavigate();
-  const [input, setInput] = useState("");
-  const [input2, setInput2] = useState("");
-  const [inputCollege, setInputCollege] = useState("");
-  const [routeName, setRouteName] = useState("");
-  const [routeName2, setRouteName2] = useState("");
-  const [routeNameCollege, setRouteNameCollege] = useState("");
-  const [routes, setRoutes] = useState([]);
-  const [routes2, setRoutes2] = useState([]);
-  const [routesCollege, setRoutesCollege] = useState([]);
-  const [standName, setStandName] = useState([]);
-  const [standName2, setStandName2] = useState([]);
-  const [standNameCollege, setStandNameCollege] = useState([]);
-  const [boysCount, setBoysCount] = useState("");
-  const [boysCount2, setBoysCount2] = useState("");
-  const [girlsCount, setGirlsCount] = useState("");
-  const [boysCountCollege, setBoysCountCollege] = useState("");
-  const [girlsCountCollege, setGirlsCountCollege] = useState("");
   const [isShow, setIsShow] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [totalBusCapacity, setTotalBusCapacity] = useState(0);
-  const [activeBusCapacity, setActiveBusCapacity] = useState(0);
-  const [totalDayStudents, setTotalDayStudents] = useState(0);
-  const [totalMorningStudents, setTotalMorningStudents] = useState(0);
-  const [totalCollegeStudents, setTotalCollegeStudents] = useState(0);
-  const [lastUpdatedDay, setLastUpdatedDay] = useState(null);
-  const [lastUpdatedMorning, setLastUpdatedMorning] = useState(null);
-  const [lastUpdatedCollege, setLastUpdatedCollege] = useState(null);
-  const [daySeatsNeeded, setDaySeatsNeeded] = useState(0);
-  const [morningSeatsNeeded, setMorningSeatsNeeded] = useState(0);
-  const [collegeSeatsNeeded, setCollegeSeatsNeeded] = useState(0);
-  const [dummy, setDummy] = useState(false);
   const [dummy2, setDummy2] = useState(false);
-  const [dummy3, setDummy3] = useState(false);
-  const [dummyCollege, setDummyCollege] = useState(false);
-  const [selectedRoute, setSelectedRoute] = useState("");
-  const [updatedStands, setUpdatedStands] = useState([]);
-  const [newStandName, setNewStandName] = useState("");
-  const [newBoysCount, setNewBoysCount] = useState("");
-  const [newGirlsCount, setNewGirlsCount] = useState("");
-  const [selectedRouteMorning, setSelectedRouteMorning] = useState("");
-  const [updatedStandsMorning, setUpdatedStandsMorning] = useState([]);
-  const [newStandNameMorning, setNewStandNameMorning] = useState("");
-  const [newBoysCountMorning, setNewBoysCountMorning] = useState("");
-  const [selectedRouteCollege, setSelectedRouteCollege] = useState("");
-  const [updatedStandsCollege, setUpdatedStandsCollege] = useState([]);
-  const [newStandNameCollege, setNewStandNameCollege] = useState("");
-  const [newBoysCountCollege, setNewBoysCountCollege] = useState("");
-  const [newGirlsCountCollege, setNewGirlsCountCollege] = useState("");
   const [busNumber, setBusNumber] = useState("");
   const [busCapacity, setBusCapacity] = useState("");
   const [buses, setBuses] = useState([]);
-  const [pendingDelete, setPendingDelete] = useState(null); // { kind, name }
+  const [standNames, setStandNames] = useState([]);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null); // { name }
   const mainContentRef = useRef(null);
   const [tableStyle, setTableStyle] = useTableStyle();
   const { setActiveBuses } = useAppContext();
   const tabs = [
-    { id: 0, label: "Day Shift", icon: HiOutlineSun },
-    { id: 4, label: "Morning Shift", icon: HiOutlineClock },
-    { id: 6, label: "College Shift", icon: HiOutlineAcademicCap },
-    { id: 1, label: "Bus Management", icon: HiOutlineTruck },
-    { id: 2, label: "Day Update", icon: HiOutlinePencil },
-    { id: 5, label: "Morning Update", icon: HiOutlinePencil },
-    { id: 7, label: "College Update", icon: HiOutlinePencil },
+    { id: 0, label: "Routes", icon: HiOutlineAcademicCap },
+    { id: 1, label: "Shifts", icon: HiOutlineClock },
+    { id: 2, label: "Bus Management", icon: HiOutlineTruck },
     { id: 3, label: "Maintenance", icon: HiOutlineCog },
     { id: 8, label: "Audio", icon: MediaPlay },
     { id: 9, label: "Appearance", icon: Eye },
   ];
+  const totalBusCapacity = buses.reduce((acc, bus) => acc + (bus.capacity || 0), 0);
+  const activeBusCapacity = buses.reduce((acc, bus) => acc + (bus.isActive ? bus.capacity || 0 : 0), 0);
 
   const selectTab = (id) => {
     if (id === isShow) return;
@@ -107,385 +63,6 @@ const Settings = () => {
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
   }, [navigate]);
-  useEffect(() => {
-    const collegeStudentsTotal = routesCollege.reduce(
-      (acc, route) => acc + (route.totalBoys || 0) + (route.totalGirls || 0),
-      0
-    );
-    setTotalCollegeStudents(collegeStudentsTotal);
-  }, [routesCollege]);
-
-  const calculateSeatCapacity = () => {
-    const daySeatsNeeded = Math.max(0, totalDayStudents - activeBusCapacity);
-    const morningSeatsNeeded = Math.max(0, totalMorningStudents - activeBusCapacity);
-    const collegeSeatsNeeded = Math.max(0, totalCollegeStudents - activeBusCapacity);
-    
-    setDaySeatsNeeded(daySeatsNeeded);
-    setMorningSeatsNeeded(morningSeatsNeeded);
-    setCollegeSeatsNeeded(collegeSeatsNeeded);
-  };
-
-  useEffect(() => {
-    calculateSeatCapacity();
-  }, [totalDayStudents, totalMorningStudents, totalCollegeStudents, activeBusCapacity]);
-
-  useEffect(() => {
-    calculateSeatCapacity();
-  }, [isShow]);
-
-  useEffect(() => {
-    calculateSeatCapacity();
-  }, [routes, routes2, routesCollege]);
-
-  useEffect(() => {
-    calculateSeatCapacity();
-  }, [buses]);
-
-  useEffect(() => {
-    fetchBuses();
-    fetchRoutes();
-    fetchRoutes2();
-    fetchRoutesCollege();
-  }, []);
-
-  useEffect(() => {
-    if (selectedRouteCollege && isShow === 7) {
-      const route = routesCollege.find((r) => r.name === selectedRouteCollege);
-      if (route) {
-        setUpdatedStandsCollege([...route.stands]);
-      }
-    }
-  }, [selectedRouteCollege, isShow]);
-
-  useEffect(() => {
-    const busCapacityTotal = buses.reduce(
-      (acc, bus) => acc + (bus.capacity || 0),
-      0
-    );
-    setTotalBusCapacity(busCapacityTotal);
-
-    const activeCapacity = buses.reduce(
-      (acc, bus) => acc + (bus.isActive ? bus.capacity || 0 : 0),
-      0
-    );
-    setActiveBusCapacity(activeCapacity);
-
-    const dayStudentsTotal = routes.reduce(
-      (acc, route) => acc + (route.totalBoys || 0) + (route.totalGirls || 0),
-      0
-    );
-    setTotalDayStudents(dayStudentsTotal);
-
-    const morningStudentsTotal = routes2.reduce(
-      (acc, route) => acc + (route.totalBoys || 0),
-      0
-    );
-    setTotalMorningStudents(morningStudentsTotal);
-  }, [routes, routes2, buses]);
-
-  useEffect(() => {
-    if (selectedRoute && isShow === 2) {
-      const route = routes.find((r) => r.name === selectedRoute);
-      if (route) {
-        setUpdatedStands([...route.stands]);
-      }
-    }
-  }, [selectedRoute, isShow]);
-
-  useEffect(() => {
-    if (selectedRouteMorning && isShow === 5) {
-      const route = routes2.find((r) => r.name === selectedRouteMorning);
-      if (route) {
-        setUpdatedStandsMorning([...route.stands]);
-      }
-    }
-  }, [selectedRouteMorning, isShow]);
-
-  const handleKeyDownCollege = (e) => {
-    if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
-      e.preventDefault();
-      const cleanedInput = inputCollege.replace(/,/g, "").replace(/\s+/g, " ").trim();
-      const newStand = cleanedInput.toLowerCase();
-
-      if (!cleanedInput) {
-        toast.error("Only space or empty name cannot be used");
-        return;
-      }
-
-      if (!boysCountCollege || isNaN(parseInt(boysCountCollege))) {
-        toast.error("Enter number of boys (must be a number)");
-        return;
-      }
-
-      if (!girlsCountCollege || isNaN(parseInt(girlsCountCollege))) {
-        toast.error("Enter number of girls (must be a number)");
-        return;
-      }
-
-      const isDuplicateInCurrent = standNameCollege.some(
-        (stand) => stand.name.trim().toLowerCase() === newStand
-      );
-
-      if (isDuplicateInCurrent) {
-        toast.error("This stand name has already been added");
-        return;
-      }
-
-      const isDuplicateInRoutes = routesCollege.some((route) =>
-        route.stands.some(
-          (stand) => stand.name.trim().toLowerCase() === newStand
-        )
-      );
-
-      if (isDuplicateInRoutes) {
-        toast.error("This stand name already exists in another route");
-        return;
-      }
-
-      setStandNameCollege((prev) => [
-        ...prev,
-        {
-          name: cleanedInput,
-          boys: parseInt(boysCountCollege),
-          girls: parseInt(girlsCountCollege),
-        },
-      ]);
-
-      setBoysCountCollege("");
-      setGirlsCountCollege("");
-      setInputCollege("");
-    }
-  };
-
-
-  const handleRemoveStandCollege = (index) => {
-    setStandNameCollege((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleAddRouteCollege = async () => {
-    const routeNameValue = routeNameCollege.trim().toLowerCase();
-
-    if (!routeNameValue) {
-      toast.error("Enter the route name");
-      return;
-    }
-
-    if (!standNameCollege.length) {
-      toast.error("Add at least one stand");
-      return;
-    }
-
-    if (
-      routesCollege.some((route) => route.name.toLowerCase() === routeNameValue)
-    ) {
-      toast.error("This route name already exists");
-      return;
-    }
-
-    try {
-      const totalBoys = standNameCollege.reduce(
-        (acc, curr) => acc + curr.boys,
-        0
-      );
-      const totalGirls = standNameCollege.reduce(
-        (acc, curr) => acc + curr.girls,
-        0
-      );
-
-      await window.api.route.add("college", {
-        name: routeNameCollege.trim(),
-        stands: [...standNameCollege],
-        totalBoys,
-        totalGirls,
-      });
-
-      await fetchRoutesCollege();
-      setRouteNameCollege("");
-      setStandNameCollege([]);
-      setBoysCountCollege("");
-      setGirlsCountCollege("");
-      toast.success("College shift route has been added");
-    } catch (err) {
-      console.error("Error inserting college route:", err);
-      toast.error("Failed to add route");
-    }
-  };
-
-  const handleDeleteRouteCollege = (index) => {
-    const route = routesCollege[index];
-    if (route) setPendingDelete({ kind: "route-college", name: route.name });
-  };
-
-  const fetchRoutesCollege = async () => {
-    try {
-      const res = await window.api.route.list("college");
-      setRoutesCollege(res.data || []);
-    } catch (err) {
-      console.error("Error fetching college routes:", err);
-      toast.error("Failed to load college routes");
-    }
-  };
-
-  // Shared by the three shift imports: read sheet -> build routes -> save -> refresh.
-  const importRoutes = async (e, { hasGirls, shift, setRoutes, refetch, setLastUpdated, message }) => {
-    const input = e.target;
-    const file = input.files[0];
-    if (!file) return;
-
-    try {
-      const rows = await readFirstSheetRows(file);
-      const parsedData = rowsToRoutes(rows, { hasGirls });
-
-      await window.api.route.import(shift, parsedData);
-      setRoutes(parsedData);
-      refetch();
-      setLastUpdated(new Date());
-      toast.success(message);
-    } catch (err) {
-      console.error("Import failed:", err);
-      toast.error(err.message || "Could not read that file. Please check the format.");
-    } finally {
-      input.value = "";
-    }
-  };
-
-  const handleCollegeUpload = (e) =>
-    importRoutes(e, {
-      hasGirls: true,
-      shift: "college",
-      setRoutes: setRoutesCollege,
-      refetch: fetchRoutesCollege,
-      setLastUpdated: setLastUpdatedCollege,
-      message: "College shift data has been applied from Excel!",
-    });
-
-  const handleDayShiftUpload = (e) =>
-    importRoutes(e, {
-      hasGirls: true,
-      shift: "day",
-      setRoutes,
-      refetch: fetchRoutes,
-      setLastUpdated: setLastUpdatedDay,
-      message: "Day shift data applied from Excel successfully!",
-    });
-
-  const handleFileUpload = (e) =>
-    importRoutes(e, {
-      hasGirls: false,
-      shift: "morning",
-      setRoutes: setRoutes2,
-      refetch: fetchRoutes2,
-      setLastUpdated: setLastUpdatedMorning,
-      message: "Data applied from Excel Successfully!",
-    });
-
-
-  const handleUpdateRouteCollege = async () => {
-    if (!selectedRouteCollege) {
-      toast.error("Please select a route");
-      return;
-    }
-
-    if (!updatedStandsCollege.length) {
-      toast.error("Add at least one stand");
-      return;
-    }
-
-    if (updatedStandsCollege.some((stand) => stand.boys === "" || stand.girls === "")) {
-      toast.error("Fill in every student count");
-      return;
-    }
-
-    try {
-
-      const result = await window.api.route.update("college", selectedRouteCollege, updatedStandsCollege);
-
-      if (result?.success) {
-        await fetchRoutesCollege();
-        setSelectedRouteCollege("");
-        setUpdatedStandsCollege([]);
-        setNewStandNameCollege("");
-        setNewBoysCountCollege("");
-        setNewGirlsCountCollege("");
-        toast.success("College route has been updated");
-      } else {
-        const errorMsg = result?.error || "Failed to update route";
-        toast.error(errorMsg);
-      }
-    } catch (err) {
-      console.error("Error updating college route:", err);
-      toast.error(err.message || "An error occurred while updating the route");
-    }
-  };
-
-  const handleAddNewStandCollege = () => {
-    const trimmedName = newStandNameCollege.trim().toLowerCase();
-
-    if (!trimmedName) {
-      toast.error("Enter the stand name");
-      return;
-    }
-
-    if (!newBoysCountCollege || isNaN(parseInt(newBoysCountCollege))) {
-      toast.error("Enter number of boys (must be a number)");
-      return;
-    }
-
-    if (!newGirlsCountCollege || isNaN(parseInt(newGirlsCountCollege))) {
-      toast.error("Enter number of girls (must be a number)");
-      return;
-    }
-
-    const isDuplicate = updatedStandsCollege.some(
-      (stand) => stand.name.toLowerCase() === trimmedName
-    );
-
-    if (isDuplicate) {
-      toast.error("This stand name already exists");
-      return;
-    }
-
-    const isDuplicateInOtherRoutes = routesCollege.some(
-      (route) =>
-        route.name !== selectedRouteCollege &&
-        route.stands.some((stand) => stand.name.toLowerCase() === trimmedName)
-    );
-
-    if (isDuplicateInOtherRoutes) {
-      toast.error("This stand name already exists in another route");
-      return;
-    }
-
-    setUpdatedStandsCollege((prev) => [
-      ...prev,
-      {
-        name: newStandNameCollege.trim(),
-        boys: parseInt(newBoysCountCollege),
-        girls: parseInt(newGirlsCountCollege),
-      },
-    ]);
-
-    setNewStandNameCollege("");
-    setNewBoysCountCollege("");
-    setNewGirlsCountCollege("");
-  };
-
-  const handleUpdateStandCountCollege = (index, type, value) => {
-    const newValue = value === "" ? "" : parseInt(value);
-    if (Number.isNaN(newValue)) return;
-
-    setUpdatedStandsCollege((prev) =>
-      prev.map((stand, i) =>
-        i === index ? { ...stand, [type]: newValue } : stand
-      )
-    );
-  };
-
-  const handleRemoveUpdatedStandCollege = (index) => {
-    setUpdatedStandsCollege((prev) => prev.filter((_, i) => i !== index));
-  };
-
-
   const handleBusUpload = async (e) => {
     const input = e.target;
     const file = input.files[0];
@@ -505,26 +82,6 @@ const Settings = () => {
   };
 
 
-  const fetchRoutes = async () => {
-    try {
-      const res = await window.api.route.list("day");
-      setRoutes(res.data || []);
-    } catch (err) {
-      console.error("Error fetching routes:", err);
-      toast.error("Failed to load routes");
-    }
-  };
-
-  const fetchRoutes2 = async () => {
-    try {
-      const res = await window.api.route.list("morning");
-      setRoutes2(res.data || []);
-    } catch (err) {
-      console.error("Error fetching routes:", err);
-      toast.error("Failed to load routes");
-    }
-  };
-
   const fetchBuses = async () => {
     try {
       const res = await window.api.bus.list();
@@ -537,222 +94,20 @@ const Settings = () => {
   };
 
   useEffect(() => {
-    fetchRoutes();
-    fetchRoutes2();
-  }, []);
-
-  useEffect(() => {
-    if (isShow === 1 || isShow === 2 || isShow === 5) {
-      fetchBuses();
-    }
+    fetchBuses();
   }, [isShow]);
 
-
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
-      e.preventDefault();
-      const cleanedInput = input.replace(/,/g, "").replace(/\s+/g, " ").trim();
-      const newStand = cleanedInput.toLowerCase();
-
-      if (!cleanedInput) {
-        toast.error("Space-only or empty names are not allowed");
-        return;
-      }
-
-      if (!boysCount || isNaN(parseInt(boysCount))) {
-        toast.error("Enter number of boys (must be a number)");
-        return;
-      }
-
-      if (!girlsCount || isNaN(parseInt(girlsCount))) {
-        toast.error("Enter number of girls (must be a number)");
-        return;
-      }
-
-      const isDuplicateInCurrent = standName.some(
-        (stand) => stand.name.trim().toLowerCase() === newStand
-      );
-
-      if (isDuplicateInCurrent) {
-        toast.error("This stand name has already been added");
-        return;
-      }
-
-      const isDuplicateInRoutes = routes.some((route) =>
-        route.stands.some(
-          (stand) => stand.name.trim().toLowerCase() === newStand
-        )
-      );
-
-      if (isDuplicateInRoutes) {
-        toast.error("This stand name already exists in another route");
-        return;
-      }
-
-      setStandName((prev) => [
-        ...prev,
-        {
-          name: cleanedInput,
-          boys: parseInt(boysCount),
-          girls: parseInt(girlsCount),
-        },
-      ]);
-
-      setBoysCount("");
-      setGirlsCount("");
-      setInput("");
-    }
-  };
-
-  const handleKeyDown2 = (e) => {
-    if (e.key === "Enter" || e.key === "NumpadEnter" || e.key === ",") {
-      e.preventDefault();
-      const cleanedInput = input2.replace(/,/g, "").replace(/\s+/g, " ").trim();
-      const newStand = cleanedInput.toLowerCase();
-
-      if (!cleanedInput) {
-        toast.error("Space-only or empty names are not allowed");
-        return;
-      }
-
-      if (!boysCount2 || isNaN(parseInt(boysCount2))) {
-        toast.error("Enter number of boys (must be a number)");
-        return;
-      }
-
-      const isDuplicateInCurrent = standName2.some(
-        (stand) => stand.name.trim().toLowerCase() === newStand
-      );
-
-      if (isDuplicateInCurrent) {
-        toast.error("This stand name has already been added");
-        return;
-      }
-
-      const isDuplicateInRoutes = routes2.some((route) =>
-        route.stands.some(
-          (stand) => stand.name.trim().toLowerCase() === newStand
-        )
-      );
-
-      if (isDuplicateInRoutes) {
-        toast.error("This stand name already exists in another route");
-        return;
-      }
-
-      setStandName2((prev) => [
-        ...prev,
-        {
-          name: cleanedInput,
-          boys: parseInt(boysCount2),
-        },
-      ]);
-
-      setBoysCount2("");
-      setInput2("");
-    }
-  };
-
-
-  const handleRemoveStand = (index) => {
-    setStandName((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleRemoveStand2 = (index) => {
-    setStandName2((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleAddRoute = async () => {
-    const routeNameValue = routeName.trim().toLowerCase();
-
-    if (!routeNameValue) {
-      toast.error("Enter route name");
-      return;
-    }
-
-    if (!standName.length) {
-      toast.error("Add at least one stand");
-      return;
-    }
-
-    if (routes.some((route) => route.name.toLowerCase() === routeNameValue)) {
-      toast.error("This route name already exists");
-      return;
-    }
-
-    try {
-      const totalBoys = standName.reduce((acc, curr) => acc + curr.boys, 0);
-      const totalGirls = standName.reduce((acc, curr) => acc + curr.girls, 0);
-
-      await window.api.route.add("day", {
-        name: routeName.trim(),
-        stands: [...standName],
-        totalBoys,
-        totalGirls,
-      });
-
-      await fetchRoutes();
-      setRouteName("");
-      setStandName([]);
-      setBoysCount("");
-      setGirlsCount("");
-      toast.success("Route added successfully");
-    } catch (err) {
-      console.error("Error inserting route:", err);
-      toast.error("Failed to add route");
-    }
-  };
-
-  const handleAddRoute2 = async () => {
-    const routeNameValue = routeName2.trim().toLowerCase();
-
-    if (!routeNameValue) {
-      toast.error("Enter route name");
-      return;
-    }
-
-    if (!standName2.length) {
-      toast.error("Add at least one stand");
-      return;
-    }
-
-    if (routes2.some((route) => route.name.toLowerCase() === routeNameValue)) {
-      toast.error("This route name already exists");
-      return;
-    }
-
-    try {
-      const totalBoys = standName2.reduce((acc, curr) => acc + curr.boys, 0);
-
-      await window.api.route.add("morning", {
-        name: routeName2.trim(),
-        stands: [...standName2],
-        totalBoys,
-      });
-
-      await fetchRoutes2();
-      setRouteName2("");
-      setStandName2([]);
-      setBoysCount2("");
-      toast.success("Route added successfully");
-    } catch (err) {
-      console.error("Error inserting route:", err);
-      toast.error("Failed to add route");
-    }
-  };
-
-  const handleDeleteRoute = (index) => {
-    const route = routes[index];
-    if (route) setPendingDelete({ kind: "route-day", name: route.name });
-  };
-
-  const handleDeleteRoute2 = (index) => {
-    const route = routes2[index];
-    if (route) setPendingDelete({ kind: "route-morning", name: route.name });
-  };
+  // The audio library offers every stop name for voice clips.
+  useEffect(() => {
+    if (isShow !== 8) return;
+    window.api.route.list().then((res) => {
+      const names = (res.data || []).flatMap((route) => route.stops.map((stop) => stop.name));
+      setStandNames([...new Set(names)]);
+    });
+  }, [isShow]);
 
   const handleDeleteBus = (busNumber) => {
-    setPendingDelete({ kind: "bus", name: busNumber });
+    setPendingDelete({ name: busNumber });
   };
 
   const handleToggleBusStatus = async (busNumber, newStatus) => {
@@ -772,13 +127,6 @@ const Settings = () => {
     }
   };
 
-  const deleteKinds = {
-    "route-day": { title: "Delete Route", remove: (name) => window.api.route.remove("day", name), refetch: fetchRoutes, ok: "Route deleted successfully", fail: "Failed to delete route" },
-    "route-morning": { title: "Delete Route", remove: (name) => window.api.route.remove("morning", name), refetch: fetchRoutes2, ok: "Route deleted successfully", fail: "Failed to delete route" },
-    "route-college": { title: "Delete Route", remove: (name) => window.api.route.remove("college", name), refetch: fetchRoutesCollege, ok: "College route deleted successfully", fail: "Failed to delete route" },
-    bus: { title: "Delete Bus", remove: (name) => window.api.bus.remove(name), refetch: fetchBuses, ok: "Bus deleted successfully", fail: "Failed to delete bus" },
-  };
-
   const cancelDeletion = () => {
     setPendingDelete(null);
     mainContentRef.current?.focus();
@@ -786,16 +134,15 @@ const Settings = () => {
 
   const confirmDeletion = async () => {
     if (!pendingDelete) return;
-    const kind = deleteKinds[pendingDelete.kind];
 
     try {
-      const result = await kind.remove(pendingDelete.name);
+      const result = await window.api.bus.remove(pendingDelete.name);
 
       if (result?.success) {
-        await kind.refetch();
-        toast.success(kind.ok);
+        await fetchBuses();
+        toast.success("Bus deleted successfully");
       } else {
-        toast.error(kind.fail);
+        toast.error("Failed to delete bus");
       }
     } catch (err) {
       console.error("Error deleting:", err);
@@ -809,12 +156,6 @@ const Settings = () => {
 
 
   const handleAddBus = async () => {
-    const totalBusCapacity = buses.reduce(
-      (acc, bus) => acc + (bus.capacity || 0),
-      0
-    );
-    setTotalBusCapacity(totalBusCapacity);
-
     if (!busNumber.trim()) {
       toast.error("Enter bus number");
       return;
@@ -851,219 +192,14 @@ const Settings = () => {
     }
   };
 
-  const handleUpdateRoute = async () => {
-    if (!selectedRoute) {
-      toast.error("Please select a route");
-      return;
-    }
-
-    if (!updatedStands.length) {
-      toast.error("Add at least one stand");
-      return;
-    }
-
-    if (updatedStands.some((stand) => stand.boys === "" || stand.girls === "")) {
-      toast.error("Fill in every student count");
-      return;
-    }
-
-    try {
-
-      const result = await window.api.route.update("day", selectedRoute, updatedStands);
-
-      if (result?.success) {
-        await fetchRoutes();
-        resetForm();
-        toast.success("Route updated successfully");
-      } else {
-        const errorMsg = result?.error || "Failed to update route";
-        toast.error(errorMsg);
-      }
-    } catch (err) {
-      console.error("Error updating route:", err);
-      toast.error("Route update failed");
-    }
-  };
-
-  const resetForm = () => {
-    setSelectedRoute("");
-    setUpdatedStands([]);
-    setNewStandName("");
-    setNewBoysCount("");
-    setNewGirlsCount("");
-  };
-
-  const handleAddNewStand = () => {
-    const trimmedName = newStandName.trim().toLowerCase();
-
-    if (!trimmedName) {
-      toast.error("Enter stand name");
-      return;
-    }
-
-    if (!newBoysCount || isNaN(parseInt(newBoysCount))) {
-      toast.error("Enter number of boys (must be a number)");
-      return;
-    }
-
-    if (!newGirlsCount || isNaN(parseInt(newGirlsCount))) {
-      toast.error("Enter number of girls (must be a number)");
-      return;
-    }
-
-    const isDuplicate = updatedStands.some(
-      (stand) => stand.name.toLowerCase() === trimmedName
-    );
-
-    if (isDuplicate) {
-      toast.error("This stand name already exists");
-      return;
-    }
-
-    const isDuplicateInOtherRoutes = routes.some(
-      (route) =>
-        route.name !== selectedRoute &&
-        route.stands.some((stand) => stand.name.toLowerCase() === trimmedName)
-    );
-
-    if (isDuplicateInOtherRoutes) {
-      toast.error("This stand name already exists in another route");
-      return;
-    }
-
-    setUpdatedStands((prev) => [
-      ...prev,
-      {
-        name: newStandName.trim(),
-        boys: parseInt(newBoysCount),
-        girls: parseInt(newGirlsCount),
-      },
-    ]);
-
-    setNewStandName("");
-    setNewBoysCount("");
-    setNewGirlsCount("");
-  };
-
-  const handleUpdateStandCount = (index, type, value) => {
-    const newValue = value === "" ? "" : parseInt(value);
-    if (Number.isNaN(newValue)) return;
-
-    setUpdatedStands((prev) =>
-      prev.map((stand, i) =>
-        i === index ? { ...stand, [type]: newValue } : stand
-      )
-    );
-  };
-
-  const handleRemoveUpdatedStand = (index) => {
-    setUpdatedStands((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleUpdateRouteMorning = async () => {
-    if (!selectedRouteMorning) {
-      toast.error("Please select a route");
-      return;
-    }
-
-    if (!updatedStandsMorning.length) {
-      toast.error("Add at least one stand");
-      return;
-    }
-
-    if (updatedStandsMorning.some((stand) => stand.boys === "")) {
-      toast.error("Fill in every student count");
-      return;
-    }
-
-    try {
-
-      const result = await window.api.route.update("morning", selectedRouteMorning, updatedStandsMorning);
-
-      if (result?.success) {
-        await fetchRoutes2();
-        setSelectedRouteMorning("");
-        setUpdatedStandsMorning([]);
-        setNewStandNameMorning("");
-        setNewBoysCountMorning("");
-        toast.success("Morning shift route updated successfully");
-      } else {
-        toast.error("Failed to update route");
-      }
-    } catch (err) {
-      console.error("Error updating morning route:", err);
-      toast.error("Route update failed");
-    }
-  };
-
-  const handleAddNewStandMorning = () => {
-    const trimmedName = newStandNameMorning.trim().toLowerCase();
-
-    if (!trimmedName) {
-      toast.error("Enter stand name");
-      return;
-    }
-
-    if (!newBoysCountMorning || isNaN(parseInt(newBoysCountMorning))) {
-      toast.error("Enter number of boys (must be a number)");
-      return;
-    }
-
-    const isDuplicate = updatedStandsMorning.some(
-      (stand) => stand.name.toLowerCase() === trimmedName
-    );
-
-    if (isDuplicate) {
-      toast.error("This stand name already exists");
-      return;
-    }
-
-    const isDuplicateInOtherRoutes = routes2.some(
-      (route) =>
-        route.name !== selectedRouteMorning &&
-        route.stands.some((stand) => stand.name.toLowerCase() === trimmedName)
-    );
-
-    if (isDuplicateInOtherRoutes) {
-      toast.error("This stand name already exists in another route");
-      return;
-    }
-
-    setUpdatedStandsMorning((prev) => [
-      ...prev,
-      {
-        name: newStandNameMorning.trim(),
-        boys: parseInt(newBoysCountMorning),
-      },
-    ]);
-
-    setNewStandNameMorning("");
-    setNewBoysCountMorning("");
-  };
-
-  const handleUpdateStandCountMorning = (index, value) => {
-    const newValue = value === "" ? "" : parseInt(value);
-    if (Number.isNaN(newValue)) return;
-
-    setUpdatedStandsMorning((prev) =>
-      prev.map((stand, i) =>
-        i === index ? { ...stand, boys: newValue } : stand
-      )
-    );
-  };
-
-  const handleRemoveUpdatedStandMorning = (index) => {
-    setUpdatedStandsMorning((prev) => prev.filter((_, i) => i !== index));
-  };
-
   const handleResetDatabase = async () => {
+    setConfirmingReset(false);
     try {
+      const shifts = await window.api.shift.list();
       const result = await window.api.data.reset();
 
       if (result?.success) {
-        await fetchRoutes();
-        await fetchRoutes2();
-        fetchRoutesCollege();
+        (shifts.data || []).forEach((shift) => deletePresetsOfShift(String(shift.id)));
         await fetchBuses();
         toast.success("Database reset successfully");
       } else {
@@ -1084,9 +220,18 @@ const Settings = () => {
     >
       <MotionConfig reducedMotion="user">
       <ConfirmDeleteDialog
-        request={pendingDelete && { title: deleteKinds[pendingDelete.kind].title, name: pendingDelete.name }}
+        request={pendingDelete && { title: "Delete Bus", name: pendingDelete.name }}
         onCancel={cancelDeletion}
         onConfirm={confirmDeletion}
+      />
+      <ConfirmDeleteDialog
+        request={confirmingReset ? {
+          title: "Reset the whole database?",
+          message: "This deletes every bus, route, stop, student count and saved assignment, and restores the Morning, Day and College shifts.",
+          confirmLabel: "Delete everything",
+        } : null}
+        onCancel={() => setConfirmingReset(false)}
+        onConfirm={handleResetDatabase}
       />
 
       {/* Navigation (Sidebar) */}
@@ -1103,8 +248,8 @@ const Settings = () => {
 
         <nav className="flex-1 px-3 py-2 overflow-y-auto no-scrollbar">
           <div className="space-y-0.5">
-            <p className="pb-nav-heading">Operational Shifts</p>
-          {tabs.slice(0, 3).map((tab) => (
+            <p className="pb-nav-heading">Transport</p>
+          {tabs.slice(0, 2).map((tab) => (
               <Button label={tab.label} variant="ghost" size="md"
               key={tab.id}
               onClick={() => selectTab(tab.id)}
@@ -1116,7 +261,7 @@ const Settings = () => {
 
           <div className="mt-5 space-y-0.5">
             <p className="pb-nav-heading">Configuration</p>
-            {tabs.slice(3).map((tab) => (
+            {tabs.slice(2).map((tab) => (
               <Button label={tab.label} variant="ghost" size="md"
               key={tab.id}
               onClick={() => selectTab(tab.id)}
@@ -1142,119 +287,17 @@ const Settings = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 ml-64 sm:ml-72 min-h-screen relative">
-        {/* Top Floating Info Bar */}
-        <div className="pb-topbar fixed top-0 right-0 left-64 sm:left-72 z-30 h-14 px-6 flex items-center justify-end">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
-              <span className="pb-muted text-xs">Last Data Update</span>
-              <div className="pb-counter">
-                {isShow === 0 && (lastUpdatedDay ? lastUpdatedDay.toLocaleTimeString() : "No data")}
-                {isShow === 4 && (lastUpdatedMorning ? lastUpdatedMorning.toLocaleTimeString() : "No data")}
-                {isShow === 6 && (lastUpdatedCollege ? lastUpdatedCollege.toLocaleTimeString() : "No data")}
-                {![0, 4, 6].includes(isShow) && "System Ready"}
-              </div>
-            </div>
-            
-            <div className="hidden"></div>
-
-            <div className="flex items-center gap-2">
-              <span className="pb-muted text-xs">Seat Optimization</span>
-              <div className={`pb-counter ${
-                (isShow === 0 && daySeatsNeeded > 0) || (isShow === 4 && morningSeatsNeeded > 0) || (isShow === 6 && collegeSeatsNeeded > 0)
-                  ? "pb-text-danger" : "pb-text-success"
-              }`}>
-                {isShow === 0 && (daySeatsNeeded > 0 ? `${daySeatsNeeded} Required` : "Optimized")}
-                {isShow === 4 && (morningSeatsNeeded > 0 ? `${morningSeatsNeeded} Required` : "Optimized")}
-                {isShow === 6 && (collegeSeatsNeeded > 0 ? `${collegeSeatsNeeded} Required` : "Optimized")}
-                {![0, 4, 6].includes(isShow) && "Functional"}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mx-auto max-w-5xl px-6 pb-10 pt-20">
+        <div className="mx-auto max-w-5xl px-6 py-8">
       <AnimatePresence mode="wait" custom={direction} initial={false}>
-            {isShow === 6 && (
-              <ShiftRoutePanel
-                key="college-shift"
-                direction={direction}
-                shiftName="College"
-                subtitle="Manage routes and student counts for higher education units"
-                routePlaceholder="e.g., North-Bound Express"
-                onImport={() => setDummyCollege(true)}
-                routeName={routeNameCollege}
-                onRouteNameChange={setRouteNameCollege}
-                boysCount={boysCountCollege}
-                onBoysCountChange={setBoysCountCollege}
-                girlsCount={girlsCountCollege}
-                onGirlsCountChange={setGirlsCountCollege}
-                stands={standNameCollege}
-                standInput={inputCollege}
-                onStandInputChange={setInputCollege}
-                onStandInputKeyDown={handleKeyDownCollege}
-                onRemoveStand={handleRemoveStandCollege}
-                onCreateRoute={handleAddRouteCollege}
-                routes={routesCollege}
-                onDeleteRoute={handleDeleteRouteCollege}
-              />
+            {(isShow === 0 || isShow === 1) && (
+              <motion.div key={isShow === 0 ? "routes" : "shifts"} custom={direction} variants={panelVariants} initial="enter" animate="center" exit="exit">
+                {isShow === 0
+                  ? <RouteManagement />
+                  : <ShiftManagement activeCapacity={activeBusCapacity} onShiftDeleted={deletePresetsOfShift} />}
+              </motion.div>
             )}
 
-
-            {isShow === 7 && (
-              <ShiftUpdatePanel
-                key="college-update"
-                direction={direction}
-                shiftName="College"
-                subtitle="Synchronize student headcounts for existing college routes"
-                routes={routesCollege}
-                selectedRoute={selectedRouteCollege}
-                onSelectRoute={setSelectedRouteCollege}
-                stands={updatedStandsCollege}
-                onStandCountChange={handleUpdateStandCountCollege}
-                onRemoveStand={handleRemoveUpdatedStandCollege}
-                newStandName={newStandNameCollege}
-                onNewStandNameChange={setNewStandNameCollege}
-                newBoysCount={newBoysCountCollege}
-                onNewBoysCountChange={setNewBoysCountCollege}
-                newGirlsCount={newGirlsCountCollege}
-                onNewGirlsCountChange={setNewGirlsCountCollege}
-                onAddStand={handleAddNewStandCollege}
-                onSave={handleUpdateRouteCollege}
-                onDiscard={() => {
-                  setSelectedRouteCollege("");
-                  setUpdatedStandsCollege([]);
-                }}
-              />
-            )}
-
-
-            {isShow === 0 && (
-              <ShiftRoutePanel
-                key="day-shift"
-                direction={direction}
-                shiftName="Day"
-                subtitle="Configure primary day-shift routes and student allocations"
-                routePlaceholder="e.g., Route Alpha"
-                onImport={() => setDummy3(true)}
-                routeName={routeName}
-                onRouteNameChange={setRouteName}
-                boysCount={boysCount}
-                onBoysCountChange={setBoysCount}
-                girlsCount={girlsCount}
-                onGirlsCountChange={setGirlsCount}
-                stands={standName}
-                standInput={input}
-                onStandInputChange={setInput}
-                onStandInputKeyDown={handleKeyDown}
-                onRemoveStand={handleRemoveStand}
-                onCreateRoute={handleAddRoute}
-                routes={routes}
-                onDeleteRoute={handleDeleteRoute}
-              />
-            )}
-
-
-            {isShow === 1 && (
+            {isShow === 2 && (
         <motion.div
                 key="bus-management"
                 custom={direction}
@@ -1380,92 +423,6 @@ const Settings = () => {
         </motion.div>
             )}
 
-            {isShow === 2 && (
-              <ShiftUpdatePanel
-                key="day-update"
-                direction={direction}
-                shiftName="Day"
-                subtitle="Adjust headcounts for specific Day shift routes"
-                routes={routes}
-                selectedRoute={selectedRoute}
-                onSelectRoute={setSelectedRoute}
-                stands={updatedStands}
-                onStandCountChange={handleUpdateStandCount}
-                onRemoveStand={handleRemoveUpdatedStand}
-                newStandName={newStandName}
-                onNewStandNameChange={setNewStandName}
-                newBoysCount={newBoysCount}
-                onNewBoysCountChange={setNewBoysCount}
-                newGirlsCount={newGirlsCount}
-                onNewGirlsCountChange={setNewGirlsCount}
-                onAddStand={handleAddNewStand}
-                onSave={handleUpdateRoute}
-                onDiscard={() => {
-                  setSelectedRoute("");
-                  setUpdatedStands([]);
-                }}
-              />
-            )}
-
-
-            {isShow === 4 && (
-              <ShiftRoutePanel
-                key="morning-shift"
-                direction={direction}
-                shiftName="Morning"
-                subtitle="Manage early morning transit routes and student headcounts"
-                routePlaceholder="e.g., Morning Route 1"
-                hasGirls={false}
-                onImport={() => setDummy(!dummy)}
-                routeName={routeName2}
-                onRouteNameChange={setRouteName2}
-                boysCount={boysCount2}
-                onBoysCountChange={setBoysCount2}
-                stands={standName2}
-                standInput={input2}
-                onStandInputChange={setInput2}
-                onStandInputKeyDown={handleKeyDown2}
-                onRemoveStand={handleRemoveStand2}
-                onCreateRoute={handleAddRoute2}
-                routes={routes2}
-                onDeleteRoute={handleDeleteRoute2}
-              />
-            )}
-
-            {isShow === 5 && (
-              <ShiftUpdatePanel
-                key="morning-update"
-                direction={direction}
-                shiftName="Morning"
-                subtitle="Adjust student headcounts for early morning transit lines"
-                hasGirls={false}
-                routes={routes2}
-                selectedRoute={selectedRouteMorning}
-                onSelectRoute={(value) => {
-                  setSelectedRouteMorning(value);
-                  if (value) {
-                    const route = routes2.find((r) => r.name === value);
-                    setUpdatedStandsMorning(route ? [...route.stands] : []);
-                  }
-                }}
-                stands={updatedStandsMorning}
-                onStandCountChange={(index, _type, value) =>
-                  handleUpdateStandCountMorning(index, value)
-                }
-                onRemoveStand={handleRemoveUpdatedStandMorning}
-                newStandName={newStandNameMorning}
-                onNewStandNameChange={setNewStandNameMorning}
-                newBoysCount={newBoysCountMorning}
-                onNewBoysCountChange={setNewBoysCountMorning}
-                onAddStand={handleAddNewStandMorning}
-                onSave={handleUpdateRouteMorning}
-                onDiscard={() => {
-                  setSelectedRouteMorning("");
-                  setUpdatedStandsMorning([]);
-                }}
-              />
-            )}
-
             {isShow === 3 && (
               <motion.div
                 key="maintenance"
@@ -1476,9 +433,6 @@ const Settings = () => {
                 exit="exit"
                 className=""
               >
-                <div className="hidden">
-                  <HiOutlineX size={48} />
-                </div>
                 <h1 className="pb-title pb-page-header">System Maintenance</h1>
                 <p className="pb-muted mb-6 text-sm">
                   Warning: Performing a hard reset will permanently purge all route configurations, fleet data, and current assignments. This action is irreversible.
@@ -1487,7 +441,7 @@ const Settings = () => {
                 <div className="pb-flash pb-flash-danger p-4 flex items-center justify-between gap-4">
                   <h3 className="pb-text-danger text-sm font-semibold">Dangerous Operations</h3>
                   <Button label="Nuke Entire Database" variant="destructive" size="md"
-                    onClick={handleResetDatabase}
+                    onClick={() => setConfirmingReset(true)}
                     className="pb-btn pb-btn-danger"
                   >
                     Nuke Entire Database
@@ -1520,11 +474,7 @@ const Settings = () => {
                     .map((bus) => String(bus.number ?? bus.busNumber ?? bus.id ?? "").trim())
                     .filter(Boolean))]
                     .sort((first, second) => first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" }))}
-                  availableStands={[...routes, ...routes2, ...routesCollege]
-                    .flatMap((route) => route.stands || [])
-                    .map((stand) => typeof stand === "string" ? stand : stand.name || stand.originalName)
-                    .filter(Boolean)
-                    .filter((stand, index, all) => all.indexOf(stand) === index)}
+                  availableStands={standNames}
                 />
               </motion.div>
             )}
@@ -1533,10 +483,7 @@ const Settings = () => {
       </main>
 
 
-      <ImportDialog isOpen={dummyCollege} onClose={() => setDummyCollege(false)} label="Upload College XLSX" onFile={handleCollegeUpload} />
-      <ImportDialog isOpen={dummy} onClose={() => setDummy(false)} label="Upload Morning Shift XLSX" onFile={handleFileUpload} />
       <ImportDialog isOpen={dummy2} onClose={() => setDummy2(false)} label="Upload Buses XLSX" onFile={handleBusUpload} />
-      <ImportDialog isOpen={dummy3} onClose={() => setDummy3(false)} label="Upload Day Shift XLSX" onFile={handleDayShiftUpload} />
 
       </MotionConfig>
     </div>
