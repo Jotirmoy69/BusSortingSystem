@@ -1,19 +1,19 @@
 {
   "name": "bus-management-system",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A school bus route and automation management system",
   "author": "Hylith",
   "publisher": "Hylith",
   "type": "module",
-  "main": "electron/main.js",
+  "main": "out/main/index.js",
   "scripts": {
-    "dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
-    "build": "vite build",
-    "postinstall": "npm i mongodb-memory-server",
+    "dev": "electron-vite dev",
+    "build": "tsc && electron-vite build",
+    "typecheck": "tsc",
     "lint": "eslint",
-    "preview": "vite preview",
-    "start": "cross-env NODE_ENV=production electron .",
+    "preview": "electron-vite preview",
+    "start": "electron-vite preview",
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder"
   },
@@ -22,84 +22,82 @@
     "productName": "Bus Management System",
     "copyright": "Copyright © 2025 ${author}",
     "directories": {
-      "buildResources": "assets",
-      "output": "dist"
+      "output": "release"
     },
-    "asar": true,
-    "asarUnpack": [
-      "electron/mongodb/**"
-    ],
     "files": [
-      "dist/**",
-      "electron/**",
-      "!**/node_modules/{@tailwindcss/oxide-wasm32-wasi,@emnapi,@tailwindcss/postcss-plugin}/**"
+      "out/**/*",
+      "!out/**/*.map",
+      "!node_modules/better-sqlite3/{deps,src,binding.gyp}",
+      "!node_modules/better-sqlite3/prebuilds/{darwin,linux,linuxmusl}-*",
+      "!node_modules/better-sqlite3/prebuilds/win32-arm64.node"
     ],
-    "extraResources": [
-      {
-        "from": "electron/mongodb",
-        "to": "mongodb",
-        "filter": [
-          "**/*"
-        ]
-      }
+    "asarUnpack": [
+      "**/*.node"
     ],
+    "compression": "maximum",
     "win": {
-      "target": "nsis",
-      "icon": "src/assets/bcpsc.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
       "artifactName": "${productName}-Setup-${version}.${ext}",
       "publish": {
         "provider": "github",
         "owner": "Jotirmoy69",
-        "repo": "BusSortingSystem"
+        "repo": "BusSortingSystem",
+        "releaseType": "release"
       }
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    }
+    },
+    "npmRebuild": false,
+    "electronLanguages": [
+      "en-US",
+      "bn"
+    ]
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.17",
-    "@astryxdesign/theme-neutral": "0.7.17",
-    "@electron/remote": "^2.1.3",
-    "@gsap/react": "^2.1.2",
-    "@headlessui/react": "^2.2.4",
-    "@medusajs/icons": "^2.23.1",
-    "@tailwindcss/vite": "^4.1.7",
-    "avro-js": "^1.12.1",
-    "concurrently": "^9.1.2",
-    "cross-env": "^7.0.3",
-    "electron-updater": "6.8.12",
-    "framer-motion": "^12.15.0",
-    "gsap": "^3.13.0",
-    "idb": "^8.0.4",
-    "locomotive-scroll": "^5.0.0-beta.21",
-    "mongodb": "^6.16.0",
-    "mongodb-memory-server": "^10.4.3",
-    "motion": "^12.23.12",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "react-hot-toast": "^2.6.0",
-    "react-icons": "^5.5.0",
-    "react-router-dom": "^7.6.0",
-    "sonner": "^2.0.7",
-    "wait-on": "^8.0.3",
-    "wavesurfer.js": "^8.1.1",
-    "xlsx": "^0.18.5"
+    "better-sqlite3": "^13.2.0",
+    "electron-updater": "6.8.12"
   },
   "devDependencies": {
+    "@astryxdesign/core": "0.7.17",
+    "@astryxdesign/theme-neutral": "0.7.17",
+    "@headlessui/react": "^2.2.4",
+    "@medusajs/icons": "^2.23.1",
+    "@primer/react-brand": "0.82.0",
+    "@tailwindcss/vite": "^4.1.7",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
-    "autoprefixer": "^10.4.21",
+    "drizzle-orm": "^0.45.4",
     "electron": "45.6.0",
     "electron-builder": "^24.6.4",
+    "electron-vite": "^6.0.0",
     "eslint": "^9.25.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
+    "framer-motion": "^12.15.0",
     "globals": "^17.15.0",
-    "postcss": "^8.5.5",
+    "idb": "^8.0.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.6.0",
+    "sonner": "^2.0.7",
     "tailwindcss": "^4.1.10",
-    "vite": "^6.3.5"
+    "typescript": "^5.9.3",
+    "vite": "^6.3.5",
+    "wavesurfer.js": "^8.1.1",
+    "xlsx": "^0.18.5",
+    "zod": "^3.25.76"
   }
 }

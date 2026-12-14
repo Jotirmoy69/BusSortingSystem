@@ -1,0 +1,15 @@
+export {
+  AcademicCap as HiOutlineAcademicCap,
+  ArrowLongLeft as FaArrowLeftLong,
+  CogSixTooth as HiOutlineCog,
+  Pencil as HiOutlinePencil,
+  Pencil as HiPencil,
+  Plus as FaPlus,
+  Sun as HiOutlineSun,
+  Trash as HiOutlineTrash,
+  TruckFast as HiOutlineTruck,
+  X as IoClose,
+  XMark as HiOutlineX,
+  XMark as ImCross,
+  Clock as HiOutlineClock,
+} from "@medusajs/icons";
