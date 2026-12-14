@@ -4,21 +4,22 @@ import { writeFile } from 'node:fs/promises'
 import { buildAssignmentReport, reportPrintOptions } from './assignmentReport'
 import { logoPath } from './windows'
 
-const SHIFTS = ['Morning', 'Day', 'College', 'Morning + Day', 'Morning + College', 'Day + College']
+
 
 export async function exportAssignmentPdf(sender: WebContents, report: { shift?: string; buses?: unknown[] }) {
   if (!Array.isArray(report?.buses) || report.buses.length === 0) {
     return { success: false, error: 'There are no buses in this report' }
   }
 
-  const shift = report.shift && SHIFTS.includes(report.shift) ? report.shift : 'Assignment'
+  // Shift names are typed by the user; the report escapes them.
+  const shift = String(report.shift || 'Assignment').slice(0, 100)
   const logo = existsSync(logoPath()) ? `data:image/png;base64,${readFileSync(logoPath()).toString('base64')}` : ''
   const html = buildAssignmentReport({ shift, buses: report.buses, logo })
 
   const owner = BrowserWindow.fromWebContents(sender)
   const options = {
     title: 'Export Assignment PDF',
-    defaultPath: `${shift} Shift Assignment.pdf`,
+    defaultPath: `${shift.replace(/[\\/:*?"<>|]/g, '-')} Shift Assignment.pdf`,
     filters: [{ name: 'PDF document', extensions: ['pdf'] }],
   }
   const choice = owner ? await dialog.showSaveDialog(owner, options) : await dialog.showSaveDialog(options)

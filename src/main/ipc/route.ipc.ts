@@ -1,25 +1,32 @@
 import { ipcMain } from 'electron'
-import type { Route, Shift, Stand } from '../../shared/types'
-import { routeRepo } from '../repositories/routeRepo'
+import { routeService } from '../services/routeService'
+import { shiftService } from '../services/shiftService'
+
+const handlers: Record<string, (first?: unknown, second?: unknown) => unknown> = {
+  'route:list': routeService.list,
+  'route:get': routeService.get,
+  'route:create': routeService.create,
+  'route:update': routeService.update,
+  'route:remove': routeService.remove,
+  'route:clear': routeService.clear,
+  'route:import': routeService.importGeography,
+  'stop:create': routeService.createStop,
+  'stop:update': routeService.updateStop,
+  'stop:reorder': routeService.reorderStops,
+  'stop:remove': routeService.removeStop,
+  'shift:list': shiftService.list,
+  'shift:create': shiftService.create,
+  'shift:update': shiftService.update,
+  'shift:remove': shiftService.remove,
+  'shift:routes': shiftService.routes,
+  'shift:stopConfigs': shiftService.stopConfigs,
+  'shift:upsertStopConfig': shiftService.upsertStopConfig,
+  'shift:importRoutes': shiftService.importRoutes,
+  'shift:importCounts': shiftService.importCounts,
+}
 
 export function registerRouteIpc(): void {
-  ipcMain.handle('route:list', (_event, shift: Shift) => ({ data: routeRepo.list(shift) }))
-  ipcMain.handle('route:add', (_event, shift: Shift, route: Route) => {
-    routeRepo.add(shift, route)
-    return { success: true }
-  })
-  // An import replaces the shift inside one transaction, so a bad file changes nothing.
-  ipcMain.handle('route:import', (_event, shift: Shift, list: Route[]) => {
-    if (!Array.isArray(list) || list.length === 0) throw new Error('Nothing to import')
-    routeRepo.replaceAll(shift, list)
-    return { success: true }
-  })
-  ipcMain.handle('route:update', (_event, shift: Shift, name: string, stands: Stand[]) => {
-    if (!name || !Array.isArray(stands)) return { success: false, error: 'Invalid input data' }
-    const found = routeRepo.update(shift, name, stands)
-    return found ? { success: true } : { success: false, error: 'Route not found' }
-  })
-  ipcMain.handle('route:remove', (_event, shift: Shift, name: string) => ({
-    success: routeRepo.remove(shift, name),
-  }))
+  for (const [channel, handler] of Object.entries(handlers)) {
+    ipcMain.handle(channel, (_event, first, second) => handler(first, second))
+  }
 }

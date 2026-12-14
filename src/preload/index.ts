@@ -1,5 +1,8 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { Bus, ListResult, Result, Route, Shift, Stand, UpdateCheck, UpdateEvent } from '../shared/types'
+import type {
+  Bus, CountImportResult, CountRow, CreateResult, GeographyImportResult, GeographyRow, ListResult, Result, Route,
+  RouteInput, RouteRecord, Shift, ShiftInput, StopConfig, StopInput, UpdateCheck, UpdateEvent,
+} from '../shared/types'
 
 function subscribe(channel: string, listener: (...args: any[]) => void): () => void {
   const wrapped = (_event: IpcRendererEvent, ...args: any[]) => listener(...args)
@@ -19,12 +22,35 @@ const api = {
     remove: (number: string): Promise<Result> => ipcRenderer.invoke('bus:remove', number),
   },
   route: {
-    list: (shift: Shift): Promise<ListResult<Route>> => ipcRenderer.invoke('route:list', shift),
-    add: (shift: Shift, route: Route): Promise<Result> => ipcRenderer.invoke('route:add', shift, route),
-    import: (shift: Shift, list: Route[]): Promise<Result> => ipcRenderer.invoke('route:import', shift, list),
-    update: (shift: Shift, name: string, stands: Stand[]): Promise<Result> =>
-      ipcRenderer.invoke('route:update', shift, name, stands),
-    remove: (shift: Shift, name: string): Promise<Result> => ipcRenderer.invoke('route:remove', shift, name),
+    list: (): Promise<ListResult<RouteRecord>> => ipcRenderer.invoke('route:list'),
+    get: (id: number): Promise<Result & { data?: RouteRecord }> => ipcRenderer.invoke('route:get', id),
+    create: (route: RouteInput): Promise<CreateResult> => ipcRenderer.invoke('route:create', route),
+    update: (id: number, route: RouteInput): Promise<Result> => ipcRenderer.invoke('route:update', id, route),
+    remove: (id: number): Promise<Result> => ipcRenderer.invoke('route:remove', id),
+    clear: (): Promise<Result> => ipcRenderer.invoke('route:clear'),
+    import: (rows: GeographyRow[]): Promise<GeographyImportResult> => ipcRenderer.invoke('route:import', rows),
+  },
+  stop: {
+    create: (routeId: number, stop: StopInput): Promise<CreateResult> =>
+      ipcRenderer.invoke('stop:create', routeId, stop),
+    update: (id: number, stop: StopInput): Promise<Result> => ipcRenderer.invoke('stop:update', id, stop),
+    reorder: (routeId: number, stopIds: number[]): Promise<Result> =>
+      ipcRenderer.invoke('stop:reorder', routeId, stopIds),
+    remove: (id: number): Promise<Result> => ipcRenderer.invoke('stop:remove', id),
+  },
+  shift: {
+    list: (): Promise<ListResult<Shift>> => ipcRenderer.invoke('shift:list'),
+    create: (shift: ShiftInput): Promise<CreateResult> => ipcRenderer.invoke('shift:create', shift),
+    update: (id: number, shift: ShiftInput): Promise<Result> => ipcRenderer.invoke('shift:update', id, shift),
+    remove: (id: number): Promise<Result> => ipcRenderer.invoke('shift:remove', id),
+    routes: (id: number): Promise<ListResult<Route>> => ipcRenderer.invoke('shift:routes', id),
+    stopConfigs: (id: number): Promise<ListResult<StopConfig>> => ipcRenderer.invoke('shift:stopConfigs', id),
+    upsertStopConfig: (config: StopConfig): Promise<Result> =>
+      ipcRenderer.invoke('shift:upsertStopConfig', config),
+    importRoutes: (id: number, routes: Route[]): Promise<CountImportResult> =>
+      ipcRenderer.invoke('shift:importRoutes', id, routes),
+    importCounts: (id: number, rows: CountRow[]): Promise<CountImportResult> =>
+      ipcRenderer.invoke('shift:importCounts', id, rows),
   },
   data: {
     reset: (): Promise<Result> => ipcRenderer.invoke('data:reset'),

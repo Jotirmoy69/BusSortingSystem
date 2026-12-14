@@ -1,79 +1,72 @@
-import { and, asc, eq } from 'drizzle-orm'
-import type { Route, Shift, Stand } from '../../shared/types'
+import { asc, eq, max } from 'drizzle-orm'
+import type { RouteInput, RouteRecord, StopInput, StopRecord } from '../../shared/types'
 import { getDb } from '../db'
-import { routes, stands } from '../db/schema'
+import { routes, stops } from '../db/schema'
 
-type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0]
+export type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0]
 
-const matching = (shift: Shift, name: string) => and(eq(routes.shift, shift), eq(routes.name, name))
-
-function insertStands(tx: Tx, routeId: number, list: Stand[]): void {
-  list.forEach((stand, position) => {
-    tx.insert(stands)
-      .values({ routeId, position, name: stand.name, boys: stand.boys, girls: stand.girls ?? null })
-      .run()
-  })
-}
-
-function insertRoute(tx: Tx, shift: Shift, route: Route): void {
-  const { id } = tx.insert(routes).values({ shift, name: route.name }).returning({ id: routes.id }).get()
-  insertStands(tx, id, route.stands)
+/** Appends a stop to the end of a route. */
+export function insertStop(tx: Tx, routeId: number, stop: StopInput): number {
+  const last = tx.select({ position: max(stops.position) }).from(stops).where(eq(stops.routeId, routeId)).get()
+  const position = (last?.position ?? -1) + 1
+  return tx.insert(stops).values({ ...stop, routeId, position }).returning({ id: stops.id }).get().id
 }
 
 export const routeRepo = {
-  /** Totals are summed from the stands, so they can never disagree with them. */
-  list(shift: Shift): Route[] {
-    const rows = getDb()
+  list(): RouteRecord[] {
+    const stopsByRoute = new Map<number, StopRecord[]>()
+    for (const stop of getDb().select().from(stops).orderBy(asc(stops.position), asc(stops.id)).all()) {
+      const list = stopsByRoute.get(stop.routeId) ?? []
+      list.push(stop)
+      stopsByRoute.set(stop.routeId, list)
+    }
+    return getDb()
       .select()
       .from(routes)
-      .leftJoin(stands, eq(stands.routeId, routes.id))
-      .where(eq(routes.shift, shift))
-      .orderBy(asc(routes.id), asc(stands.position))
+      .orderBy(asc(routes.id))
       .all()
-
-    const byId = new Map<number, Route>()
-    for (const row of rows) {
-      let route = byId.get(row.routes.id)
-      if (!route) {
-        route = { name: row.routes.name, stands: [], totalBoys: 0, ...(shift !== 'morning' && { totalGirls: 0 }) }
-        byId.set(row.routes.id, route)
-      }
-      if (!row.stands) continue
-
-      const { name, boys, girls } = row.stands
-      route.stands.push({ name, boys, ...(girls !== null && { girls }) })
-      route.totalBoys += boys
-      if (route.totalGirls !== undefined) route.totalGirls += girls ?? 0
-    }
-    return [...byId.values()]
+      .map((route) => ({ ...route, stops: stopsByRoute.get(route.id) ?? [] }))
   },
 
-  add(shift: Shift, route: Route): void {
-    getDb().transaction((tx) => insertRoute(tx, shift, route))
+  get(id: number): RouteRecord | undefined {
+    return this.list().find((route) => route.id === id)
   },
 
-  replaceAll(shift: Shift, list: Route[]): void {
-    getDb().transaction((tx) => {
-      tx.delete(routes).where(eq(routes.shift, shift)).run()
-      for (const route of list) insertRoute(tx, shift, route)
-    })
+  create(route: RouteInput): number {
+    return getDb().insert(routes).values(route).returning({ id: routes.id }).get().id
   },
 
-  update(shift: Shift, name: string, list: Stand[]): boolean {
-    return getDb().transaction((tx) => {
-      const route = tx.select({ id: routes.id }).from(routes).where(matching(shift, name)).get()
-      if (!route) return false
-      tx.delete(stands).where(eq(stands.routeId, route.id)).run()
-      insertStands(tx, route.id, list)
-      return true
-    })
+  update(id: number, route: RouteInput): boolean {
+    return getDb().update(routes).set(route).where(eq(routes.id, id)).run().changes > 0
   },
 
-  remove(shift: Shift, name: string): boolean {
-    return getDb().delete(routes).where(matching(shift, name)).run().changes > 0
+  remove(id: number): boolean {
+    return getDb().delete(routes).where(eq(routes.id, id)).run().changes > 0
   },
 
   clear(): void {
     getDb().delete(routes).run()
+  },
+
+  createStop(routeId: number, stop: StopInput): number {
+    return getDb().transaction((tx) => insertStop(tx, routeId, stop))
+  },
+
+  stopById(id: number): StopRecord | undefined {
+    return getDb().select().from(stops).where(eq(stops.id, id)).get()
+  },
+
+  updateStop(id: number, stop: StopInput): boolean {
+    return getDb().update(stops).set(stop).where(eq(stops.id, id)).run().changes > 0
+  },
+
+  reorderStops(stopIds: number[]): void {
+    getDb().transaction((tx) => {
+      stopIds.forEach((id, position) => tx.update(stops).set({ position }).where(eq(stops.id, id)).run())
+    })
+  },
+
+  removeStop(id: number): boolean {
+    return getDb().delete(stops).where(eq(stops.id, id)).run().changes > 0
   },
 }
