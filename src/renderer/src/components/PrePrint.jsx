@@ -2,7 +2,7 @@ import React from "react";
 import { useAppContext } from "../context/context";
 import { motion } from "framer-motion";
 import { Button } from "@astryxdesign/core/Button";
-import { AcademicCap, ArrowRight, Eye, Sun, XMark } from "@medusajs/icons";
+import { ArrowRight, Eye, Sun, XMark } from "@medusajs/icons";
 import { toast } from "sonner";
 import { getMergedPlans, getShiftLabel } from "../utils/mergeShifts";
 import usePresets from "../hooks/usePresets";
@@ -11,8 +11,7 @@ const MotionButton = motion.create(Button);
 
 const PrePrint = ({ setprePrintShow }) => {
 
-  const { assignedBuses, assignedBusesDay, assignedBusesCollege, mergePlans } =
-    useAppContext();
+  const { shifts, assignments, mergePlans } = useAppContext();
   const { presets } = usePresets();
   const openAssignmentTable = (buses, shift) => {
     if (!buses?.length) {
@@ -58,31 +57,17 @@ const PrePrint = ({ setprePrintShow }) => {
         </div>
 
         <div className="grid grid-cols-1 gap-2">
-          <MotionButton label="Morning Shift" variant="secondary" size="md"
-            icon={<Sun className="h-5 w-5 pb-muted" />}
-            endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
-            onClick={() => openAssignmentTable(assignedBuses, "Morning")}
-            transition={{ duration: 0.12, ease: "easeOut" }}
-            className="pb-btn pb-row-button"
-          />
+          {shifts.map((shift) => (
+            <MotionButton key={shift.id} label={`${shift.name} Shift`} variant="secondary" size="md"
+              icon={<Sun className="h-5 w-5 pb-muted" />}
+              endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
+              onClick={() => openAssignmentTable(assignments[shift.id], shift.name)}
+              transition={{ duration: 0.12, ease: "easeOut" }}
+              className="pb-btn pb-row-button"
+            />
+          ))}
 
-          <MotionButton label="Day Shift" variant="secondary" size="md"
-            icon={<Sun className="h-5 w-5 pb-muted" />}
-            endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
-            onClick={() => openAssignmentTable(assignedBusesDay, "Day")}
-            transition={{ duration: 0.12, ease: "easeOut" }}
-            className="pb-btn pb-row-button"
-          />
-
-          <MotionButton label="College Shift" variant="secondary" size="md"
-            icon={<AcademicCap className="h-5 w-5 pb-muted" />}
-            endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
-            onClick={() => openAssignmentTable(assignedBusesCollege, "College")}
-            transition={{ duration: 0.12, ease: "easeOut" }}
-            className="pb-btn pb-row-button"
-          />
-
-          {getMergedPlans(mergePlans).map(({ shift, buses }) => (
+          {getMergedPlans(mergePlans, shifts).map(({ shift, buses }) => (
             <MotionButton key={shift} label={`${shift} (merged)`} variant="secondary" size="md"
               endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
               onClick={() => openAssignmentTable(buses, shift)}
@@ -97,9 +82,9 @@ const PrePrint = ({ setprePrintShow }) => {
             <h3 className="pb-muted text-xs font-semibold mb-2">Saved assignments</h3>
             <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto custom-scrollbar">
               {presets.map((preset) => (
-                <MotionButton key={preset.id} label={`${preset.name} · ${getShiftLabel(preset.shift)}`} variant="secondary" size="md"
+                <MotionButton key={preset.id} label={`${preset.name} · ${getShiftLabel(preset.shift, shifts)}`} variant="secondary" size="md"
                   endContent={<ArrowRight className="h-5 w-5 pb-muted" />}
-                  onClick={() => openAssignmentTable(preset.assignments, getShiftLabel(preset.shift))}
+                  onClick={() => openAssignmentTable(preset.assignments, getShiftLabel(preset.shift, shifts))}
                   transition={{ duration: 0.12, ease: "easeOut" }}
                   className="pb-btn pb-row-button shrink-0"
                 />

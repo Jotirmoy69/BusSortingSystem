@@ -1,37 +1,46 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useState } from "react";
 
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
   const [activeBuses, setActiveBuses] = useState([]);
-  const [assignedBuses, setAssignedBuses] = useState([]);
-  const [assignedBusesDay, setAssignedBusesDay] = useState([]);
-  const [assignedBusesCollege, setAssignedBusesCollege] = useState([]);
-  const [stands, setStands] = useState([]); // day shift
-  const [stands2, setStands2] = useState([]);
-  const [stands3, setStands3] = useState([])
-  // Merged-shift days, keyed by pair ("day+college"): { assignments, counts }
+  // Active shifts from the database, in their sort order. A shift's key is String(id).
+  const [shifts, setShifts] = useState([]);
+  const [routesByShift, setRoutesByShift] = useState({});
+  const [assignments, setAssignments] = useState({});
+  // Merged-shift days, keyed by pair ("2+3"): { assignments, counts }
   const [mergePlans, setMergePlans] = useState({});
+
+  const loadShiftData = useCallback(async () => {
+    const res = await window.api.shift.list();
+    if (!res.success) throw new Error(res.error);
+    const active = res.data.filter((shift) => shift.isActive);
+    const routes = await Promise.all(active.map(async (shift) => {
+      const result = await window.api.shift.routes(shift.id);
+      if (!result.success) throw new Error(result.error);
+      return [String(shift.id), result.data];
+    }));
+    setRoutesByShift(Object.fromEntries(routes));
+    setShifts(active);
+  }, []);
+
+  const setShiftAssignments = useCallback((key, next) => {
+    setAssignments((prev) => ({ ...prev, [key]: typeof next === "function" ? next(prev[key] || []) : next }));
+  }, []);
 
   return (
     <AppContext.Provider
       value={{
         activeBuses,
         setActiveBuses,
-        stands,
-        setStands,
-        stands2,
-        setStands2,
-        stands3,
-        setStands3,
-        assignedBuses,
-        setAssignedBuses,
-        assignedBusesDay, 
-        setAssignedBusesDay,
-        assignedBusesCollege,
-        setAssignedBusesCollege,
+        shifts,
+        routesByShift,
+        loadShiftData,
+        assignments,
+        setAssignments,
+        setShiftAssignments,
         mergePlans,
-        setMergePlans
+        setMergePlans,
       }}
     >
       {children}

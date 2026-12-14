@@ -1,25 +1,27 @@
 // Helpers for days when the school runs two shifts together.
+// A shift's key is String(id); a merged key joins two of them: "2+3".
 
-export const MERGE_PAIRS = [
-  ["morning", "day"],
-  ["morning", "college"],
-  ["day", "college"],
-];
+export const getMergeKey = (keys) => [...keys].sort((a, b) => Number(a) - Number(b)).join("+");
 
-const SHIFT_NAMES = { morning: "Morning", day: "Day", college: "College" };
-const SHIFT_ORDER = Object.keys(SHIFT_NAMES);
+/** The shifts named by a key, or null when one of them no longer exists or is switched off. */
+export const getKeyShifts = (key, shifts) => {
+  const ids = String(key).split("+");
+  const found = shifts.filter((shift) => ids.includes(String(shift.id)));
+  return found.length === ids.length ? found : null;
+};
 
-export const getMergeKey = (shifts) =>
-  [...shifts].sort((a, b) => SHIFT_ORDER.indexOf(a) - SHIFT_ORDER.indexOf(b)).join("+");
+/** Label for a single shift ("Day") or a merged pair ("Day + College"). */
+export const getShiftLabel = (key, shifts) =>
+  getKeyShifts(key, shifts)?.map((shift) => shift.name).join(" + ") ?? "Removed shift";
 
-/** Label for a single shift ("day") or a merged pair ("day+college"). */
-export const getShiftLabel = (key) =>
-  key.split("+").map((shift) => SHIFT_NAMES[shift]).join(" + ");
+/** A shift with one total per stand cannot separate boys and girls, nor can a merge with it. */
+export const mergeHasGender = (key, shifts) =>
+  Boolean(getKeyShifts(key, shifts)?.every((shift) => shift.countsByGender));
 
-/** The morning sheet has one total per stand, so merges with it cannot separate boys and girls. */
-export const mergeHasGender = (key) => !key.split("+").includes("morning");
+const normalize = (name) => String(name || "").trim().toLowerCase();
 
-export const getStandKey = (name) => String(name || "").trim().toLowerCase();
+/** Two routes may each have a stop of the same name, so a stand is identified by both. */
+export const getStandKey = (route, name) => `${normalize(route)}\n${normalize(name)}`;
 
 /**
  * Add two shifts' routes together. A stand in both shifts appears once with the
@@ -32,10 +34,10 @@ export function mergeRoutes(routeLists, { hasGender }) {
   for (const list of routeLists) {
     for (const route of list || []) {
       for (const stand of route.stands || []) {
-        const standKey = getStandKey(stand.name);
+        const standKey = getStandKey(route.name, stand.name);
         let merged = stands.get(standKey);
         if (!merged) {
-          const routeKey = getStandKey(route.name);
+          const routeKey = normalize(route.name);
           if (!routes.has(routeKey)) routes.set(routeKey, { name: route.name, stands: [] });
           merged = { name: stand.name, boys: 0, girls: 0 };
           stands.set(standKey, merged);
@@ -53,7 +55,7 @@ export function mergeRoutes(routeLists, { hasGender }) {
 }
 
 /** Merged plans that have buses assigned, ready to show, export or announce. */
-export const getMergedPlans = (mergePlans) =>
-  MERGE_PAIRS.map(getMergeKey)
-    .filter((key) => mergePlans[key]?.assignments?.length)
-    .map((key) => ({ key, shift: getShiftLabel(key), buses: mergePlans[key].assignments }));
+export const getMergedPlans = (mergePlans, shifts) =>
+  Object.keys(mergePlans)
+    .filter((key) => mergePlans[key]?.assignments?.length && getKeyShifts(key, shifts))
+    .map((key) => ({ key, shift: getShiftLabel(key, shifts), buses: mergePlans[key].assignments }));

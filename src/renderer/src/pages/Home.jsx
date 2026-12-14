@@ -20,7 +20,7 @@ const Home = () => {
   const playbackSpeedRef = useRef(1);
   const [prePrintShow, setprePrintShow] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
-  const [table, setTable] = useState("morning");
+  const [table, setTable] = useState("");
   const [announcementPlaying, setAnnouncementPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [readCount, setReadCount] = useState(() => Number(localStorage.getItem("bus-assignment-read-count")) || 0);
@@ -28,27 +28,20 @@ const Home = () => {
   const [updateMessage, setUpdateMessage] = useState("");
   const {
     setActiveBuses,
-    assignedBuses,
-    assignedBusesDay,
-    setStands,
-    setStands2,
-    setStands3,
-    assignedBusesCollege,
+    shifts,
+    loadShiftData,
+    assignments,
+    setAssignments,
     mergePlans,
-    setAssignedBuses,
-    setAssignedBusesDay,
-    setAssignedBusesCollege,
     setMergePlans,
   } = useAppContext();
 
-  // The three shifts, plus any merged day that has buses assigned.
+  // Every shift, plus any merged day that has buses assigned.
   const reports = [
-    { key: "morning", shift: "Morning", buses: assignedBuses },
-    { key: "day", shift: "Day", buses: assignedBusesDay },
-    { key: "college", shift: "College", buses: assignedBusesCollege },
-    ...getMergedPlans(mergePlans),
+    ...shifts.map((shift) => ({ key: String(shift.id), shift: shift.name, buses: assignments[shift.id] || [] })),
+    ...getMergedPlans(mergePlans, shifts),
   ];
-  const current = reports.find((report) => report.key === table) || reports[0];
+  const current = reports.find((report) => report.key === table) || reports[0] || { key: "", shift: "", buses: [] };
   const showTable = (key) => {
     if (table !== key && announcementController.current) stopAnnouncement();
     setTable(key);
@@ -94,11 +87,9 @@ const Home = () => {
   // Empties the tables only. Saved assignments are stored separately and stay.
   const handleClearAll = () => {
     setConfirmingClear(false);
-    const previous = { assignedBuses, assignedBusesDay, assignedBusesCollege, mergePlans };
+    const previous = { assignments, mergePlans };
     stopAnnouncement();
-    setAssignedBuses([]);
-    setAssignedBusesDay([]);
-    setAssignedBusesCollege([]);
+    setAssignments({});
     setMergePlans((plans) =>
       Object.fromEntries(Object.entries(plans).map(([key, plan]) => [key, { ...plan, assignments: [] }]))
     );
@@ -107,9 +98,7 @@ const Home = () => {
       action: {
         label: "Undo",
         onClick: () => {
-          setAssignedBuses(previous.assignedBuses);
-          setAssignedBusesDay(previous.assignedBusesDay);
-          setAssignedBusesCollege(previous.assignedBusesCollege);
+          setAssignments(previous.assignments);
           setMergePlans(previous.mergePlans);
         },
       },
@@ -206,55 +195,12 @@ const Home = () => {
     }
   };
 
-  const fetchRoutes2 = async () => {
-    try {
-      const res = await window.api.route.list("morning");
-      if (res?.error) {
-        toast.error(`Failed to load morning routes: ${res.error}`);
-        return;
-      }
-      setStands2(res.data || []);
-    } catch (err) {
-      console.error("Error fetching routes:", err);
-      toast.error("Failed to load morning route data.");
-    }
-  };
-  const fetchRoutes3 = async () => {
-    try {
-      const res = await window.api.route.list("college");
-      if (res?.error) {
-        toast.error(`Failed to load college routes: ${res.error}`);
-        return;
-      }
-      setStands3(res.data || []);
-    } catch (err) {
-      console.error("Error fetching routes:", err);
-      toast.error("Failed to load college route data.");
-    }
-  };
-
-  const fetchRoutes = async () => {
-    try {
-      const res = await window.api.route.list("day");
-      if (res?.error) {
-        toast.error(`Failed to load day routes: ${res.error}`);
-        return;
-      }
-      const routeData = res.data || [];
-      setStands(routeData);
-    } catch (err) {
-      console.error("Error fetching routes:", err);
-      toast.error("Failed to load day route data.");
-    }
-  };
-
   useEffect(() => {
-    (async () => {
-      await fetchBuses();
-      await fetchRoutes();
-      await fetchRoutes2();
-      await fetchRoutes3();
-    })();
+    fetchBuses();
+    loadShiftData().catch((err) => {
+      console.error("Error fetching shifts:", err);
+      toast.error("Failed to load shifts and routes.");
+    });
   }, []);
 
 
@@ -417,7 +363,7 @@ const Home = () => {
       </div>
         </div>
         <div className="mt-4">
-          <SavedAssignments shift={current.key} onLoaded={showTable} />
+          {current.key && <SavedAssignments shift={current.key} onLoaded={showTable} />}
         </div>
       </main>
       <ConfirmDeleteDialog

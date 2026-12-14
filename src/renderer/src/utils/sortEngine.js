@@ -8,27 +8,30 @@ import {
 } from "./assignmentUtils";
 import { packItems } from "./busPacker";
 
-export const SHIFT_TYPES = {
-  MORNING: "morning",
-  DAY: "day",
-  COLLEGE: "college",
-};
-
 const compareText = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
 
+// Same threshold as the source app: AUTO separates a route only when both
+// genders have more than this many students on it.
+const AUTO_MIN_PER_GENDER = 5;
+
+const separates = (route, genderMode) => {
+  if (genderMode !== "AUTO") return genderMode === "SEPARATED";
+  const total = (field) => (route.stands || []).reduce((s, x) => s + Number(x[field] || 0), 0);
+  return total("boys") > AUTO_MIN_PER_GENDER && total("girls") > AUTO_MIN_PER_GENDER;
+};
+
 /**
- * Turn routes into packing groups.
- * Morning: one group per route. Day / College: one group per route and gender
- * (boys and girls ride separate buses). A bus only ever serves one group.
+ * Turn routes into packing groups: one per route, or one per route and gender
+ * when boys and girls ride separate buses. A bus only ever serves one group.
  */
-const buildGroups = (routes, shiftType, maxCapacity) => {
+const buildGroups = (routes, genderMode, maxCapacity) => {
   const groups = [];
   const sortedRoutes = [...routes]
     .filter((r) => r?.name)
     .sort((a, b) => compareText(a.name, b.name));
 
   for (const route of sortedRoutes) {
-    if (shiftType === SHIFT_TYPES.MORNING) {
+    if (!separates(route, genderMode)) {
       const entries = (route.stands || []).flatMap((s) =>
         splitStandIfNeeded(s, maxCapacity, route.name)
       );
@@ -70,7 +73,7 @@ const buildAssignment = (bus, group, entries) => {
 /**
  * Run the bus sorting algorithm for a given shift.
  *
- * Rules: one route per bus; on Day / College boys and girls use separate buses;
+ * Rules: one route per bus; separated boys and girls use separate buses;
  * a stand stays on one bus unless it is bigger than any bus (then it is split).
  * Goal, in order: leave out as few students as possible, use as few buses as
  * possible, and keep the biggest buses free. The result depends only on the data
@@ -79,15 +82,15 @@ const buildAssignment = (bus, group, entries) => {
  * @param {Object} options
  * @param {Array} options.buses - Active fleet
  * @param {Array} options.routes - Route/stand data for the shift
- * @param {string} options.shiftType - 'morning' | 'day' | 'college'
+ * @param {string} options.genderMode - 'COMBINED' | 'SEPARATED' | 'AUTO'
  * @param {number} options.overload - Allowed overload per bus
  * @param {Set|Array} [options.excludeBusIds] - Bus IDs reserved by other shifts
  * @returns {Object} Sort result with assignments, unassigned, stats, success flag
  */
-export const runSort = ({
+const sortOnce = ({
   buses,
   routes,
-  shiftType,
+  genderMode,
   overload = 0,
   excludeBusIds = [],
 }) => {
@@ -112,7 +115,7 @@ export const runSort = ({
   const maxBusCapacity = Math.max(...availableBuses.map((b) => Number(b.capacity)));
   const maxCapacity = maxBusCapacity + overload;
 
-  const groups = buildGroups(routes, shiftType, maxCapacity);
+  const groups = buildGroups(routes, genderMode, maxCapacity);
 
   const items = [];
   const itemEntry = new Map();
@@ -162,10 +165,9 @@ export const runSort = ({
         compareText(a.number, b.number)
     );
 
-  const reason =
-    shiftType === SHIFT_TYPES.MORNING
-      ? "No free bus left (each route needs its own bus)"
-      : "No free bus left (each route and gender needs its own bus)";
+  const reason = groups.some((g) => g.gender)
+    ? "No free bus left (each route and gender needs its own bus)"
+    : "No free bus left (each route needs its own bus)";
   const allUnassigned = unplaced
     .map((key) => {
       const entry = itemEntry.get(key);
@@ -205,6 +207,15 @@ export const runSort = ({
       minBusesNeeded,
     },
   };
+};
+
+/** AUTO gives up on separating when that would leave more students without a bus. */
+export const runSort = ({ genderMode = "COMBINED", ...options }) => {
+  const result = sortOnce({ ...options, genderMode });
+  if (genderMode !== "AUTO" || !result.unassigned.length) return result;
+  const combined = sortOnce({ ...options, genderMode: "COMBINED" });
+  const left = (r) => r.unassigned.reduce((s, u) => s + u.students, 0);
+  return left(combined) < left(result) ? combined : result;
 };
 
 export const getExcludedBusIds = (otherShiftAssignments) => {

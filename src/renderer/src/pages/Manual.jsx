@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,6 +15,7 @@ import {
   getStudentCount,
 } from "../utils/busUtils";
 import {
+  getKeyShifts,
   getMergeKey,
   getShiftLabel,
   getStandKey,
@@ -26,12 +27,6 @@ import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
 import "../styles/primer.css";
 const MotionButton = motion.create(Button);
 
-
-const shiftOptions = [
-  { value: "day", label: "Day Shift", overload: 10, routeLabel: "Day Shift Assignment" },
-  { value: "morning", label: "Morning Shift", overload: 27, routeLabel: "Manual Assignment" },
-  { value: "college", label: "College Shift", overload: 10, routeLabel: "College Assignment" },
-];
 
 const separationOptions = [
   { value: true, label: "Separate Boys/Girls" },
@@ -63,38 +58,40 @@ const Manual = () => {
 
   const {
     activeBuses,
-    stands,
-    stands2,
-    stands3,
-    assignedBuses,
-    assignedBusesDay,
-    assignedBusesCollege,
-    setAssignedBuses,
-    setAssignedBusesDay,
-    setAssignedBusesCollege,
     setActiveBuses,
-    setStands,
-    setStands2,
-    setStands3,
+    shifts,
+    routesByShift,
+    loadShiftData,
+    assignments,
+    setShiftAssignments,
     mergePlans,
     setMergePlans,
   } = useAppContext();
 
-  const [singleShift, setSingleShift] = useState("day");
+  const shiftKeys = shifts.map((s) => String(s.id));
+  const [pickedShift, setPickedShift] = useState("");
   const [mergeOn, setMergeOn] = useState(false);
-  const [mergePair, setMergePair] = useState(["day", "college"]);
+  const [pickedPair, setPickedPair] = useState([]);
+  // Open on the first shift that separates boys and girls; merge the last two.
+  const singleShift = shiftKeys.includes(pickedShift)
+    ? pickedShift
+    : String((shifts.find((s) => s.genderMode === "SEPARATED") || shifts[0])?.id ?? "");
+  const mergePair = pickedPair.length === 2 && pickedPair.every((k) => shiftKeys.includes(k))
+    ? pickedPair
+    : shiftKeys.slice(-2);
+  const isMerging = mergeOn && mergePair.length === 2;
   const [editingCounts, setEditingCounts] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
-  // "day", "morning", "college", or a merged key such as "day+college"
-  const shift = mergeOn ? getMergeKey(mergePair) : singleShift;
-  const canSeparateGender = shift !== "morning" && (!mergeOn || mergeHasGender(shift));
+  // A shift key such as "2", or a merged key such as "2+3".
+  const shift = isMerging ? getMergeKey(mergePair) : singleShift;
+  const shiftLabel = shift ? getShiftLabel(shift, shifts) : "";
+  const canSeparateGender = shift !== "" && mergeHasGender(shift, shifts);
   const [separateGender, setSeparateGender] = useState(true);
   const [activeGender, setActiveGender] = useState("boys");
   const [selectedBus, setSelectedBus] = useState({});
   const [tempSelect, setTempSelect] = useState({ boys: [], girls: [] });
   const [overloadSize, setOverloadSize] = useState(10);
   const [saving, setSaving] = useState(false);
-  const hasFetchedRef = useRef(false);
 
 
   useEffect(() => {
@@ -105,63 +102,35 @@ const Manual = () => {
     return () => window.removeEventListener("keydown", handleEsc);
   }, [navigate]);
 
-  // Load data if missing (direct navigation)
   useEffect(() => {
-    if (hasFetchedRef.current) return;
-    
-    const needsBuses = !activeBuses || activeBuses.length === 0;
-    const needsRoutes =
-      (!stands || stands.length === 0) ||
-      (!stands2 || stands2.length === 0) ||
-      (!stands3 || stands3.length === 0);
-    if (!needsBuses && !needsRoutes) {
-      hasFetchedRef.current = true;
-      return;
-    }
+    (async () => {
+      const res = await window.api.bus.list();
+      setActiveBuses((res.data || []).filter((bus) => bus.isActive === true));
+      await loadShiftData();
+    })().catch((err) => {
+      console.error("Error fetching manual data", err);
+      toast.error("Failed to load buses or routes");
+    });
+  }, [loadShiftData, setActiveBuses]);
 
-    hasFetchedRef.current = true;
-    const fetchAll = async () => {
-      try {
-        if (needsBuses) {
-          const res = await window.api.bus.list();
-          const busData = res.data || [];
-          const active = busData.filter((bus) => bus.isActive === true);
-          setActiveBuses(active);
-        }
-        if (!stands || stands.length === 0) {
-          const res = await window.api.route.list("day");
-          setStands(res.data || []);
-        }
-        if (!stands2 || stands2.length === 0) {
-          const res = await window.api.route.list("morning");
-          setStands2(res.data || []);
-        }
-        if (!stands3 || stands3.length === 0) {
-          const res = await window.api.route.list("college");
-          setStands3(res.data || []);
-        }
-      } catch (err) {
-        console.error("Error fetching manual data", err);
-        toast.error("Failed to load buses or routes");
-        hasFetchedRef.current = false;
-      }
-    };
-    fetchAll();
-  }, [activeBuses, stands, stands2, stands3]);
-
-  // Update overload defaults when shift changes
+  // Update defaults when the shift changes, or once shifts have loaded.
+  const ready = shifts.length > 0;
   useEffect(() => {
-    const overloads = shift
-      .split("+")
-      .map((value) => shiftOptions.find((s) => s.value === value)?.overload ?? 10);
-    setOverloadSize(Math.max(...overloads));
-    const separateByDefault = shift === "day" || shift === "day+college";
+    const selected = getKeyShifts(shift, shifts) || [];
+    setOverloadSize(selected.length ? Math.max(...selected.map((s) => s.defaultOverload)) : 0);
+    // AUTO starts separated only when both genders have more than 5 students.
+    const count = (field) => selected
+      .flatMap((s) => routesByShift[s.id] || [])
+      .flatMap((r) => r.stands)
+      .reduce((sum, s) => sum + Number(s[field] || 0), 0);
+    const separateByDefault = mergeHasGender(shift, shifts) && selected.some((s) =>
+      s.genderMode === "SEPARATED" || (s.genderMode === "AUTO" && count("boys") > 5 && count("girls") > 5));
     setSeparateGender(separateByDefault);
     setTempSelect(separateByDefault ? { boys: [], girls: [] } : []);
     setEditingCounts(false);
     setSelectedBus({});
     setActiveGender("boys");
-  }, [shift]);
+  }, [shift, ready]);
 
   const [pendingGenderMode, setPendingGenderMode] = useState(null);
 
@@ -188,12 +157,11 @@ const Manual = () => {
 
   // Merged days: both shifts' stands added together, then today's edited counts on top.
   const mergedBaseRoutes = useMemo(() => {
-    if (!mergeOn) return [];
-    const routesByShift = { morning: stands2, day: stands, college: stands3 };
+    if (!isMerging) return [];
     return mergeRoutes(shift.split("+").map((value) => routesByShift[value]), {
-      hasGender: mergeHasGender(shift),
+      hasGender: mergeHasGender(shift, shifts),
     });
-  }, [mergeOn, shift, stands, stands2, stands3]);
+  }, [isMerging, shift, shifts, routesByShift]);
 
   const mergedCounts = mergePlans[shift]?.counts;
   const mergedRoutes = useMemo(
@@ -201,7 +169,7 @@ const Manual = () => {
       ...route,
       stands: route.stands.map((stand) => ({
         ...stand,
-        ...mergedCounts?.[getStandKey(stand.name)],
+        ...mergedCounts?.[getStandKey(route.name, stand.name)],
         baseBoys: stand.boys,
         baseGirls: stand.girls,
       })),
@@ -215,16 +183,16 @@ const Manual = () => {
       return { ...prev, [key]: { ...plan, ...change(plan) } };
     });
 
-  const handleCountChange = (standName, field, value) => {
+  const handleCountChange = (routeName, standName, field, value) => {
     const count = Math.max(0, Math.floor(Number(value) || 0));
     updateMergePlan(shift, (plan) => {
-      const key = getStandKey(standName);
+      const key = getStandKey(routeName, standName);
       return { counts: { ...plan.counts, [key]: { ...plan.counts[key], [field]: count } } };
     });
   };
 
   const shiftConfig = useMemo(() => {
-    if (mergeOn) {
+    if (isMerging) {
       return {
         routes: mergedRoutes,
         assigned: mergePlans[shift]?.assignments || [],
@@ -232,46 +200,16 @@ const Manual = () => {
           updateMergePlan(shift, (plan) => ({
             assignments: typeof next === "function" ? next(plan.assignments) : next,
           })),
-        routeLabel: `${getShiftLabel(shift)} Assignment`,
-      };
-    }
-    if (shift === "day") {
-      return {
-        routes: stands || [],
-        assigned: assignedBusesDay || [],
-        setAssigned: setAssignedBusesDay,
-        routeLabel: "Day Shift Assignment",
-      };
-    }
-    if (shift === "morning") {
-      return {
-        routes: stands2 || [],
-        assigned: assignedBuses || [],
-        setAssigned: setAssignedBuses,
-        routeLabel: "Manual Assignment",
+        routeLabel: `${shiftLabel} Assignment`,
       };
     }
     return {
-      routes: stands3 || [],
-      assigned: assignedBusesCollege || [],
-      setAssigned: setAssignedBusesCollege,
-      routeLabel: "College Assignment",
+      routes: routesByShift[shift] || [],
+      assigned: assignments[shift] || [],
+      setAssigned: (next) => setShiftAssignments(shift, next),
+      routeLabel: `${shiftLabel} Assignment`,
     };
-  }, [
-    mergeOn,
-    mergedRoutes,
-    mergePlans,
-    shift,
-    stands,
-    stands2,
-    stands3,
-    assignedBuses,
-    assignedBusesDay,
-    assignedBusesCollege,
-    setAssignedBuses,
-    setAssignedBusesDay,
-    setAssignedBusesCollege,
-  ]);
+  }, [isMerging, mergedRoutes, mergePlans, shift, shiftLabel, routesByShift, assignments, setShiftAssignments]);
 
   const isBusSelected = Object.keys(selectedBus).length > 0;
   const editingBusId = getBusId(selectedBus);
@@ -285,23 +223,8 @@ const Manual = () => {
         // Use originalName if available (for split stands), otherwise use name
         // This ensures we match the original stand name from routes
         const standName = stand.originalName ?? stand.name;
-        const base = normalizeStandName(standName);
-        
-        // Also add the name itself if it's different from originalName (for split stands)
-        const standNameDirect = normalizeStandName(stand.name);
-        if (standNameDirect !== base && stand.originalName) {
-          // If name is different and originalName exists, it's a split stand - mark both
-          if (stand.gender === "girls") {
-            assigned.girls.add(standNameDirect);
-          } else if (stand.gender === "boys") {
-            assigned.boys.add(standNameDirect);
-          } else {
-            // Combined mode split stand - mark for both
-            assigned.boys.add(standNameDirect);
-            assigned.girls.add(standNameDirect);
-          }
-        }
-        
+        const base = getStandKey(stand.route, normalizeStandName(standName));
+
         // Check if stand has explicit gender property
         const standGender = stand.gender;
         if (standGender === "girls") {
@@ -317,10 +240,10 @@ const Manual = () => {
       });
     });
     if (tempSelect?.boys) {
-      (tempSelect.boys || []).forEach((s) => assigned.boys.add(normalizeStandName(s.name)));
+      (tempSelect.boys || []).forEach((s) => assigned.boys.add(getStandKey(s.route, s.name)));
     }
     if (tempSelect?.girls) {
-      (tempSelect.girls || []).forEach((s) => assigned.girls.add(normalizeStandName(s.name)));
+      (tempSelect.girls || []).forEach((s) => assigned.girls.add(getStandKey(s.route, s.name)));
     }
     return {
       boys: Array.from(assigned.boys),
@@ -333,27 +256,32 @@ const Manual = () => {
     (shiftConfig.assigned || []).forEach((bus) => {
       if (getBusId(bus) === editingBusId) return;
       (bus.stands || []).forEach((stand) => {
-        set.add(normalizeStandName(stand.originalName ?? stand.name));
+        set.add(getStandKey(stand.route, normalizeStandName(stand.originalName ?? stand.name)));
       });
     });
     if (Array.isArray(tempSelect)) {
-      tempSelect.forEach((s) => set.add(normalizeStandName(s.name)));
+      tempSelect.forEach((s) => set.add(getStandKey(s.route, s.name)));
     }
     return Array.from(set);
   }, [shiftConfig.assigned, tempSelect, editingBusId]);
 
-  const handleStandSelect = (stand) => {
+  // Assignments saved before stands carried a route match by name alone.
+  const isTaken = (taken, route, name) =>
+    taken.includes(getStandKey(route, name)) || taken.includes(getStandKey("", name));
+  const isSame = (a, route, name) => getStandKey(a.route, a.name) === getStandKey(route, name);
+
+  const handleStandSelect = (stand, route) => {
     if (!stand) return toast.error("Invalid stand data!");
     if (!isBusSelected) return toast.error("Please select a bus first!");
 
     const baseName = normalizeStandName(stand.name);
     if (separateGender) {
       const assignedNames = assignedStandNamesGendered[activeGender] || [];
-      if (assignedNames.includes(baseName)) {
+      if (isTaken(assignedNames, route, baseName)) {
         return toast.error("This stand is already assigned for this gender!");
       }
       const alreadySelected = (tempSelect[activeGender] || []).some(
-        (s) => normalizeStandName(s.name) === baseName
+        (s) => isSame(s, route, baseName)
       );
       if (alreadySelected) return toast.error("This stand is already selected!");
 
@@ -371,13 +299,13 @@ const Manual = () => {
 
       setTempSelect((prev) => ({
         ...prev,
-        [activeGender]: [...(prev[activeGender] || []), { name: baseName, students: studentsCount, gender: activeGender }],
+        [activeGender]: [...(prev[activeGender] || []), { name: baseName, route, students: studentsCount, gender: activeGender }],
       }));
     } else {
-      if (assignedStandNamesMixed.includes(baseName)) {
+      if (isTaken(assignedStandNamesMixed, route, baseName)) {
         return toast.error("This stand is already assigned!");
       }
-      const exists = (tempSelect || []).some((s) => normalizeStandName(s.name) === baseName);
+      const exists = (tempSelect || []).some((s) => isSame(s, route, baseName));
       if (exists) return toast.error("This stand is already selected!");
 
       const totalStudents = Number(stand.boys || 0) + Number(stand.girls || 0);
@@ -388,19 +316,16 @@ const Manual = () => {
       if (currentTotal + totalStudents > maxCapacity) {
         return toast.error(`Cannot exceed bus capacity by more than ${overloadSize} students!`);
       }
-      setTempSelect((prev) => [...(prev || []), { name: baseName, students: totalStudents }]);
+      setTempSelect((prev) => [...(prev || []), { name: baseName, route, students: totalStudents }]);
     }
   };
 
-  const handleRemoveSelected = (standName, gender = null) => {
-    const base = normalizeStandName(standName);
+  const handleRemoveSelected = (stand, gender = null) => {
+    const keep = (s) => !isSame(s, stand.route, stand.name);
     if (separateGender) {
-      setTempSelect((prev) => ({
-        ...prev,
-        [gender]: (prev[gender] || []).filter((s) => normalizeStandName(s.name) !== base),
-      }));
+      setTempSelect((prev) => ({ ...prev, [gender]: (prev[gender] || []).filter(keep) }));
     } else {
-      setTempSelect((prev) => (prev || []).filter((s) => normalizeStandName(s.name) !== base));
+      setTempSelect((prev) => (prev || []).filter(keep));
     }
   };
 
@@ -418,6 +343,7 @@ const Manual = () => {
         .filter((s) => (s.gender || bus.gender) !== "girls")
         .map((s) => ({
           name: normalizeStandName(s.originalName ?? s.name),
+          route: s.route,
           students: Number(s.total ?? s.students ?? 0),
           gender: "boys",
         }));
@@ -425,6 +351,7 @@ const Manual = () => {
         .filter((s) => (s.gender || bus.gender) === "girls")
         .map((s) => ({
           name: normalizeStandName(s.originalName ?? s.name),
+          route: s.route,
           students: Number(s.total ?? s.students ?? 0),
           gender: "girls",
         }));
@@ -433,6 +360,7 @@ const Manual = () => {
     } else {
       const combined = (bus.stands || []).map((s) => ({
         name: normalizeStandName(s.originalName ?? s.name),
+        route: s.route,
         students: Number(s.total ?? s.students ?? 0),
       }));
       setTempSelect(combined);
@@ -468,6 +396,7 @@ const Manual = () => {
       }
       const allStands = standsForGender.map((stand) => ({
         name: normalizeStandName(stand.name),
+        route: stand.route,
         total: Number(stand.students),
         gender: stand.gender || activeGender,
       }));
@@ -509,6 +438,7 @@ const Manual = () => {
         assigned: totalStudents,
         stands: combinedTemp.map((stand) => ({
           name: normalizeStandName(stand.name),
+          route: stand.route,
           total: Number(stand.students),
         })),
         route: shiftConfig.routeLabel,
@@ -550,24 +480,23 @@ const Manual = () => {
     return (shiftConfig.routes || []).map((route) => ({
       ...route,
       stands: (route.stands || []).filter((stand) => {
-        const listed = mergeOn
+        const listed = isMerging
           ? { boys: stand.baseBoys, girls: stand.baseGirls }
           : stand;
         if (separateGender) {
           const count = getStudentCount(listed, activeGender);
-          const assigned = (assignedStandNamesGendered[activeGender] || []).includes(
-            normalizeStandName(stand.name)
-          );
+          const assigned = isTaken(
+            assignedStandNamesGendered[activeGender] || [], route.name, normalizeStandName(stand.name));
           return count > 0 && !assigned;
         }
         const total = Number(listed.boys || 0) + Number(listed.girls || 0);
-        const assigned = assignedStandNamesMixed.includes(normalizeStandName(stand.name));
+        const assigned = isTaken(assignedStandNamesMixed, route.name, normalizeStandName(stand.name));
         return total > 0 && !assigned;
       }),
     }));
   }, [
     shiftConfig.routes,
-    mergeOn,
+    isMerging,
     separateGender,
     activeGender,
     assignedStandNamesGendered,
@@ -607,29 +536,30 @@ const Manual = () => {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {mergeOn && <span className="pb-counter">{getShiftLabel(shift)}</span>}
+          {isMerging && <span className="pb-counter">{shiftLabel}</span>}
           <div className="pb-segment">
-            {shiftOptions.map((opt) => (
-              <Button label={opt.label.split(' ')[0]} variant="ghost" size="md"
-                key={opt.value}
+            {shiftKeys.map((key, index) => (
+              <Button label={shifts[index].name} variant="ghost" size="md"
+                key={key}
                 onClick={() => {
-                  if (!mergeOn) return setSingleShift(opt.value);
+                  if (!isMerging) return setPickedShift(key);
                   // Keep two picked: a new choice replaces the older one.
-                  if (!mergePair.includes(opt.value)) setMergePair([mergePair[1], opt.value]);
+                  if (!mergePair.includes(key)) setPickedPair([mergePair[1], key]);
                 }}
-                className={`pb-segment-item ${(mergeOn ? mergePair.includes(opt.value) : singleShift === opt.value) ? "pb-segment-item--active" : ""}`}
+                className={`pb-segment-item ${(isMerging ? mergePair.includes(key) : singleShift === key) ? "pb-segment-item--active" : ""}`}
               >
-                {opt.label.split(' ')[0]}
+                {shifts[index].name}
               </Button>
             ))}
           </div>
           <Button label="Merge" variant="secondary" size="md"
-            aria-pressed={mergeOn}
+            aria-pressed={isMerging}
+            isDisabled={shifts.length < 2}
             onClick={() => {
-              if (!mergeOn && !mergePair.includes(singleShift)) setMergePair([singleShift, mergePair[1]]);
+              if (!isMerging && !mergePair.includes(singleShift)) setPickedPair([singleShift, mergePair[1]]);
               setMergeOn((on) => !on);
             }}
-            className={`pb-btn ${mergeOn ? "pb-btn-primary" : ""}`}
+            className={`pb-btn ${isMerging ? "pb-btn-primary" : ""}`}
           />
         </div>
       </nav>
@@ -702,7 +632,7 @@ const Manual = () => {
                   <p className="pb-muted text-xs mt-0.5">Click to assign to selected bus</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {mergeOn && (
+                  {isMerging && (
                     <>
                       {editingCounts && (
                         <Button label="Reset counts" variant="ghost" size="sm"
@@ -736,13 +666,13 @@ const Manual = () => {
                         <StandCountRow
                           key={stand.name}
                           stand={stand}
-                          hasGender={mergeHasGender(shift)}
-                          onChange={handleCountChange}
+                          hasGender={mergeHasGender(shift, shifts)}
+                          onChange={(...change) => handleCountChange(route.name, ...change)}
                         />
                       ) : (
                         <MotionButton label={stand.name} variant="secondary" size="md"
                           key={`${stand.name}-${sIdx}`}
-                          onClick={() => handleStandSelect(stand)}
+                          onClick={() => handleStandSelect(stand, route.name)}
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ 
@@ -917,7 +847,7 @@ const Manual = () => {
                         <span className="text-sm font-medium mr-2">{stand.name}</span>
                         <span className="pb-muted text-xs mr-1">({stand.students})</span>
                         <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={14} />} isIconOnly
-                          onClick={() => handleRemoveSelected(stand.name, activeGender)}
+                          onClick={() => handleRemoveSelected(stand, activeGender)}
                           className="pb-btn pb-btn-icon pb-btn-danger"
                         />
                       </motion.div>
@@ -933,7 +863,7 @@ const Manual = () => {
                         <span className="text-sm font-medium mr-2">{stand.name}</span>
                         <span className="pb-muted text-xs mr-1">({stand.students})</span>
                         <Button label="Close" variant="ghost" size="md" icon={<HiOutlineX size={14} />} isIconOnly
-                          onClick={() => handleRemoveSelected(stand.name)}
+                          onClick={() => handleRemoveSelected(stand)}
                           className="pb-btn pb-btn-icon pb-btn-danger"
                         />
                       </motion.div>
@@ -1005,15 +935,17 @@ const Manual = () => {
         </div>
 
         <div className="mt-4">
-          <SavedAssignments
-            shift={shift}
-            onLoaded={(loaded) => {
-              const merged = loaded.includes("+");
-              setMergeOn(merged);
-              if (merged) setMergePair(loaded.split("+"));
-              else setSingleShift(loaded);
-            }}
-          />
+          {shift && (
+            <SavedAssignments
+              shift={shift}
+              onLoaded={(loaded) => {
+                const merged = loaded.includes("+");
+                setMergeOn(merged);
+                if (merged) setPickedPair(loaded.split("+"));
+                else setPickedShift(loaded);
+              }}
+            />
+          )}
         </div>
 
         {/* Detailed Table Section */}
@@ -1030,8 +962,8 @@ const Manual = () => {
 
       <ConfirmDeleteDialog
         request={confirmingClear ? {
-          title: `Clear ${getShiftLabel(shift)} assignments?`,
-          message: `This removes every bus assigned for ${getShiftLabel(shift)}. Saved assignments are not deleted.`,
+          title: `Clear ${shiftLabel} assignments?`,
+          message: `This removes every bus assigned for ${shiftLabel}. Saved assignments are not deleted.`,
           confirmLabel: "Clear",
         } : null}
         onCancel={() => setConfirmingClear(false)}
@@ -1040,7 +972,7 @@ const Manual = () => {
       <ConfirmDeleteDialog
         request={pendingGenderMode ? {
           title: `${pendingGenderMode.separate ? "Separate" : "Combine"} boys and girls?`,
-          message: `Switching clears every bus assigned for ${getShiftLabel(shift)}. Saved assignments are not deleted.`,
+          message: `Switching clears every bus assigned for ${shiftLabel}. Saved assignments are not deleted.`,
           confirmLabel: "Switch and clear",
         } : null}
         onCancel={() => setPendingGenderMode(null)}

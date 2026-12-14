@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { FaArrowLeftLong } from "../components/MedusaIcons";
 import { toast } from "sonner";
@@ -13,86 +13,43 @@ import {
   runSort,
   getExcludedBusIds,
   formatUnassignedSummary,
-  SHIFT_TYPES,
 } from "../utils/sortEngine";
 import "../styles/primer.css";
 const MotionButton = motion.create(Button);
 
 
-const SHIFT_CONFIG = {
-  5: {
-    type: SHIFT_TYPES.MORNING,
-    label: "Morning",
-    routesKey: "stands2",
-    assignmentsKey: "assignedBuses",
-    setterKey: "setAssignedBuses",
-    overloadKey: "morningOverload",
-    overloadDefault: 27,
-  },
-  2: {
-    type: SHIFT_TYPES.DAY,
-    label: "Day",
-    routesKey: "stands",
-    assignmentsKey: "assignedBusesDay",
-    setterKey: "setAssignedBusesDay",
-    overloadKey: "dayOverload",
-    overloadDefault: 10,
-  },
-  3: {
-    type: SHIFT_TYPES.COLLEGE,
-    label: "College",
-    routesKey: "stands3",
-    assignmentsKey: "assignedBusesCollege",
-    setterKey: "setAssignedBusesCollege",
-    overloadKey: "collegeOverload",
-    overloadDefault: 10,
-  },
-};
-
 const Automation = () => {
   const navigate = useNavigate();
-  const [button, setButton] = useState(5);
-  const [morningOverload, setMorningOverload] = useState(27);
-  const [dayOverload, setDayOverload] = useState(10);
-  const [collegeOverload, setCollegeOverload] = useState(10);
+  const [selectedKey, setSelectedKey] = useState("");
+  // Overload changed on this screen; otherwise the shift's default applies.
+  const [overloads, setOverloads] = useState({});
   const [lastResult, setLastResult] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
   const { presets } = usePresets();
 
   const {
     activeBuses,
-    stands3,
-    stands2,
-    stands,
-    assignedBuses,
-    setAssignedBuses,
-    assignedBusesDay,
-    assignedBusesCollege,
-    setAssignedBusesCollege,
-    setAssignedBusesDay,
+    setActiveBuses,
+    shifts,
+    routesByShift,
+    loadShiftData,
+    assignments,
+    setShiftAssignments,
   } = useAppContext();
 
-  const overloadValues = { morningOverload, dayOverload, collegeOverload };
-  const overloadSetters = {
-    morningOverload: setMorningOverload,
-    dayOverload: setDayOverload,
-    collegeOverload: setCollegeOverload,
-  };
+  const shift = shifts.find((s) => String(s.id) === selectedKey) || shifts[0];
+  const key = shift ? String(shift.id) : "";
 
-  const routesMap = useMemo(
-    () => ({ stands2, stands, stands3 }),
-    [stands2, stands, stands3]
-  );
-
-  const assignmentsMap = useMemo(
-    () => ({ assignedBuses, assignedBusesDay, assignedBusesCollege }),
-    [assignedBuses, assignedBusesDay, assignedBusesCollege]
-  );
-
-  const settersMap = useMemo(
-    () => ({ setAssignedBuses, setAssignedBusesDay, setAssignedBusesCollege }),
-    [setAssignedBuses, setAssignedBusesDay, setAssignedBusesCollege]
-  );
+  useEffect(() => {
+    (async () => {
+      const res = await window.api.bus.list();
+      setActiveBuses((res.data || []).filter((bus) => bus.isActive === true));
+      await loadShiftData();
+    })().catch((err) => {
+      console.error("Error fetching assignment data:", err);
+      toast.error("Failed to load buses or routes");
+    });
+  }, [loadShiftData, setActiveBuses]);
 
   useEffect(() => {
     const handleEsc = (event) => {
@@ -102,38 +59,22 @@ const Automation = () => {
     return () => window.removeEventListener("keydown", handleEsc);
   }, [navigate]);
 
-  const getShiftConfig = () => SHIFT_CONFIG[button];
-
-  const getCurrentOverload = () => {
-    const config = getShiftConfig();
-    return overloadValues[config.overloadKey] ?? config.overloadDefault;
-  };
-
-  const getCurrentRoutes = () => {
-    const config = getShiftConfig();
-    return routesMap[config.routesKey] || [];
-  };
-
-  const getCurrentAssignments = () => {
-    const config = getShiftConfig();
-    return assignmentsMap[config.assignmentsKey] || [];
-  };
+  const currentOverload = overloads[key] ?? shift?.defaultOverload ?? 0;
+  const currentAssignments = assignments[key] || [];
 
   // Buses held back by presets that have "Reserve buses" switched on
   // (only presets from other shifts hold buses back from this one).
-  const getReservedBusIds = (shiftType) =>
+  const getReservedBusIds = (shiftKey) =>
     getExcludedBusIds(
       presets
-        .filter((p) => p.reserve && !p.shift.split("+").includes(shiftType))
+        .filter((p) => p.reserve && !p.shift.split("+").includes(shiftKey))
         .map((p) => p.assignments)
     );
 
   const handleAssign = async () => {
-    if (isRunning) return;
+    if (isRunning || !shift) return;
 
-    const config = getShiftConfig();
-    const routes = getCurrentRoutes();
-    const overload = getCurrentOverload();
+    const routes = routesByShift[key] || [];
 
     if (!activeBuses || activeBuses.length === 0) {
       toast.error("No active buses loaded. Check Settings or reload the app.");
@@ -141,20 +82,20 @@ const Automation = () => {
     }
 
     if (!routes || routes.length === 0) {
-      toast.error(`No ${config.label} shift route data loaded. Import stands in Settings.`);
+      toast.error(`No ${shift.name} shift route data loaded. Set student counts in Settings.`);
       return;
     }
 
     setIsRunning(true);
 
     try {
-      const excludeBusIds = getReservedBusIds(config.type);
+      const excludeBusIds = getReservedBusIds(key);
 
       const result = runSort({
         buses: activeBuses,
         routes,
-        shiftType: config.type,
-        overload,
+        genderMode: shift.genderMode,
+        overload: currentOverload,
         excludeBusIds,
       });
 
@@ -165,14 +106,11 @@ const Automation = () => {
         return;
       }
 
-      const setter = settersMap[config.setterKey];
-      if (setter) {
-        setter(result.assignments);
-      }
+      setShiftAssignments(key, result.assignments);
 
       if (result.success) {
         toast.success(
-          `${config.label} shift assigned: ${result.stats.totalBuses} buses, ${result.stats.totalAssigned} students (${result.stats.utilizationRate}% fleet utilization)`
+          `${shift.name} shift assigned: ${result.stats.totalBuses} buses, ${result.stats.totalAssigned} students (${result.stats.utilizationRate}% fleet utilization)`
         );
       } else {
         const detail = formatUnassignedSummary(result.unassigned, 3);
@@ -190,19 +128,14 @@ const Automation = () => {
     }
   };
 
-  const handleLoaded = (shift) => {
+  const handleLoaded = (loaded) => {
     // Merged days have no tab here; they show on Home and in Manual.
-    const entry = Object.entries(SHIFT_CONFIG).find(([, c]) => c.type === shift);
-    if (entry) setButton(Number(entry[0]));
+    if (shifts.some((s) => String(s.id) === loaded)) setSelectedKey(loaded);
     setLastResult(null);
   };
 
-  const reservedBusCount = new Set(getReservedBusIds(getShiftConfig().type)).size;
-
-  const currentAssignments = getCurrentAssignments();
-  const currentOverload = getCurrentOverload();
+  const reservedBusCount = new Set(getReservedBusIds(key)).size;
   const summary = computeAssignmentSummary(currentAssignments, currentOverload);
-  const config = getShiftConfig();
 
   return (
     <div className="pb pb-page min-h-screen" data-color-mode="light">
@@ -221,27 +154,23 @@ const Automation = () => {
 
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
           <div className="pb-segment">
-            {[
-              { id: 5, label: "Morning" },
-              { id: 2, label: "Day" },
-              { id: 3, label: "College" },
-            ].map((shift) => (
-              <Button label={shift.label} variant="ghost" size="md"
-                key={shift.id}
+            {shifts.map((s) => (
+              <Button label={s.name} variant="ghost" size="md"
+                key={s.id}
                 onClick={() => {
-                  setButton(shift.id);
+                  setSelectedKey(String(s.id));
                   setLastResult(null);
                 }}
-                className={`pb-segment-item ${button === shift.id ? "pb-segment-item--active" : ""}`}
+                className={`pb-segment-item ${key === String(s.id) ? "pb-segment-item--active" : ""}`}
               >
-                {shift.label}
+                {s.name}
               </Button>
             ))}
           </div>
 
           <MotionButton label={isRunning ? "Assigning..." : "Run Assigner"} variant="primary" size="md"
             onClick={handleAssign}
-            isDisabled={isRunning}
+            isDisabled={isRunning || !shift}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
             className="pb-btn pb-btn-primary"
           >
@@ -268,8 +197,7 @@ const Automation = () => {
               value={currentOverload}
               onChange={(e) => {
                 const value = Number(e.target.value);
-                const setter = overloadSetters[config.overloadKey];
-                if (setter) setter(value);
+                setOverloads((prev) => ({ ...prev, [key]: value }));
               }}
               className="flex-1 cursor-pointer"
             />
@@ -290,12 +218,14 @@ const Automation = () => {
           </div>
         </div>
 
-        <SavedAssignments
-          shift={config.type}
-          onLoaded={handleLoaded}
-          showReserve
-          reservedBusCount={reservedBusCount}
-        />
+        {key && (
+          <SavedAssignments
+            shift={key}
+            onLoaded={handleLoaded}
+            showReserve
+            reservedBusCount={reservedBusCount}
+          />
+        )}
 
         {lastResult && lastResult.unassigned.length > 0 && (
           <div className="pb-flash-warn p-4 mb-4">

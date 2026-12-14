@@ -3,11 +3,13 @@ import { Button } from "@astryxdesign/core/Button";
 import { Switch } from "@headlessui/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { HiOutlineTrash, HiPencil } from "./MedusaIcons";
+import { useAppContext } from "../context/context";
 import { getShiftLabel } from "../utils/mergeShifts";
 
 const spring = { type: "spring", stiffness: 420, damping: 38 };
 
 const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve, showReserve }) => {
+  const { shifts } = useAppContext();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(preset.name);
 
@@ -60,7 +62,7 @@ const PresetRow = ({ preset, onLoad, onRename, onDelete, onToggleReserve, showRe
           </button>
         )}
         <p className="pb-muted text-xs mt-0.5">
-          <span className="font-semibold">{getShiftLabel(preset.shift)}</span>
+          <span className="font-semibold">{getShiftLabel(preset.shift, shifts)}</span>
           {" · "}
           {preset.assignments.length} buses · {students} students
         </p>
