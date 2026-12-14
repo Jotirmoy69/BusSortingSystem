@@ -77,6 +77,26 @@ const migrations = [
   );
   CREATE INDEX idx_stop_configs_shift ON stop_configs(shift_id);
   `,
+  // Recorded announcement clips, and where each stop is spoken in a route's clip.
+  `
+  CREATE TABLE audio_clips (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    type        TEXT NOT NULL CHECK (type IN ('GREETING', 'ROUTE', 'BUS', 'GENDER')),
+    ref_id      TEXT NOT NULL,
+    file_path   TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL DEFAULT 0,
+    updated_at  INTEGER NOT NULL,
+    UNIQUE (type, ref_id)
+  );
+  CREATE TABLE route_stop_timestamps (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+    stop_id  INTEGER NOT NULL REFERENCES stops(id) ON DELETE CASCADE,
+    start_ms INTEGER NOT NULL,
+    end_ms   INTEGER NOT NULL,
+    UNIQUE (route_id, stop_id)
+  );
+  `,
 ]
 
 export function runMigrations(sqlite: Database): void {

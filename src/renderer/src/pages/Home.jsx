@@ -6,8 +6,8 @@ import { useAppContext } from "../context/context";
 import AssignmentTable from "../components/AssignmentTable";
 import PrePrint from "../components/PrePrint";
 import { Button } from "@astryxdesign/core/Button";
-import { DocumentText, EllipsisVertical, Eye, MediaStopSolid, PlayMiniSolid } from "@medusajs/icons";
-import { playAnnouncement } from "../utils/audioStore";
+import { ArrowUpTray, CogSixTooth, Eye } from "@medusajs/icons";
+import Announcements from "../components/audio/Announcements";
 import { getMergedPlans } from "../utils/mergeShifts";
 import SavedAssignments from "../components/SavedAssignments";
 import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
@@ -16,14 +16,9 @@ const MotionButton = motion.create(Button);
 
 const Home = () => {
   const printRef = useRef();
-  const announcementController = useRef(null);
-  const playbackSpeedRef = useRef(1);
   const [prePrintShow, setprePrintShow] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [table, setTable] = useState("");
-  const [announcementPlaying, setAnnouncementPlaying] = useState(false);
-  const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  const [readCount, setReadCount] = useState(() => Number(localStorage.getItem("bus-assignment-read-count")) || 0);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState("");
   const {
@@ -42,11 +37,7 @@ const Home = () => {
     ...getMergedPlans(mergePlans, shifts),
   ];
   const current = reports.find((report) => report.key === table) || reports[0] || { key: "", shift: "", buses: [] };
-  const showTable = (key) => {
-    if (table !== key && announcementController.current) stopAnnouncement();
-    setTable(key);
-  };
-
+  const showTable = (key) => setTable(key);
 
   const handleCheckForUpdates = async () => {
     setCheckingUpdate(true);
@@ -77,18 +68,12 @@ const Home = () => {
     }
   };
 
-  useEffect(() => () => announcementController.current?.abort(), []);
-  useEffect(() => {
-    localStorage.setItem("bus-assignment-read-count", String(readCount));
-  }, [readCount]);
-
   const hasAssignments = reports.some((report) => report.buses?.length);
 
   // Empties the tables only. Saved assignments are stored separately and stay.
   const handleClearAll = () => {
     setConfirmingClear(false);
     const previous = { assignments, mergePlans };
-    stopAnnouncement();
     setAssignments({});
     setMergePlans((plans) =>
       Object.fromEntries(Object.entries(plans).map(([key, plan]) => [key, { ...plan, assignments: [] }]))
@@ -107,76 +92,6 @@ const Home = () => {
 
   const handleClick = () => {
     setprePrintShow(true);
-  };
-
-  const stopAnnouncement = () => {
-    announcementController.current?.abort();
-    setAnnouncementPlaying(false);
-  };
-
-  const cyclePlaybackSpeed = () => {
-    const speeds = [1, 1.25, 1.5, 1.75, 2];
-    const currentIndex = speeds.indexOf(playbackSpeedRef.current);
-    const nextSpeed = speeds[(currentIndex + 1) % speeds.length];
-    playbackSpeedRef.current = nextSpeed;
-    setPlaybackSpeed(nextSpeed);
-  };
-
-  const handleAnnouncement = async () => {
-    if (announcementController.current) {
-      stopAnnouncement();
-      return;
-    }
-
-    const controller = new AbortController();
-    announcementController.current = controller;
-    setAnnouncementPlaying(true);
-    let warningsShown = false;
-    try {
-      while (!controller.signal.aborted) {
-        const localBuses = current.buses || [];
-        let displayedBuses = [];
-        let displayedAssignments = null;
-        try {
-          displayedAssignments = await window.api.display.getCurrent();
-          displayedBuses = Array.isArray(displayedAssignments)
-            ? displayedAssignments
-            : displayedAssignments?.buses || [];
-        } catch (error) {
-          console.warn("Using the visible home assignment for audio playback:", error);
-        }
-        if (controller.signal.aborted) break;
-        const reportBuses = displayedAssignments === null || displayedAssignments === undefined
-          ? localBuses
-          : displayedBuses;
-        if (!reportBuses.length) {
-          toast.error("There are no bus assignments to announce.");
-          break;
-        }
-
-        const playbackStatus = await playAnnouncement(reportBuses, { signal: controller.signal, rateMultiplier: playbackSpeedRef.current });
-        if (controller.signal.aborted || playbackStatus.stopped) break;
-
-        setReadCount((current) => {
-          return current + 1;
-        });
-        if (!warningsShown) {
-          if (playbackStatus.hasMixedGender) toast.warning("Boys and girls are mixed. Audio is not selected.");
-          if (playbackStatus.missingGender.length) toast.error("Missing gender voice clip: " + playbackStatus.missingGender.join(", "));
-          if (playbackStatus.missingNumber) toast.error('Missing voice clip: assign a recording to “Number” in Settings → Audio.');
-          if (playbackStatus.missingBusNumbers?.length) toast.error("Missing bus-number audio for: " + playbackStatus.missingBusNumbers.join(", ") + '. Assign clips named with each bus number in Settings → Audio.');
-          if (playbackStatus.missingStands.length) toast.warning("No voice clip assigned to: " + playbackStatus.missingStands.join(", "));
-          warningsShown = true;
-        }
-      }
-    } catch (error) {
-      if (!controller.signal.aborted) toast.error(error.message || "Unable to play the announcement.");
-    } finally {
-      if (announcementController.current === controller) {
-        announcementController.current = null;
-        setAnnouncementPlaying(false);
-      }
-    }
   };
 
   const fetchBuses = async () => {
@@ -233,7 +148,7 @@ const Home = () => {
             <img src="./bcpsc.png" className="w-full h-full object-contain" alt="BCPSC Logo" />
           </div>
           <h1 className="text-base font-semibold hidden sm:block">
-            Bus Manager <span className="">Pro</span>
+            Bus Management System
           </h1>
         </div>
 
@@ -277,26 +192,8 @@ const Home = () => {
             className="pb-btn pb-btn-icon"
             title="Export PDF"
           >
-            <DocumentText className="h-4 w-4" />
+            <ArrowUpTray className="h-4 w-4" />
           </MotionButton>
-          <MotionButton label={`Fast-forward speed ${playbackSpeed}×`} variant="ghost" size="md"
-            onClick={cyclePlaybackSpeed}
-            transition={{ duration: 0.12, ease: "easeOut" }}
-            className="pb-btn"
-            title={`Fast-forward speed: ${playbackSpeed}×. Click to cycle speeds.`}
-          >
-            {playbackSpeed}×
-          </MotionButton>
-          <MotionButton label={announcementPlaying ? "Stop bus assignments" : "Play bus assignments"} variant="ghost" size="md"
-            isIconOnly
-            icon={announcementPlaying ? <MediaStopSolid className="h-4 w-4" /> : <PlayMiniSolid className="h-4 w-4" />}
-            onClick={handleAnnouncement}
-            transition={{ duration: 0.12, ease: "easeOut" }}
-            className="pb-btn pb-btn-icon"
-            title={announcementPlaying ? "Stop bus assignment announcement" : "Play bus assignment announcement"}
-          />
-          <span className="pb-counter" role="status" aria-live="polite">Tables read: {readCount}</span>
-
           <motion.div
             transition={{ duration: 0.12, ease: "easeOut" }}
           >
@@ -304,7 +201,7 @@ const Home = () => {
               to={"/settings"}
               className="pb-btn pb-btn-icon"
             >
-              <EllipsisVertical className="h-4 w-4" />
+              <CogSixTooth className="h-4 w-4" />
             </Link>
           </motion.div>
         </div>
@@ -348,6 +245,10 @@ const Home = () => {
             />
             {updateMessage && <span className="pb-muted max-w-xs text-right text-xs" role="status" aria-live="polite">{updateMessage}</span>}
           </div>
+        </div>
+
+        <div className="mb-4">
+          <Announcements tables={reports} />
         </div>
 
         <div className="pb-box overflow-hidden">

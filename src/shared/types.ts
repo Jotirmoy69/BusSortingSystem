@@ -138,3 +138,60 @@ export interface UpdateCheck {
   availableVersion?: string
   error?: string
 }
+
+export type AudioClipType = 'GREETING' | 'ROUTE' | 'BUS' | 'GENDER'
+export type RunGender = 'BOYS' | 'GIRLS' | 'MIXED'
+
+export interface AudioClip {
+  id: number
+  type: AudioClipType
+  /** Route id, bus number or gender. Null for the one greeting. */
+  refId: string | null
+  url: string
+  durationMs: number
+}
+
+export interface SaveClipInput {
+  type: AudioClipType
+  refId: string | null
+  buffer: ArrayBuffer
+  durationMs: number
+}
+
+export interface StopTimestamp {
+  stopId: number
+  startMs: number
+  endMs: number
+}
+
+/** The parts of an assigned bus that an announcement is built from. */
+export interface AnnouncedBus {
+  number: string
+  gender?: string | null
+  stands: { route?: string | null; name: string; originalName?: string; gender?: string | null }[]
+}
+
+export interface AnnouncementEntry {
+  busNumber: string
+  gender: RunGender
+  busClipUrl: string | null
+  genderClipUrl: string | null
+}
+
+export interface AnnouncementGroup {
+  key: string
+  routeName: string
+  stopNames: string[]
+  greetingClipUrl: string | null
+  routeClipUrl: string | null
+  /** Stretches of the route clip to play in order. Empty while a stop is unmarked. */
+  routeSegments: { startMs: number; endMs: number }[]
+  entries: AnnouncementEntry[]
+  isComplete: boolean
+}
+
+export interface Announcements {
+  groups: AnnouncementGroup[]
+  /** Stands that match no stop on any route, so they cannot be announced. */
+  unmatched: string[]
+}

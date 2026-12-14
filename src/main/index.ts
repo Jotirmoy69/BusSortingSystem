@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, globalShortcut } from 'electron'
 import { closeDb, initDb } from './db'
 import { registerIpc } from './ipc'
+import { registerAudioScheme, serveAudioClips } from './services/audioProtocol'
 import { setupAutoUpdates } from './services/updateService'
 import { createWindow } from './services/windows'
 
@@ -23,9 +24,12 @@ app.on('second-instance', () => {
   mainWindow.focus()
 })
 
+registerAudioScheme()
+
 app.whenReady().then(() => {
   try {
     initDb()
+    serveAudioClips()
     registerIpc()
     globalShortcut.register('Control+Shift+I', () => {
       BrowserWindow.getFocusedWindow()?.webContents.toggleDevTools()

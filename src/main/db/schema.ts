@@ -60,4 +60,26 @@ export const stopConfigs = sqliteTable('stop_configs', {
   uniqueStopShift: unique().on(t.stopId, t.shiftId),
 }))
 
-export const schema = { buses, routes, stops, shifts, stopConfigs }
+export const audioClips = sqliteTable('audio_clips', {
+  id: id(),
+  type: text('type', { enum: ['GREETING', 'ROUTE', 'BUS', 'GENDER'] }).notNull(),
+  /** Empty for the greeting, so that the unique pair also covers it. */
+  refId: text('ref_id').notNull(),
+  filePath: text('file_path').notNull(),
+  durationMs: integer('duration_ms').notNull().default(0),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  uniqueTypeRef: unique().on(t.type, t.refId),
+}))
+
+export const routeStopTimestamps = sqliteTable('route_stop_timestamps', {
+  id: id(),
+  routeId: integer('route_id').notNull().references(() => routes.id, { onDelete: 'cascade' }),
+  stopId: integer('stop_id').notNull().references(() => stops.id, { onDelete: 'cascade' }),
+  startMs: integer('start_ms').notNull(),
+  endMs: integer('end_ms').notNull(),
+}, (t) => ({
+  uniqueRouteStop: unique().on(t.routeId, t.stopId),
+}))
+
+export const schema = { buses, routes, stops, shifts, stopConfigs, audioClips, routeStopTimestamps }

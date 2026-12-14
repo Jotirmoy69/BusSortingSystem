@@ -8,7 +8,8 @@ import { useAppContext } from "../context/context";
 import { FaArrowLeftLong, HiOutlineTrash, HiOutlineClock, HiOutlineAcademicCap, HiOutlineTruck, HiOutlineCog } from "../components/MedusaIcons";
 import React, { useEffect, useState, useRef } from "react";
 import DropdownMenuSelect from "../components/DropdownMenuSelect";
-import AudioLibrary from "../components/AudioLibrary";
+import DataBackup from "../components/settings/DataBackup";
+import AudioManagement from "../components/settings/AudioManagement";
 import { Eye, MediaPlay } from "@medusajs/icons";
 import useTableStyle from "../hooks/useTableStyle";
 import RouteManagement from "../components/settings/RouteManagement";
@@ -28,7 +29,6 @@ const Settings = () => {
   const [busNumber, setBusNumber] = useState("");
   const [busCapacity, setBusCapacity] = useState("");
   const [buses, setBuses] = useState([]);
-  const [standNames, setStandNames] = useState([]);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null); // { name }
   const mainContentRef = useRef(null);
@@ -95,15 +95,6 @@ const Settings = () => {
 
   useEffect(() => {
     fetchBuses();
-  }, [isShow]);
-
-  // The audio library offers every stop name for voice clips.
-  useEffect(() => {
-    if (isShow !== 8) return;
-    window.api.route.list().then((res) => {
-      const names = (res.data || []).flatMap((route) => route.stops.map((stop) => stop.name));
-      setStandNames([...new Set(names)]);
-    });
   }, [isShow]);
 
   const handleDeleteBus = (busNumber) => {
@@ -434,6 +425,9 @@ const Settings = () => {
                 className=""
               >
                 <h1 className="pb-title pb-page-header">System Maintenance</h1>
+                <div className="mb-6">
+                  <DataBackup />
+                </div>
                 <p className="pb-muted mb-6 text-sm">
                   Warning: Performing a hard reset will permanently purge all route configurations, fleet data, and current assignments. This action is irreversible.
                 </p>
@@ -469,13 +463,7 @@ const Settings = () => {
             )}
             {isShow === 8 && (
               <motion.div key="audio-library" custom={direction} variants={panelVariants} initial="enter" animate="center" exit="exit">
-                <AudioLibrary
-                  availableBusNumbers={[...new Set(buses
-                    .map((bus) => String(bus.number ?? bus.busNumber ?? bus.id ?? "").trim())
-                    .filter(Boolean))]
-                    .sort((first, second) => first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" }))}
-                  availableStands={standNames}
-                />
+                <AudioManagement />
               </motion.div>
             )}
       </AnimatePresence>

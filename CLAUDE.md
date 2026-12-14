@@ -17,7 +17,7 @@ Electron + React 19 + SQLite (better-sqlite3, drizzle) desktop app that assigns 
 - `npm run dev`, `npm run typecheck`, `npm run build`
 - `node scripts/check-sort.mjs`: sorter and Excel parser checks
 - `npm run build && node scripts/test-routes-shifts.mjs`: drives the built app in a throwaway profile
-- `npx eslint`: 2 errors in `AudioLibrary.jsx` are old; add no new ones
+- `npx eslint`: no errors; add none
 - `npx -p @astryxdesign/cli@0.7.17 astryx doctor --built .`: must not fail
 
 ## Data model
@@ -29,10 +29,23 @@ Electron + React 19 + SQLite (better-sqlite3, drizzle) desktop app that assigns 
 - Shift key in the renderer is `String(shift.id)`; a merged pair is `"2+3"`.
 - Never edit an existing migration; append a new one.
 
+## Voice announcements
+
+- Follows `raiyanruhan/schoolbusmanagement`: one greeting, one clip per route (each stop marked on its waveform), one per bus, one each for boys, girls and mixed.
+- Clips are webm files in `userData/data/audio`, served as `audio-file://`; tables `audio_clips` and `route_stop_timestamps`.
+- `main/engine/announcementBuilder.ts` turns assigned buses into playback steps; UI is in `components/audio/` (howler, wavesurfer.js).
+- Saving a new route clip deletes that route's stop marks. Skipped stops are cut out of playback.
+- Clips from the old per-word library are no longer read.
+
+## Moving data
+
+- Settings → Maintenance: "Export all data" / "Restore from backup", one `.busbackup` JSON file (database rows, audio, localStorage). Restore replaces everything. A new table must be added to `TABLES` in `main/services/backupService.ts`.
+- Settings → Audio: "Export audio folder" / "Upload audio folder", same layout as `assets/audio`.
+
 ## Rules to keep
 
 - Shifts come from the database. Do not hardcode shift names or ids. The only names are the editable seeds in `src/main/db/seed.ts`.
-- Do not rewrite or re-case stand names: recorded voice clips match them.
+- Do not rewrite or re-case stand names: announcements match assigned stands to route stops by name.
 - Do not change the bus assignment algorithm (`utils/busPacker.js`).
 - Every multi-row write runs in one transaction.
 - Commit or push only when asked, with no `Co-Authored-By` line.
@@ -53,13 +66,15 @@ A stand/route import replaces that shift's counts only.
 
 1. Rebuilt route and shift management, backend and UI, following the design in `github.com/raiyanruhan/schoolbusmanagement` (commit 85993b3, read-only reference, not the `runs`/`sessions` parts). Added Routes and Shifts tabs, connected Home, Manual, Automation, merged shifts, saved assignments and PDF export to database shifts, added `zod`. Pushed to `main` as `dac6bdd`..`99e11fd`. Local branch is `main`; plain `git push` works.
 2. Removed the last hardcoded shift references (legacy preset key map, reset dialog text, README, Manual's starting overload).
-3. Made upload files from the installed older app's database into `assets/data/current/` (real school data, committed to this public repo on request). Source: `%APPDATA%\school-bus-manager\data\schoolbus.db`. All five imported correctly into a fresh profile.
+3. `assets/data/` holds the school's real upload files and `assets/audio/` its recordings (35 clips and `manifest.json`), generated from `%APPDATA%\school-bus-manager\data\`. Stops are listed in the order the route recordings speak them.
+4. Loading both into a fresh profile: import buses and routes, then the shift files, then Settings → Audio → "Upload audio folder" and pick `assets/audio`.
 
 ## Open items
 
+- The mixed-gender clip was empty at the source and is missing; shifts that do not separate boys and girls cannot be announced until it is recorded.
 - `GEMINI.md` shows as deleted in the working tree; the deletion was not made on purpose and was left uncommitted.
 - Shift settings are not in the Excel files and must be typed in. The old database has Morning Combined/30, Day Separated/40, College Combined/15. Day's school end time there is `03:20`, probably meant `15:20`.
 - Still hardcoded: `AUTO` separates only above 5 boys and 5 girls; Manual's Merge starts with the last two shifts; school name in the PDF report.
 - `AUTO` falls back to combined for the whole shift (not per route) when buses run short.
-- Not tested: upgrading a database with old data (the migration drops old routes and stands), voice announcements, PDF export, display window, merged shifts, committing a manual assignment, loading saved assignments, "Delete all", the installer.
+- Not tested: upgrading a database with old data (the migration drops old routes and stands), announcements with real recordings or a real microphone, PDF export, display window, merged shifts, committing a manual assignment, loading saved assignments, "Delete all", the installer.
 - The bus upload popup stays open after uploading (old behaviour).

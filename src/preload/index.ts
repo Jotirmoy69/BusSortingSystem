@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type {
+  AnnouncedBus, Announcements, AudioClip, SaveClipInput, StopTimestamp,
   Bus, CountImportResult, CountRow, CreateResult, GeographyImportResult, GeographyRow, ListResult, Result, Route,
   RouteInput, RouteRecord, Shift, ShiftInput, StopConfig, StopInput, UpdateCheck, UpdateEvent,
 } from '../shared/types'
@@ -52,8 +53,25 @@ const api = {
     importCounts: (id: number, rows: CountRow[]): Promise<CountImportResult> =>
       ipcRenderer.invoke('shift:importCounts', id, rows),
   },
+  audio: {
+    exportFolder: (): Promise<Result & { canceled?: boolean; path?: string; clips?: number }> =>
+      ipcRenderer.invoke('audio:exportFolder'),
+    list: (): Promise<ListResult<AudioClip>> => ipcRenderer.invoke('audio:list'),
+    saveClip: (input: SaveClipInput): Promise<Result & { data?: AudioClip }> =>
+      ipcRenderer.invoke('audio:saveClip', input),
+    stopTimestamps: (routeId: number): Promise<ListResult<StopTimestamp>> =>
+      ipcRenderer.invoke('audio:stopTimestamps', routeId),
+    saveStopTimestamps: (routeId: number, timestamps: StopTimestamp[]): Promise<Result> =>
+      ipcRenderer.invoke('audio:saveStopTimestamps', routeId, timestamps),
+    announcements: (buses: AnnouncedBus[]): Promise<Result & { data?: Announcements }> =>
+      ipcRenderer.invoke('audio:announcements', buses),
+  },
   data: {
     reset: (): Promise<Result> => ipcRenderer.invoke('data:reset'),
+    exportAll: (storage: Record<string, string>): Promise<Result & { canceled?: boolean; path?: string }> =>
+      ipcRenderer.invoke('data:exportAll', storage),
+    restoreAll: (): Promise<Result & { canceled?: boolean; storage?: Record<string, string> }> =>
+      ipcRenderer.invoke('data:restoreAll'),
   },
   report: {
     exportPdf: (report: unknown): Promise<Result & { canceled?: boolean }> =>
