@@ -4,8 +4,8 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist'] },
-  { files: ['electron/**/*.js', 'scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
+  { ignores: ['out', 'release'] },
+  { files: ['src/main/**/*.js', 'scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {

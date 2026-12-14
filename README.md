@@ -1,6 +1,6 @@
 # School Bus Management System
 
-A desktop application for managing school bus routes and assignments across Morning, Day, and College shifts. The app is built with Electron, React, Vite, and MongoDB. It supports manual assignments, automatic allocation, a separate assignment display window, PDF export, and recorded or uploaded voice announcements.
+A desktop application for managing school bus routes and assignments across Morning, Day, and College shifts. The app is built with Electron, React, Vite, and SQLite. It supports manual assignments, automatic allocation, a separate assignment display window, PDF export, and recorded or uploaded voice announcements.
 
 ## Capabilities
 
@@ -18,7 +18,7 @@ A desktop application for managing school bus routes and assignments across Morn
 - Windows desktop environment for the packaged application.
 - Node.js and npm for development.
 - Microphone access for recording audio.
-- The application starts its configured local MongoDB service through Electron; database startup details are handled by `electron/main.js`.
+- No database server is needed. Data is kept in a SQLite file (`data/bus.db`) in the app data folder.
 
 ## Development
 
@@ -56,7 +56,7 @@ npm run dist
 
 ### Configure data
 
-Open **Settings** to manage buses and shift-specific route or stand information. Confirm that each stand and bus is active and has correct capacity and gender details before assigning buses. Audio clips are stored in this device's browser IndexedDB and are separate from MongoDB assignment data.
+Open **Settings** to manage buses and shift-specific route or stand information. Confirm that each stand and bus is active and has correct capacity and gender details before assigning buses. Audio clips are stored in this device's browser IndexedDB and are separate from the SQLite route and bus data.
 
 ### Make assignments
 
@@ -77,12 +77,13 @@ Open **Settings → Audio**. Record a clip or upload one, select its assignment 
 ## Project layout
 
 ```text
-electron/                Electron main process and database integration
-src/components/          Shared interface components, including tables and audio library
-src/context/             Shared application state
-src/pages/               Home, shift, settings, manual, automation, and display pages
-src/utils/audioStore.js  Audio clip storage and announcement playback
-src/utils/               Assignment and route helpers
+src/main/db/             SQLite connection, schema and migrations
+src/main/repositories/   Bus and route queries
+src/main/services/       Windows, PDF report and auto-update
+src/main/ipc/            Handlers the interface can call
+src/preload/             The typed window.api bridge
+src/shared/              Types shared by both sides
+src/renderer/            React interface (pages, components, utilities)
 ```
 
 ## Troubleshooting
@@ -95,4 +96,4 @@ src/utils/               Assignment and route helpers
 
 ## Tech stack
 
-Electron, React 19, Vite, React Router, Tailwind CSS, Astryx UI, Framer Motion, MongoDB, IndexedDB (`idb`), and WaveSurfer.js.
+Electron, React 19, Vite, React Router, Tailwind CSS, Astryx UI, Framer Motion, TypeScript, SQLite (better-sqlite3, Drizzle), electron-vite, IndexedDB (`idb`), and WaveSurfer.js.

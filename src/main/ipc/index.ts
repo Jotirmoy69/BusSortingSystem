@@ -1,0 +1,19 @@
+import { ipcMain } from 'electron'
+import { busRepo } from '../repositories/busRepo'
+import { routeRepo } from '../repositories/routeRepo'
+import { exportAssignmentPdf } from '../services/reportService'
+import { registerBusIpc } from './bus.ipc'
+import { registerDisplayIpc } from './display.ipc'
+import { registerRouteIpc } from './route.ipc'
+
+export function registerIpc(): void {
+  registerBusIpc()
+  registerRouteIpc()
+  registerDisplayIpc()
+  ipcMain.handle('report:exportPdf', (event, report) => exportAssignmentPdf(event.sender, report))
+  ipcMain.handle('data:reset', () => {
+    busRepo.clear()
+    routeRepo.clear()
+    return { success: true }
+  })
+}
